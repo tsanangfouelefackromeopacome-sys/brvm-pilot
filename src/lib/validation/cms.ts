@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { detectVideoPlatform } from "@/lib/content/videos";
 
 const optionalText = (max: number) =>
   z
@@ -17,6 +18,13 @@ const optionalUrl = (pattern: RegExp, message: string) =>
     .refine((v) => v === null || pattern.test(v), message);
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide.");
+
+/** Vidéo associée (facultative) : vide = la vidéo la plus récente est proposée. */
+const optionalVideoId = z
+  .string()
+  .nullish()
+  .transform((v) => (v ? v : null))
+  .refine((v) => v === null || z.uuid().safeParse(v).success, "Vidéo invalide.");
 
 /** Règle commune : un auteur n'est affiché que si l'attribution est vérifiée ET sourcée. */
 function attributionRule(
@@ -48,6 +56,7 @@ export const postSchema = z
     status: z.enum(POST_STATUSES),
     /** Validation humaine explicite (obligatoire pour publier une suggestion IA) */
     humanValidated: z.boolean(),
+    videoId: optionalVideoId,
   })
   .superRefine(attributionRule);
 
@@ -70,6 +79,7 @@ export const quoteSchema = z
       .transform((v) => (v ? v : null))
       .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Date invalide."),
     isPublished: z.boolean(),
+    videoId: optionalVideoId,
   })
   .superRefine(attributionRule);
 
@@ -109,3 +119,22 @@ export const glossarySchema = z.object({
 
 export type GlossaryInput = z.input<typeof glossarySchema>;
 export type GlossaryValues = z.output<typeof glossarySchema>;
+
+export const videoSchema = z
+  .object({
+    url: z.string().trim().min(1, "Collez le lien de la vidéo.").max(500, "500 caractères maximum."),
+    title: z.string().trim().min(3, "3 caractères minimum.").max(160, "160 caractères maximum."),
+    publishedOn: isoDate,
+    isActive: z.boolean(),
+  })
+  .transform((v, ctx) => {
+    const platform = detectVideoPlatform(v.url);
+    if (!platform) {
+      ctx.addIssue({ code: "custom", path: ["url"], message: "Lien https vers TikTok, YouTube, Facebook ou Instagram uniquement." });
+      return z.NEVER;
+    }
+    return { ...v, platform };
+  });
+
+export type VideoInput = z.input<typeof videoSchema>;
+export type VideoValues = z.output<typeof videoSchema>;

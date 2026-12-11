@@ -5,6 +5,7 @@ import { Markdown } from "@/components/common/markdown";
 import { EbookPromo } from "@/components/commerce/ebook-promo";
 import { ContentActions } from "@/components/inspiration/content-actions";
 import { PreferenceSwitch } from "@/components/inspiration/preference-switch";
+import { VideoLink } from "@/components/inspiration/video-link";
 import { requireUser } from "@/lib/auth/session";
 import { WEEKLY_CALENDAR, displayAuthor } from "@/lib/content/constants";
 import { formatDateLong, todayISO } from "@/lib/format";
@@ -12,7 +13,7 @@ import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { parseNotificationPreferences } from "@/lib/validation/profile";
 import { EBOOK_SLUG, getProduct } from "@/server/queries/commerce";
-import { getFavoriteIds, getLatestPostsByCategory, getPostOfTheDay, getQuoteOfTheDay, isoWeekday } from "@/server/queries/content";
+import { getFavoriteIds, getLatestPostsByCategory, getPostOfTheDay, getQuoteOfTheDay, isoWeekday, resolveVideos } from "@/server/queries/content";
 
 export const metadata: Metadata = { title: "BRVM Inspiration" };
 
@@ -32,6 +33,7 @@ export default async function InspirationPage() {
     getFavoriteIds("quote"),
     getProduct(EBOOK_SLUG),
   ]);
+  const videoFor = await resolveVideos([quote?.video_id, post?.video_id, ...Object.values(latest).map((p) => p.video_id)]);
   const prefs = parseNotificationPreferences(profile.notification_preferences);
   const theme = WEEKLY_CALENDAR.find((d) => d.day === weekday)!;
   const author = quote ? displayAuthor(quote) : null;
@@ -39,7 +41,7 @@ export default async function InspirationPage() {
   const cards = [
     { code: "conseil_investisseur", icon: Lightbulb, label: "Conseil de l'investisseur" },
     { code: "saviez_vous", icon: Brain, label: "Le saviez-vous ?" },
-    { code: "conseil_opulence", icon: Crown, label: "Conseil de Mr l'Opulence" },
+    { code: "conseil_opulence", icon: Crown, label: "Conseil de Roméo Pacôme Tsanang" },
   ] as const;
 
   return (
@@ -67,6 +69,7 @@ export default async function InspirationPage() {
                   shareUrl={siteUrl(`/partage/citation/${quote.id}`)}
                   isFavorite={favQuotes.has(quote.id)}
                 />
+                <VideoLink video={videoFor(quote.video_id, { fallback: true })} className="mt-4 sm:max-w-md" />
               </>
             ) : (
               <p className="mt-5 text-muted-foreground">Aucune citation n'est disponible aujourd'hui.</p>
@@ -116,6 +119,7 @@ export default async function InspirationPage() {
               shareUrl={siteUrl(`/partage/publication/${post.id}`)}
               isFavorite={favPosts.has(post.id)}
             />
+            <VideoLink video={videoFor(post.video_id)} className="mt-4 sm:max-w-md" />
           </article>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">
@@ -153,10 +157,11 @@ export default async function InspirationPage() {
                     shareUrl={siteUrl(`/partage/publication/${p.id}`)}
                     isFavorite={favPosts.has(p.id)}
                   />
+                  <VideoLink video={videoFor(p.video_id)} className="mt-3" compact />
                 </>
               ) : (
                 <p className="mt-3 flex-1 text-sm text-muted-foreground">
-                  {c.code === "conseil_opulence" ? "Le prochain conseil de Mr L'Opulence sera publié après sa validation." : "Bientôt disponible."}
+                  {c.code === "conseil_opulence" ? "Le prochain conseil de Roméo Pacôme Tsanang sera publié après sa validation." : "Bientôt disponible."}
                 </p>
               )}
             </section>

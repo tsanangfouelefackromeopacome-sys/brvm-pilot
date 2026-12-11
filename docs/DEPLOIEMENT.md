@@ -45,7 +45,7 @@ for f in 01_referentiel_marche 02_inspiration_lexique 03_academie 04_offres_actu
   vérifiée, passez `reference_verified` à `true` dans la table `companies` (éditeur SQL) : la fiche
   société cesse alors d'afficher l'avertissement « non encore vérifiée ».
 - Les actualités de démonstration du seed 04 peuvent être archivées depuis Admin > Actualités.
-- Les « Conseils de Mr L'Opulence » sont créés en **brouillon** : à relire et valider avant publication.
+- Les « Conseils de Roméo Pacôme Tsanang » sont créés en **brouillon** : à relire et valider avant publication.
 
 ### Authentification (Dashboard > Authentication)
 

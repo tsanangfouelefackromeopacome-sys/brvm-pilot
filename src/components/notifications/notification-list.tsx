@@ -69,11 +69,17 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
                 </div>
                 {n.body && <p className="mt-1 text-sm text-muted-foreground">{n.body}</p>}
                 <div className="mt-2 flex flex-wrap gap-3">
-                  {n.link && (
-                    <Link href={n.link} onClick={() => isUnread && markRead(n.id)} className="text-xs font-medium text-gold-text hover:underline">
-                      Ouvrir
-                    </Link>
-                  )}
+                  {n.link &&
+                    (n.link.startsWith("/videos/") ? (
+                      // Redirection vers la vidéo sur la plateforme : nouvel onglet, sans navigation interne
+                      <a href={n.link} target="_blank" rel="noopener noreferrer" onClick={() => isUnread && markRead(n.id)} className="text-xs font-medium text-gold-text hover:underline">
+                        Voir la vidéo
+                      </a>
+                    ) : (
+                      <Link href={n.link} onClick={() => isUnread && markRead(n.id)} className="text-xs font-medium text-gold-text hover:underline">
+                        Ouvrir
+                      </Link>
+                    ))}
                   {isUnread && (
                     <button type="button" onClick={() => markRead(n.id)} className="text-xs text-muted-foreground hover:text-foreground">
                       Marquer comme lu

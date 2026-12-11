@@ -5,7 +5,7 @@ export const WEEKLY_CALENDAR = [
   { day: 2, short: "Mar", label: "Mardi", theme: "Astuce BRVM", code: "astuce_brvm" },
   { day: 3, short: "Mer", label: "Mercredi", theme: "Lexique", code: "lexique" },
   { day: 4, short: "Jeu", label: "Jeudi", theme: "Leçon", code: "lecon" },
-  { day: 5, short: "Ven", label: "Vendredi", theme: "Conseil de Mr l'Opulence", code: "conseil_opulence" },
+  { day: 5, short: "Ven", label: "Vendredi", theme: "Conseil de Roméo Pacôme Tsanang", code: "conseil_opulence" },
   { day: 6, short: "Sam", label: "Samedi", theme: "Culture financière", code: "culture_financiere" },
   { day: 7, short: "Dim", label: "Dimanche", theme: "Bilan", code: "bilan" },
 ] as const;

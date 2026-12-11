@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { QUOTE_CATEGORY_LABEL } from "@/lib/content/constants";
+import { videoOptionLabel, type VideoOption } from "@/lib/content/videos";
 import { QUOTE_CATEGORIES, quoteSchema, type QuoteInput, type QuoteValues } from "@/lib/validation/cms";
 import { saveQuoteAction } from "@/server/actions/admin/cms";
 import { CheckboxField as Checkbox } from "@/components/forms/checkbox-field";
@@ -26,9 +27,10 @@ export interface EditableQuote {
   category: string;
   scheduled_for: string | null;
   is_published: boolean;
+  video_id: string | null;
 }
 
-function QuoteForm({ quote, onDone }: { quote?: EditableQuote; onDone: () => void }) {
+function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: VideoOption[]; onDone: () => void }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<QuoteInput, unknown, QuoteValues>({
@@ -42,6 +44,7 @@ function QuoteForm({ quote, onDone }: { quote?: EditableQuote; onDone: () => voi
       category: (quote?.category as QuoteInput["category"]) ?? "investissement",
       scheduledFor: quote?.scheduled_for ?? "",
       isPublished: quote?.is_published ?? true,
+      videoId: quote?.video_id ?? "",
     },
   });
   const { errors } = form.formState;
@@ -88,6 +91,16 @@ function QuoteForm({ quote, onDone }: { quote?: EditableQuote; onDone: () => voi
         <Field id="scheduledFor" label="Citation du jour le" optional error={errors.scheduledFor?.message} hint="Sinon, rotation automatique.">
           <Input id="scheduledFor" type="date" className="h-10" {...form.register("scheduledFor")} />
         </Field>
+        <Field id="videoId" label="Vidéo à regarder" optional error={errors.videoId?.message} hint="Bouton « Voir la vidéo » sous la citation et dans la notification du matin." className="sm:col-span-2">
+          <NativeSelect id="videoId" {...form.register("videoId")}>
+            <option value="">Automatique : la vidéo la plus récente</option>
+            {videos.map((v) => (
+              <option key={v.id} value={v.id}>
+                {videoOptionLabel(v)}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
         <div className="space-y-3 self-end">
           <Checkbox id="authorVerified" label="Attribution vérifiée" {...form.register("authorVerified")} />
           {errors.authorVerified && <p className="text-xs text-negative">{errors.authorVerified.message}</p>}
@@ -106,7 +119,7 @@ function QuoteForm({ quote, onDone }: { quote?: EditableQuote; onDone: () => voi
   );
 }
 
-export function QuoteEditorDialog({ quote }: { quote?: EditableQuote }) {
+export function QuoteEditorDialog({ quote, videos }: { quote?: EditableQuote; videos: VideoOption[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -125,7 +138,7 @@ export function QuoteEditorDialog({ quote }: { quote?: EditableQuote }) {
             <DialogTitle>{quote ? "Modifier la citation" : "Nouvelle citation"}</DialogTitle>
             <DialogDescription>Aucune citation n'est attribuée à une personnalité sans vérification de la source.</DialogDescription>
           </DialogHeader>
-          {open && <QuoteForm quote={quote} onDone={() => setOpen(false)} />}
+          {open && <QuoteForm quote={quote} videos={videos} onDone={() => setOpen(false)} />}
         </DialogContent>
       </Dialog>
     </>

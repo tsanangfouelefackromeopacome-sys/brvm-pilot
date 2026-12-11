@@ -22,6 +22,39 @@ test.describe("Administrateur", () => {
     await expect(page.getByRole("alert").first()).toBeVisible();
   });
 
+  test("une vidéo ajoutée est proposée sous la citation du jour puis supprimée", async ({ page }) => {
+    const titre = `Vidéo E2E ${Date.now()}`;
+    await page.goto("/admin/inspiration/videos");
+    await page.getByRole("button", { name: "Ajouter une vidéo" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Lien de la vidéo").fill("https://exemple.com/video");
+    await dialog.getByLabel("Titre affiché").fill(titre);
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(dialog.getByText(/TikTok, YouTube, Facebook ou Instagram uniquement/)).toBeVisible();
+
+    await dialog.getByLabel("Lien de la vidéo").fill(`https://www.tiktok.com/@podcastopulence/video/${Date.now()}`);
+    await expect(dialog.getByText("Plateforme reconnue : TikTok.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText(titre)).toBeVisible();
+
+    try {
+      await page.goto("/inspiration");
+      const lien = page.getByRole("link", { name: new RegExp(`Voir la vidéo sur TikTok.*${titre}`) });
+      await expect(lien).toBeVisible();
+      const href = await lien.getAttribute("href");
+      expect(href).toMatch(/^\/videos\/[0-9a-f-]{36}$/);
+      const res = await page.request.get(href!, { maxRedirects: 0 });
+      expect(res.status()).toBe(303);
+      expect(res.headers()["location"]).toMatch(/^https:\/\/www\.tiktok\.com\/@podcastopulence\/video\//);
+    } finally {
+      await page.goto("/admin/inspiration/videos");
+      const ligne = page.getByRole("listitem").filter({ hasText: titre });
+      await ligne.getByRole("button", { name: "Supprimer" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Confirmer" }).click();
+      await expect(page.getByText(titre)).toHaveCount(0);
+    }
+  });
+
   test("le journal d'audit est consultable", async ({ page }) => {
     await page.goto("/admin/journal");
     await expect(page.getByText(/Journal en ajout seul/)).toBeVisible();

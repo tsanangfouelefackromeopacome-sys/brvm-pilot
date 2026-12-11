@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { ContactForm } from "@/components/legal/contact-form";
 import { getCurrentUser } from "@/lib/auth/session";
-import { COMMUNITY_LINKS } from "@/lib/legal";
+import { COMMUNITY_LINKS } from "@/lib/founder";
 
 export const metadata: Metadata = { title: "Contact", description: "Écrire à l'équipe BRVM PILOT." };
 

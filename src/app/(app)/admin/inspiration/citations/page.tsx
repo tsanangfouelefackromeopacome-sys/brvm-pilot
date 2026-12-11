@@ -6,17 +6,21 @@ import { displayAuthor, QUOTE_CATEGORY_LABEL } from "@/lib/content/constants";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { deleteQuoteAction } from "@/server/actions/admin/cms";
+import { getVideoOptions } from "@/server/queries/content";
 
 export const metadata: Metadata = { title: "Citations · Administration" };
 
 export default async function AdminQuotesPage() {
   const supabase = await createClient();
-  const { data: quotes } = await supabase
-    .from("quotes")
-    .select("id, text, author_name, author_verified, source_label, source_url, category, scheduled_for, is_published")
-    .order("scheduled_for", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .limit(300);
+  const [{ data: quotes }, videos] = await Promise.all([
+    supabase
+      .from("quotes")
+      .select("id, text, author_name, author_verified, source_label, source_url, category, scheduled_for, is_published, video_id")
+      .order("scheduled_for", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(300),
+    getVideoOptions(),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -24,7 +28,7 @@ export default async function AdminQuotesPage() {
         <p className="text-sm text-muted-foreground">
           Les citations sans attribution vérifiée sont affichées sans nom d'auteur. {quotes?.length ?? 0} citation{(quotes?.length ?? 0) > 1 ? "s" : ""}.
         </p>
-        <QuoteEditorDialog />
+        <QuoteEditorDialog videos={videos} />
       </div>
       {quotes?.length ? (
         <ul className="divide-y rounded-xl border bg-card">
@@ -44,7 +48,7 @@ export default async function AdminQuotesPage() {
                   <p className="mt-0.5 text-xs text-muted-foreground">— {author ?? "Sans attribution"}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <QuoteEditorDialog quote={q} />
+                  <QuoteEditorDialog quote={q} videos={videos} />
                   <ConfirmActionButton action={deleteQuoteAction.bind(null, q.id)} label="Supprimer" destructive confirmTitle="Supprimer cette citation ?" confirmText="Elle disparaîtra de BRVM Inspiration et des favoris." />
                 </div>
               </li>

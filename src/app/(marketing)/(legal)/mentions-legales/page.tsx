@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalSection, LegalValue } from "@/components/legal/legal-page";
 import { DISCLAIMER_TEXT } from "@/components/common/disclaimer";
+import { FOUNDER } from "@/lib/founder";
 import { LEGAL_UPDATED_AT, legalInfo } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Mentions légales", description: "Éditeur, hébergement et nature du service BRVM PILOT." };
@@ -28,7 +29,9 @@ export default function MentionsLegalesPage() {
             Directeur de la publication : <LegalValue value={info.director} />
           </li>
         </ul>
-        <p>BRVM PILOT est une plateforme éducative développée dans l&apos;univers de Mr L&apos;Opulence.</p>
+        <p>
+          BRVM PILOT est une plateforme éducative conçue par {FOUNDER.fullName}, investisseur à la BRVM et formateur (connu sur les réseaux sociaux sous le nom « {FOUNDER.alias} »).
+        </p>
       </LegalSection>
 
       <LegalSection title="Hébergement">

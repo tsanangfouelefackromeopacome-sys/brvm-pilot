@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { parseNotificationPreferences, type NotificationPreferences } from "@/lib/validation/profile";
 import { displayAuthor } from "@/lib/content/constants";
+import { videoPlatformLabel } from "@/lib/content/videos";
 import { dayNumber } from "@/server/queries/content";
 
 type Service = SupabaseClient<Database>;
@@ -26,6 +27,23 @@ async function insertInChunks(db: Service, rows: Database["public"]["Tables"]["n
   }
 }
 
+/** Vidéo active associée, sinon la vidéo active la plus récente (ou null). */
+async function pickVideo(db: Service, videoId: string | null) {
+  if (videoId) {
+    const { data } = await db.from("social_videos").select("id, platform, title").eq("id", videoId).eq("is_active", true).maybeSingle();
+    if (data) return data;
+  }
+  const { data } = await db
+    .from("social_videos")
+    .select("id, platform, title")
+    .eq("is_active", true)
+    .order("published_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data;
+}
+
 /** Citation du jour : une seule diffusion par jour (idempotent). */
 export async function sendDailyQuote(db: Service, today: string) {
   const { count } = await db
@@ -44,9 +62,13 @@ export async function sendDailyQuote(db: Service, today: string) {
   if (!quote) return { skipped: "aucune citation publiée", sent: 0 };
 
   const author = displayAuthor(quote);
-  const body = `« ${quote.text} »${author ? ` — ${author}` : ""}`.slice(0, 1000);
+  // Vidéo à regarder : celle associée à la citation, sinon la plus récente
+  const video = await pickVideo(db, quote.video_id);
+  const videoLine = video ? ` · À regarder : « ${video.title} » sur ${videoPlatformLabel(video.platform)}.` : "";
+  const body = `« ${quote.text} »${author ? ` — ${author}` : ""}`.slice(0, 1000 - videoLine.length) + videoLine;
+  const link = video ? `/videos/${video.id}` : "/inspiration";
   const ids = await recipients(db, "citation_du_jour");
-  await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "citation_du_jour", title: "Votre citation du jour", body, link: "/inspiration" })));
+  await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "citation_du_jour", title: "Votre citation du jour", body, link })));
   return { sent: ids.length };
 }
 

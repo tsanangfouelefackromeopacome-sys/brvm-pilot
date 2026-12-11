@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { videoOptionLabel, type VideoOption } from "@/lib/content/videos";
 import { postSchema, type PostInput, type PostValues } from "@/lib/validation/cms";
 import { savePostAction } from "@/server/actions/admin/cms";
 
@@ -29,9 +30,10 @@ export interface EditablePost {
   status: string;
   ai_generated: boolean;
   validated_by: string | null;
+  video_id: string | null;
 }
 
-function PostForm({ categories, post, onDone }: { categories: { id: string; name: string }[]; post?: EditablePost; onDone: () => void }) {
+function PostForm({ categories, videos, post, onDone }: { categories: { id: string; name: string }[]; videos: VideoOption[]; post?: EditablePost; onDone: () => void }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const needsValidation = Boolean(post?.ai_generated && !post.validated_by);
@@ -49,6 +51,7 @@ function PostForm({ categories, post, onDone }: { categories: { id: string; name
       publishDate: post?.publish_date ?? new Date().toISOString().slice(0, 10),
       status: post?.status === "programme" ? "publie" : ((post?.status as PostInput["status"]) ?? "brouillon"),
       humanValidated: false,
+      videoId: post?.video_id ?? "",
     },
   });
   const { errors } = form.formState;
@@ -114,6 +117,16 @@ function PostForm({ categories, post, onDone }: { categories: { id: string; name
           <Checkbox id="authorVerified" label="J'ai vérifié l'attribution de l'auteur auprès de la source" {...form.register("authorVerified")} />
           {errors.authorVerified && <p className="mt-1 text-xs text-negative">{errors.authorVerified.message}</p>}
         </div>
+        <Field id="videoId" label="Vidéo à regarder" optional error={errors.videoId?.message} hint="Bouton « Voir la vidéo » sous la publication." className="sm:col-span-2">
+          <NativeSelect id="videoId" {...form.register("videoId")}>
+            <option value="">Automatique : la vidéo la plus récente</option>
+            {videos.map((v) => (
+              <option key={v.id} value={v.id}>
+                {videoOptionLabel(v)}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
         <Field id="status" label="Statut" error={errors.status?.message}>
           <NativeSelect id="status" {...form.register("status")}>
             <option value="brouillon">Brouillon</option>
@@ -140,7 +153,7 @@ function PostForm({ categories, post, onDone }: { categories: { id: string; name
   );
 }
 
-export function PostEditorDialog({ categories, post }: { categories: { id: string; name: string }[]; post?: EditablePost }) {
+export function PostEditorDialog({ categories, videos, post }: { categories: { id: string; name: string }[]; videos: VideoOption[]; post?: EditablePost }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -159,7 +172,7 @@ export function PostEditorDialog({ categories, post }: { categories: { id: strin
             <DialogTitle>{post ? "Modifier la publication" : "Nouvelle publication"}</DialogTitle>
             <DialogDescription>Les contenus publiés apparaissent dans BRVM Inspiration à la date indiquée.</DialogDescription>
           </DialogHeader>
-          {open && <PostForm categories={categories} post={post} onDone={() => setOpen(false)} />}
+          {open && <PostForm categories={categories} videos={videos} post={post} onDone={() => setOpen(false)} />}
         </DialogContent>
       </Dialog>
     </>

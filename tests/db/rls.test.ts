@@ -140,4 +140,28 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
       .insert({ name: "Test", email: "test@exemple.test", subject: "question", message: "Message de test suffisamment long.", status: "traite" });
     expect(forged.error).not.toBeNull();
   });
+
+  it("les vidéos : un membre ne peut pas en ajouter, un visiteur ne voit pas les vidéos masquées", async () => {
+    const [a] = users;
+    const forged = await a.client.from("social_videos").insert({ platform: "tiktok", url: `https://www.tiktok.com/@rls/video/${suffix}`, title: "Vidéo pirate" });
+    expect(forged.error?.code).toBe("42501");
+
+    const { data: hidden, error } = await service
+      .from("social_videos")
+      .insert({ platform: "youtube", url: `https://www.youtube.com/watch?v=rls${suffix}`, title: "Vidéo masquée RLS", is_active: false })
+      .select("id")
+      .single();
+    expect(error).toBeNull();
+    try {
+      expect((await anon.from("social_videos").select("id").eq("id", hidden!.id)).data).toEqual([]);
+      expect((await a.client.from("social_videos").select("id").eq("id", hidden!.id)).data).toEqual([]);
+      const tamper = await a.client.from("social_videos").update({ is_active: true }, { count: "exact" }).eq("id", hidden!.id);
+      expect(tamper.count ?? 0).toBe(0);
+      // Le lien doit pointer vers une plateforme acceptée (contrôle en base)
+      const offsite = await service.from("social_videos").insert({ platform: "tiktok", url: "https://exemple.com/tiktok.com/video", title: "Lien externe" });
+      expect(offsite.error?.code).toBe("23514");
+    } finally {
+      await service.from("social_videos").delete().eq("id", hidden!.id);
+    }
+  });
 });

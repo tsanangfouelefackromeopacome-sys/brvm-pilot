@@ -12,6 +12,7 @@ import { getAiProvider } from "@/lib/ai/provider";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { deletePostAction, setPostStatusAction } from "@/server/actions/admin/cms";
+import { getVideoOptions } from "@/server/queries/content";
 
 export const metadata: Metadata = { title: "Publications · Administration" };
 
@@ -21,7 +22,10 @@ const STATUSES = ["brouillon", "programme", "publie", "depublie"];
 export default async function AdminPostsPage({ searchParams }: { searchParams: Promise<{ statut?: string; categorie?: string; ia?: string; page?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: categories } = await supabase.from("inspiration_categories").select("id, code, name").order("position");
+  const [{ data: categories }, videos] = await Promise.all([
+    supabase.from("inspiration_categories").select("id, code, name").order("position"),
+    getVideoOptions(),
+  ]);
   const status = sp.statut && STATUSES.includes(sp.statut) ? sp.statut : null;
   const category = categories?.find((c) => c.code === sp.categorie) ?? null;
   const aiOnly = sp.ia === "1";
@@ -29,7 +33,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
 
   let query = supabase
     .from("inspiration_posts")
-    .select("id, category_id, title, body, author_name, author_verified, source_label, source_url, image_url, publish_date, status, ai_generated, validated_by", { count: "exact" })
+    .select("id, category_id, title, body, author_name, author_verified, source_label, source_url, image_url, publish_date, status, ai_generated, validated_by, video_id", { count: "exact" })
     .order("publish_date", { ascending: false })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -81,7 +85,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
             Filtrer
           </Button>
         </form>
-        <PostEditorDialog categories={cats} />
+        <PostEditorDialog categories={cats} videos={videos} />
       </div>
 
       {getAiProvider() ? (
@@ -113,7 +117,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                 <p className="mt-1.5 truncate font-medium">{p.title}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <PostEditorDialog categories={cats} post={p} />
+                <PostEditorDialog categories={cats} videos={videos} post={p} />
                 {p.status === "publie" || p.status === "programme" ? (
                   <ConfirmActionButton action={setPostStatusAction.bind(null, { id: p.id, status: "depublie" })} label="Dépublier" />
                 ) : (

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { TrackedExternalLink } from "@/components/common/tracked-link";
+import { FOUNDER } from "@/lib/founder";
 import { formatFCFA } from "@/lib/format";
 import { COACHING_SLUG, EBOOK_SLUG, getProduct, parseAuthorizedTestimonials, parseFaq } from "@/server/queries/commerce";
 
@@ -108,7 +109,7 @@ export default async function EbookPage() {
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pourquoi ce guide ?</h2>
           <p className="mt-4 text-muted-foreground">{ebook.description}</p>
           <p className="mt-4 text-sm text-muted-foreground">
-            Rédigé par <strong className="text-foreground">Mr L&apos;Opulence</strong>, investisseur à la BRVM et formateur, dans un langage simple et adapté aux réalités de l&apos;UEMOA et du Cameroun.
+            Rédigé par <strong className="text-foreground">{FOUNDER.fullName}</strong>, investisseur à la BRVM et formateur, dans un langage simple et adapté aux réalités de l&apos;UEMOA et du Cameroun.
           </p>
           <div className="mt-8 flex justify-center">
             <BuyButton url={ebook.purchase_url} id={ebook.id} label={`Obtenir l'ebook · ${formatFCFA(ebook.price_fcfa)}`} />

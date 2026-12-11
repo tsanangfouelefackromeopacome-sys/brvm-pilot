@@ -16,6 +16,10 @@ const WORDS: Record<string, string> = {
   annule: "annulé",
   annulee: "annulée",
   ia: "IA",
+  video: "vidéo",
+  ajoutee: "ajoutée",
+  affichee: "affichée",
+  masquee: "masquée",
 };
 
 const ACTIONS: Record<string, string> = {

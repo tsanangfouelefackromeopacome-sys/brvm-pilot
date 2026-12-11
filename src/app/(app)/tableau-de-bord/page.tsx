@@ -10,6 +10,7 @@ import { Trend } from "@/components/common/trend";
 import { AiQuickAccess } from "@/components/dashboard/ai-quick-access";
 import { KpiGrid } from "@/components/dashboard/kpi-grid";
 import { MarketMovers } from "@/components/dashboard/market-movers";
+import { VideoLink } from "@/components/inspiration/video-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth/session";
@@ -23,6 +24,7 @@ import {
   getLatestPublications,
   getQuoteOfTheDay,
   getTipOfTheDay,
+  resolveVideos,
 } from "@/server/queries/content";
 import { getDividendAnnouncements } from "@/server/queries/dividends";
 import { getIndices, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
@@ -49,6 +51,7 @@ export default async function DashboardPage() {
     getDividendPayments(),
   ]);
 
+  const videoFor = await resolveVideos([quote?.video_id, tip?.video_id]);
   const { summary, transactions } = overview;
   const dividendsReceived = payments.reduce((s, p) => s + Number(p.net_amount), 0);
 
@@ -200,6 +203,7 @@ export default async function DashboardPage() {
               <figure className="mt-3">
                 <blockquote className="text-[15px] leading-relaxed font-medium">« {quote.text} »</blockquote>
                 <figcaption className="mt-2 text-xs text-muted-foreground">— {displayAuthor(quote) ?? "Auteur non attribué"}</figcaption>
+                <VideoLink video={videoFor(quote.video_id, { fallback: true })} className="mt-3" compact />
               </figure>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">Aucune citation disponible.</p>
@@ -216,6 +220,7 @@ export default async function DashboardPage() {
               </p>
               <h3 className="mt-3 text-sm font-semibold">{tip.title}</h3>
               <p className="mt-1.5 line-clamp-4 text-sm leading-relaxed text-muted-foreground">{tip.body}</p>
+              <VideoLink video={videoFor(tip.video_id)} className="mt-3" compact />
             </section>
           )}
 

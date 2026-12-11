@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Disclaimer } from "@/components/common/disclaimer";
+import { COMMUNITY_LINKS, FOUNDER } from "@/lib/founder";
 
 const COLUMNS = [
   {
@@ -41,6 +42,18 @@ export function SiteFooter() {
             Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.
           </p>
           <Disclaimer />
+          <div>
+            <p className="mb-2 text-xs font-semibold tracking-[0.14em] uppercase">Suivre {FOUNDER.shortName}</p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2">
+              {COMMUNITY_LINKS.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {COLUMNS.map((col) => (

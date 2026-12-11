@@ -1,11 +1,15 @@
 import { Quote as QuoteIcon } from "lucide-react";
+import { VideoLink } from "@/components/inspiration/video-link";
 import { WEEKLY_CALENDAR, displayAuthor } from "@/lib/content/constants";
+import type { VideoLinkData } from "@/lib/content/videos";
 import { SectionHeading } from "./section-heading";
 
 export function InspirationTeaser({
   quote,
+  video,
 }: {
   quote: { text: string; author_name: string | null; author_verified: boolean } | null;
+  video?: VideoLinkData | null;
 }) {
   return (
     <section id="inspiration" className="scroll-mt-20 border-t py-20 sm:py-24">
@@ -15,7 +19,7 @@ export function InspirationTeaser({
             align="left"
             eyebrow="BRVM Inspiration"
             title="Une dose de culture financière chaque jour"
-            description="Citation du jour, conseil de l'investisseur, « Le saviez-vous ? », lexique et conseils de Mr l'Opulence : un rendez-vous quotidien pour progresser pas à pas."
+            description="Citation du jour, conseil de l'investisseur, « Le saviez-vous ? », lexique et conseils de Roméo Pacôme Tsanang : un rendez-vous quotidien pour progresser pas à pas."
           />
           <ul className="mt-8 grid grid-cols-7 gap-1.5">
             {WEEKLY_CALENDAR.map((d) => (
@@ -37,6 +41,7 @@ export function InspirationTeaser({
               — {displayAuthor(quote) ?? "Auteur non attribué"}
             </figcaption>
           )}
+          <VideoLink video={video} className="mt-6 sm:max-w-md" />
         </figure>
       </div>
     </section>

@@ -7,7 +7,7 @@ import { getAiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { todayISO } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
-import { glossarySchema, postSchema, quoteSchema, type GlossaryInput, type PostInput, type QuoteInput } from "@/lib/validation/cms";
+import { glossarySchema, postSchema, quoteSchema, videoSchema, type GlossaryInput, type PostInput, type QuoteInput, type VideoInput } from "@/lib/validation/cms";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { zodFieldErrors, type ActionResult } from "../types";
 
@@ -61,12 +61,14 @@ export async function savePostAction(id: string | null, input: PostInput): Promi
     image_url: v.imageUrl,
     publish_date: v.publishDate,
     status,
+    video_id: v.videoId,
     ...validation,
   };
 
   const { data, error } = id
     ? await ctx.supabase.from("inspiration_posts").update(row).eq("id", id).select("id").single()
     : await ctx.supabase.from("inspiration_posts").insert({ ...row, created_by: ctx.userId }).select("id").single();
+  if (error?.code === "23503") return { ok: false, error: "La vidéo choisie n'existe plus.", fieldErrors: { videoId: ["Vidéo introuvable."] } };
   if (error || !data) return { ok: false, error: "Enregistrement impossible. Vérifiez les champs et réessayez." };
 
   await logAdminAction(ctx, id ? "publication_modifiee" : "publication_creee", "inspiration_post", data.id, { status, title: v.title });
@@ -131,6 +133,7 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput): Pro
     category: v.category,
     scheduled_for: v.scheduledFor,
     is_published: v.isPublished,
+    video_id: v.videoId,
   };
   const { data, error } = id
     ? await ctx.supabase.from("quotes").update(row).eq("id", id).select("id").single()
@@ -138,6 +141,7 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput): Pro
   if (error?.code === "23505") {
     return { ok: false, error: "Une autre citation est déjà programmée ce jour-là.", fieldErrors: { scheduledFor: ["Date déjà utilisée."] } };
   }
+  if (error?.code === "23503") return { ok: false, error: "La vidéo choisie n'existe plus.", fieldErrors: { videoId: ["Vidéo introuvable."] } };
   if (error || !data) return { ok: false, error: "Enregistrement impossible." };
   await logAdminAction(ctx, id ? "citation_modifiee" : "citation_creee", "quote", data.id);
   revalidateInspiration();
@@ -153,6 +157,55 @@ export async function deleteQuoteAction(id: string): Promise<ActionResult> {
   await logAdminAction(ctx, "citation_supprimee", "quote", id);
   revalidateInspiration();
   return { ok: true, message: "Citation supprimée." };
+}
+
+// -----------------------------------------------------------------------------
+// Vidéos des réseaux sociaux (liens saisis par l'administrateur)
+// -----------------------------------------------------------------------------
+
+function revalidateVideos() {
+  revalidateInspiration();
+  revalidatePath("/", "layout");
+}
+
+export async function saveVideoAction(id: string | null, input: VideoInput): Promise<ActionResult<{ id: string }>> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (id !== null && !idSchema.safeParse(id).success) return { ok: false, error: "Vidéo invalide." };
+  const parsed = videoSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Vérifiez les champs du formulaire.", fieldErrors: zodFieldErrors(parsed.error.issues) };
+  const v = parsed.data;
+  const row = { platform: v.platform, url: v.url, title: v.title, published_on: v.publishedOn, is_active: v.isActive };
+  const { data, error } = id
+    ? await ctx.supabase.from("social_videos").update(row).eq("id", id).select("id").single()
+    : await ctx.supabase.from("social_videos").insert({ ...row, created_by: ctx.userId }).select("id").single();
+  if (error?.code === "23505") return { ok: false, error: "Cette vidéo est déjà enregistrée.", fieldErrors: { url: ["Lien déjà enregistré."] } };
+  if (error || !data) return { ok: false, error: "Enregistrement impossible. Vérifiez le lien et réessayez." };
+  await logAdminAction(ctx, id ? "video_modifiee" : "video_ajoutee", "social_video", data.id, { platform: v.platform, title: v.title });
+  revalidateVideos();
+  return { ok: true, message: v.isActive ? "Vidéo enregistrée et proposée aux membres." : "Vidéo enregistrée (masquée).", data: { id: data.id } };
+}
+
+export async function setVideoActiveAction(id: string, active: boolean): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(id).success || typeof active !== "boolean") return { ok: false, error: "Vidéo invalide." };
+  const { error, count } = await ctx.supabase.from("social_videos").update({ is_active: active }, { count: "exact" }).eq("id", id);
+  if (error || !count) return { ok: false, error: "Mise à jour impossible." };
+  await logAdminAction(ctx, active ? "video_affichee" : "video_masquee", "social_video", id);
+  revalidateVideos();
+  return { ok: true, message: active ? "Vidéo de nouveau proposée." : "Vidéo masquée." };
+}
+
+export async function deleteVideoAction(id: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Vidéo invalide." };
+  const { error, count } = await ctx.supabase.from("social_videos").delete({ count: "exact" }).eq("id", id);
+  if (error || !count) return { ok: false, error: "Suppression impossible." };
+  await logAdminAction(ctx, "video_supprimee", "social_video", id);
+  revalidateVideos();
+  return { ok: true, message: "Vidéo supprimée. Les citations et publications liées proposeront la vidéo la plus récente." };
 }
 
 // -----------------------------------------------------------------------------

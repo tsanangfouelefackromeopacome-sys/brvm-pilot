@@ -3,7 +3,7 @@
 -- =============================================================================
 -- Règle éditoriale : aucune citation n'est attribuée à une personnalité sans
 -- source vérifiée. Les citations ci-dessous sont des contenus ORIGINAUX de
--- l'équipe BRVM PILOT. Les « Conseils de Mr l'Opulence » sont fournis en
+-- l'équipe BRVM PILOT. Les « Conseils de Roméo Pacôme Tsanang » sont fournis en
 -- BROUILLON : ils doivent être relus et validés par l'intéressé avant publication.
 -- =============================================================================
 
@@ -12,7 +12,7 @@ insert into public.inspiration_categories (code, name, description, weekday, pos
   ('astuce_brvm', 'Astuce BRVM', 'Une astuce pratique sur le fonctionnement de la BRVM.', 2, 2),
   ('lexique', 'Lexique', 'Un terme financier expliqué simplement.', 3, 3),
   ('lecon', 'Leçon', 'Une mini-leçon pour progresser pas à pas.', 4, 4),
-  ('conseil_opulence', 'Conseil de Mr l''Opulence', 'Le conseil de la semaine de Mr L''Opulence.', 5, 5),
+  ('conseil_opulence', 'Conseil de Roméo Pacôme Tsanang', 'Le conseil de la semaine de Roméo Pacôme Tsanang Fouelefack.', 5, 5),
   ('culture_financiere', 'Culture financière', 'Pour enrichir sa culture économique et financière.', 6, 6),
   ('bilan', 'Bilan de la semaine', 'Le moment de faire le point sur ses objectifs.', 7, 7),
   ('conseil_investisseur', 'Conseil de l''investisseur', 'Les bons réflexes de l''investisseur prudent.', null, 8),
@@ -55,9 +55,9 @@ values
    'Dans l''espace UEMOA, les dividendes subissent généralement une retenue à la source (IRVM) dont le taux dépend notamment du pays de la société émettrice. Le montant que vous recevez est donc souvent inférieur au dividende brut annoncé.',
    'Contenu original BRVM PILOT', current_date - 8, 'publie');
 
--- Conseils de Mr l'Opulence : BROUILLONS à faire valider avant publication
+-- Conseils de Roméo Pacôme Tsanang : BROUILLONS à faire valider avant publication
 insert into public.inspiration_posts (category_id, title, body, source_label, publish_date, status)
-select id, x.title, x.body, 'Proposition à valider par Mr L''Opulence', current_date + x.d, 'brouillon'
+select id, x.title, x.body, 'Proposition à valider par Roméo Pacôme Tsanang Fouelefack', current_date + x.d, 'brouillon'
 from public.inspiration_categories,
   (values
     ('Formez-vous avant d''investir', 'Proposition de contenu : avant d''acheter votre première action, prenez le temps de comprendre ce que fait l''entreprise, comment elle gagne de l''argent et quels sont les risques. Investir sans comprendre, c''est parier.', 0),

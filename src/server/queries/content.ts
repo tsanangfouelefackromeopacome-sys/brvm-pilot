@@ -47,7 +47,7 @@ export const getTipOfTheDay = cache(async (date: string = todayISO()) => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("inspiration_posts")
-    .select("id, title, body, inspiration_categories!inner(code, name)")
+    .select("id, title, body, video_id, inspiration_categories!inner(code, name)")
     .in("inspiration_categories.code", ["conseil_investisseur", "astuce_brvm"])
     .in("status", PUBLISHED)
     .lte("publish_date", date)
@@ -101,7 +101,7 @@ export async function getFavoriteIds(entityType: "inspiration_post" | "quote" | 
   return new Set((data ?? []).map((f) => f.entity_id));
 }
 
-const POST_FIELDS = "id, title, body, author_name, author_verified, source_label, source_url, publish_date, inspiration_categories!inner(code, name)";
+const POST_FIELDS = "id, title, body, author_name, author_verified, source_label, source_url, publish_date, video_id, inspiration_categories!inner(code, name)";
 
 /** Dernière publication de chacune des catégories demandées. */
 export async function getLatestPostsByCategory(codes: string[], date: string = todayISO()) {
@@ -182,5 +182,53 @@ export async function getFavoriteContents() {
 export async function getQuotes() {
   const supabase = await createClient();
   const { data } = await supabase.from("quotes").select("*").eq("is_published", true).order("created_at", { ascending: false }).limit(200);
+  return data ?? [];
+}
+
+// -----------------------------------------------------------------------------
+// Vidéos des réseaux sociaux
+// -----------------------------------------------------------------------------
+
+const VIDEO_FIELDS = "id, platform, title, url, published_on";
+
+/** Vidéo active la plus récente (proposée quand un contenu n'a pas de vidéo associée). */
+export const getLatestVideo = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("social_videos")
+    .select(VIDEO_FIELDS)
+    .eq("is_active", true)
+    .order("published_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data;
+});
+
+/**
+ * Vidéos à afficher pour une liste de contenus : la vidéo associée si elle est
+ * active ; sinon, avec `fallback` (citation du jour), la plus récente.
+ */
+export async function resolveVideos(videoIds: (string | null | undefined)[]) {
+  const ids = [...new Set(videoIds.filter((v): v is string => Boolean(v)))];
+  const supabase = await createClient();
+  const [latest, linked] = await Promise.all([
+    getLatestVideo(),
+    ids.length ? supabase.from("social_videos").select(VIDEO_FIELDS).in("id", ids).eq("is_active", true) : Promise.resolve({ data: [] }),
+  ]);
+  const byId = new Map((linked.data ?? []).map((v) => [v.id, v]));
+  return (videoId: string | null | undefined, { fallback = false }: { fallback?: boolean } = {}) =>
+    (videoId && byId.get(videoId)) || (fallback ? latest : null) || null;
+}
+
+/** Vidéos proposées dans les formulaires de l'administration (actives d'abord). */
+export async function getVideoOptions() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("social_videos")
+    .select("id, platform, title, published_on, is_active")
+    .order("is_active", { ascending: false })
+    .order("published_on", { ascending: false })
+    .limit(200);
   return data ?? [];
 }

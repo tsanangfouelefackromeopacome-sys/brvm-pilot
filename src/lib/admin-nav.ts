@@ -17,4 +17,5 @@ export const INSPIRATION_ADMIN_NAV = [
   { href: "/admin/inspiration", label: "Publications", exact: true },
   { href: "/admin/inspiration/citations", label: "Citations" },
   { href: "/admin/inspiration/lexique", label: "Lexique" },
+  { href: "/admin/inspiration/videos", label: "Vidéos" },
 ] as const;

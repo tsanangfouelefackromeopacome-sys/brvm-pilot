@@ -421,14 +421,14 @@ isOneToOne: false
                   ]
                 },"inspiration_posts": {
                   Row: {
-                    "ai_generated": boolean,"author_name": string | null,"author_verified": boolean,"body": string,"category_id": string,"created_at": string,"created_by": string | null,"id": string,"image_url": string | null,"publish_date": string,"source_label": string,"source_url": string | null,"status": string,"title": string,"updated_at": string,"validated_at": string | null,"validated_by": string | null
+                    "ai_generated": boolean,"author_name": string | null,"author_verified": boolean,"body": string,"category_id": string,"created_at": string,"created_by": string | null,"id": string,"image_url": string | null,"publish_date": string,"source_label": string,"source_url": string | null,"status": string,"title": string,"updated_at": string,"validated_at": string | null,"validated_by": string | null,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body": string,"category_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null
+                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body": string,"category_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null,"video_id"?: string | null
                   }
                   Update: {
-                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body"?: string,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null
+                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body"?: string,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null,"video_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -448,6 +448,12 @@ isOneToOne: false
       columns: ["validated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspiration_posts_video_id_fkey"
+      columns: ["video_id"]
+isOneToOne: false
+      referencedRelation: "social_videos"
       referencedColumns: ["id"]
     }
                   ]
@@ -761,14 +767,14 @@ isOneToOne: false
                   ]
                 },"quotes": {
                   Row: {
-                    "author_name": string | null,"author_verified": boolean,"category": string,"created_at": string,"created_by": string | null,"id": string,"is_published": boolean,"scheduled_for": string | null,"source_label": string,"source_url": string | null,"text": string
+                    "author_name": string | null,"author_verified": boolean,"category": string,"created_at": string,"created_by": string | null,"id": string,"is_published": boolean,"scheduled_for": string | null,"source_label": string,"source_url": string | null,"text": string,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text": string
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text": string,"video_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text"?: string
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text"?: string,"video_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -776,6 +782,12 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_video_id_fkey"
+      columns: ["video_id"]
+isOneToOne: false
+      referencedRelation: "social_videos"
       referencedColumns: ["id"]
     }
                   ]
@@ -817,6 +829,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "latest_quotes"
       referencedColumns: ["company_id"]
+    }
+                  ]
+                },"social_videos": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"platform": string,"published_on": string,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"platform": string,"published_on"?: string,"title": string,"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"platform"?: string,"published_on"?: string,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "social_videos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"subscription_plans": {

@@ -13,7 +13,7 @@ import { MarketOverview } from "@/components/marketing/market-overview";
 import { PricingGrid } from "@/components/marketing/pricing";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { getIndices, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
-import { getQuoteOfTheDay } from "@/server/queries/content";
+import { getQuoteOfTheDay, resolveVideos } from "@/server/queries/content";
 import { EBOOK_SLUG, getPlans, getProduct } from "@/server/queries/commerce";
 
 export default async function HomePage() {
@@ -26,13 +26,15 @@ export default async function HomePage() {
     getProduct(EBOOK_SLUG),
   ]);
 
+  const videoFor = await resolveVideos([quote?.video_id]);
+
   return (
     <>
       <Hero />
       <BrvmPresentation />
       <MarketOverview indices={indices} quotes={quotes} lastSyncAt={source?.lastSyncAt ?? null} />
       <Features />
-      <InspirationTeaser quote={quote} />
+      <InspirationTeaser quote={quote} video={quote ? videoFor(quote.video_id, { fallback: true }) : null} />
       <AcademyTeaser />
       <AiTeaser />
       <EbookTeaser price={ebook?.price_fcfa ?? null} compareAt={ebook?.compare_at_price_fcfa ?? null} />

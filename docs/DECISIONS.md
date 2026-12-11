@@ -59,7 +59,7 @@ signés (voir INTEGRATIONS.md).
 
 - Aucune citation n'est attribuée à une personnalité sans source vérifiée : les citations du seed sont
   des contenus originaux de BRVM PILOT.
-- Les « Conseils de Mr L'Opulence » sont livrés en brouillon et doivent être validés par l'intéressé.
+- Les « Conseils de Roméo Pacôme Tsanang » sont livrés en brouillon et doivent être validés par l'intéressé.
 - Les suggestions générées par l'IA sont créées en brouillon et ne peuvent être publiées qu'après une
   validation humaine explicite (case à cocher, vérifiée côté serveur).
 - Les articles RSS sont importés en brouillon, sans republier le texte : titre, lien, court extrait,
