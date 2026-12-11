@@ -29,16 +29,19 @@ values
  array['Les débutants qui veulent être accompagnés'],
  array[]::text[], '[]'::jsonb, 'Places limitées', 'lien_externe', true);
 
-insert into public.subscription_plans (code, name, description, price_fcfa, billing_period, is_price_indicative, features, position) values
+insert into public.subscription_plans (code, name, description, price_fcfa, billing_period, is_price_indicative, features, purchase_url, position, store_product_id) values
 ('gratuit', 'Gratuit', 'Pour découvrir la BRVM et commencer à apprendre.', 0, 'aucun', false,
- array['Tableau de bord et marché (données de démonstration)', 'Portefeuille et suivi des dividendes',
-       'BRVM Inspiration au quotidien', 'Lexique complet', 'Cours d''introduction de l''Académie'], 1),
-('premium', 'Premium', 'Pour apprendre plus vite et suivre son patrimoine avec méthode.', 2500, 'mensuel', true,
- array['Tout le plan Gratuit', 'Toute l''Académie (cours avancés)', 'Assistant PILOT IA étendu',
-       'Alertes dividendes', 'Archives complètes de BRVM Inspiration'], 2),
-('expert', 'Expert', 'Pour les investisseurs qui veulent aller plus loin.', 5000, 'mensuel', true,
- array['Tout le plan Premium', 'Contenus experts et études de cas', 'Priorité sur les nouveautés',
-       'Accès anticipé aux sessions en direct'], 3);
+ array['Tableau de bord et marché (cours de clôture officiels de la BRVM)', 'Portefeuille et suivi des dividendes',
+       'Bilan de la séance chaque soir', 'BRVM Inspiration au quotidien', 'Lexique complet',
+       'Cours d''introduction de l''Académie'], null, 1, null),
+('premium', 'Premium + e-book', 'Achetez l''e-book « La BRVM pour les Nuls » et débloquez Premium dans BRVM PILOT.', 5000, 'aucun', false,
+ array['Tout le plan Gratuit', 'E-books « La BRVM pour les Nuls » et « Comment investir à la BRVM »',
+       'Toute l''Académie (cours avancés)', 'Assistant PILOT IA étendu', 'Alertes dividendes',
+       'Archives complètes de BRVM Inspiration'], 'https://digitalagency.mychariow.shop/prd_zdl29x', 2, 'prd_zdl29x'),
+('expert', 'Accompagnement', 'De zéro à votre premier investissement à la BRVM, accompagné pas à pas.', 30000, 'aucun', false,
+ array['Tout le plan Premium + e-book', 'Mise en relation avec une SGI pour ouvrir votre compte-titres',
+                   'Stratégie définie ensemble selon votre profil et vos objectifs',
+                   'Liste d''actions à étudier, établie ensemble selon votre profil', 'Outils de suivi de portefeuille'], 'https://digitalagency.mychariow.shop/prd_m9s4lf', 3, 'prd_m9s4lf');
 
 -- Actualités de démonstration (aucune source réelle, aucun contenu repris)
 insert into public.news_articles (category, title, source_name, summary, published_at, status, is_demo, data_source_id)

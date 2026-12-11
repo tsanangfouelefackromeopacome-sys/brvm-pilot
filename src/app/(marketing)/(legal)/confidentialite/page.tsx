@@ -40,8 +40,9 @@ export default function ConfidentialitePage() {
             <strong>Assistant PILOT IA</strong> : vos questions et les réponses, conservées dans votre historique jusqu&apos;à ce que vous supprimiez la conversation.
           </li>
           <li>
-            <strong>Abonnement</strong> : formule demandée, moyen de paiement et référence de transaction que vous déclarez. BRVM PILOT n&apos;enregistre jamais de numéro de
-            carte bancaire : le paiement s&apos;effectue sur la plateforme de paiement ou par Mobile Money.
+            <strong>Achats et abonnement</strong> : formule achetée, référence de commande ou de transaction, et, pour les achats faits sur la boutique en ligne
+            (Chariow), les informations de la vente transmises par la boutique (numéro de commande, produit, montant, date, adresse e-mail de l&apos;acheteur), qui
+            servent uniquement à activer votre accès. BRVM PILOT n&apos;enregistre jamais de numéro de carte bancaire : le paiement s&apos;effectue sur la boutique.
           </li>
           <li>
             <strong>Contact</strong> : nom, e-mail et message envoyés via le formulaire.
@@ -74,6 +75,10 @@ export default function ConfidentialitePage() {
           <li>
             <strong>E-mails</strong> : les messages de service (confirmation d&apos;inscription, réinitialisation du mot de passe, abonnement) passent par un prestataire
             d&apos;envoi d&apos;e-mails.
+          </li>
+          <li>
+            <strong>Boutique en ligne (Chariow)</strong> : lorsque vous saisissez un numéro de commande, BRVM PILOT interroge la boutique pour vérifier que la vente est
+            payée. La boutique informe aussi BRVM PILOT de chaque vente de ses offres, afin d&apos;activer l&apos;accès du compte ayant la même adresse e-mail.
           </li>
           <li>L&apos;équipe d&apos;administration accède aux données strictement nécessaires (vérification des paiements, messages de contact, modération).</li>
         </ul>

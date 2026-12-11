@@ -129,22 +129,72 @@ Les indices ne sont pas couverts par le contrat ci-dessus : à ajouter selon ce 
 
 ## Paiements et abonnements
 
-### Fonctionnement actuel (sans prestataire intégré)
+### Offres
 
-1. L'utilisateur choisit une offre (Profil > Abonnement). Les canaux proposés sont ceux que vous avez
-   ouverts :
-   - le **lien de paiement** de l'offre (Admin > Paiements, champ lien d'achat, https) ;
-   - et/ou les **instructions Mobile Money** de la variable `PAYMENT_INSTRUCTIONS` (numéro, bénéficiaire).
-   Sans canal, l'interface indique que le paiement n'est pas encore disponible.
-2. Après paiement, l'utilisateur envoie une **demande** avec le moyen utilisé et la référence de la transaction.
-3. Un administrateur **vérifie lui-même** le paiement (relevé Mobile Money, tableau de bord de la
-   boutique), puis valide ou refuse dans Admin > Paiements. La validation active l'abonnement pour la
-   durée choisie et notifie l'utilisateur ; elle est journalisée.
+| Offre | Prix | Produit Chariow | Accès |
+|---|---|---|---|
+| Gratuit | 0 | — | Sans limite de durée |
+| Premium + e-book | 5 000 FCFA, paiement unique | `prd_zdl29x` | Premium sans limite de durée |
+| Accompagnement | 30 000 FCFA, paiement unique | `prd_m9s4lf` | Premium sans limite de durée + suivi avec le fondateur |
 
-Aucun paiement n'est confirmé automatiquement et aucune donnée de carte ne transite par BRVM PILOT.
+Le lien d'achat et le produit de la boutique de chaque offre sont dans `subscription_plans`
+(`purchase_url`, `store_product_id`).
 
-L'ebook et l'accompagnement sont vendus sur la boutique externe. Les liens se règlent dans
-Admin > Ebook. La table `ebook_orders` reste vide tant qu'aucune intégration vérifiée ne l'alimente.
+### Boutique Chariow : activation automatique
+
+Un accès n'est activé que si **la boutique confirme la vente**. Trois chemins, du plus automatique au
+plus manuel :
+
+1. **Notification de la boutique (Pulse)** : à chaque vente payée, Chariow appelle
+   `POST /api/webhooks/chariow`. La route vérifie la signature `x-chariow-signature` (HMAC-SHA256 du
+   corps brut avec `CHARIOW_PULSE_SECRET`, comparaison à temps constant), revérifie la vente auprès de
+   l'API si `CHARIOW_API_KEY` est définie, puis appelle `record_store_sale` : le compte ayant **la même
+   adresse e-mail** que l'acheteur est activé. Si le compte n'existe pas encore, il est activé **à sa
+   création** (déclencheur sur `profiles`).
+2. **Numéro de commande** : sur Profil > Abonnement, le membre saisit le numéro de commande (`sal_…`) ou
+   de transaction reçu par e-mail. Le serveur interroge l'API Chariow (`GET /v1/sales/{id}` ou
+   `GET /v1/sales?search=`) avec `CHARIOW_API_KEY`, exige le statut `completed` ou `settled` et un
+   produit reconnu, puis appelle `claim_store_sale`. Limite : 8 essais par heure et par compte.
+3. **Manuel** : le membre envoie une demande (ou contacte le fondateur) ; un administrateur vérifie
+   l'achat dans le tableau de bord Chariow, puis valide la demande (Admin > Paiements) ou active l'offre
+   directement depuis Admin > Utilisateurs (« Activer une offre »).
+
+Règles communes (migration `20261219000200_achats_boutique.sql`) :
+
+- une vente (`sale_id` unique) n'active **qu'un seul compte** ; les nouvelles tentatives de la boutique
+  sont sans effet ;
+- l'activation crée un paiement `reussi` (`confirmed_via = 'api_verifiee'`) et un abonnement actif
+  **sans date de fin** ; un Accompagnement actif n'est pas remplacé par un achat de l'e-book ;
+- les fonctions ne sont exécutables que par le rôle serveur ; la table `store_purchases` n'est lisible
+  que par les administrateurs.
+
+**Réglages (une seule fois)** :
+
+1. Chariow > Paramètres > Clés API : créez une clé avec la seule permission `sales.read`, puis
+   déclarez-la dans Vercel sous `CHARIOW_API_KEY` (sensible, jamais dans le code ni dans une
+   conversation).
+2. Chariow > Automatisation > Pulses > Ajouter : URL `https://<votre-domaine>/api/webhooks/chariow`,
+   événement « Successful Sale », produits : l'e-book et l'accompagnement.
+3. Copiez le « Signing secret » du Pulse (onglet Overview) dans Vercel sous `CHARIOW_PULSE_SECRET`.
+4. Redéployez. Testez avec l'onglet « Deliveries » du Pulse (rejouer une livraison réelle).
+
+Sans `CHARIOW_API_KEY`, le formulaire « numéro de commande » est remplacé par la demande vérifiée par
+l'équipe. Sans `CHARIOW_PULSE_SECRET`, la route répond 503 et la boutique réessaie plus tard.
+
+Limite connue : la confirmation d'inscription par e-mail étant désactivée, l'adresse d'un compte n'est
+pas prouvée. Une personne qui créerait un compte avec l'adresse d'un acheteur avant lui pourrait
+recevoir son accès ; l'acheteur garde son numéro de commande, et l'administrateur peut corriger
+(table `store_purchases`, Admin > Utilisateurs). Enjeu limité au prix de l'e-book.
+
+### Demande vérifiée par l'équipe (Mobile Money ou sans boutique)
+
+1. L'utilisateur choisit une offre (Profil > Abonnement) et envoie une **demande** avec le moyen utilisé
+   et la référence de la transaction (lien d'achat de l'offre et/ou instructions Mobile Money de
+   `PAYMENT_INSTRUCTIONS`).
+2. Un administrateur **vérifie lui-même** le paiement, puis valide (durée au choix, ou « sans limite »)
+   ou refuse dans Admin > Paiements. La validation notifie l'utilisateur et est journalisée.
+
+Aucune donnée de carte ne transite par BRVM PILOT.
 
 ### Intégrer un prestataire (agrégateur Mobile Money ou carte)
 

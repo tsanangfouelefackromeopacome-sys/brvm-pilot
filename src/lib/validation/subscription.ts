@@ -6,10 +6,10 @@ export const subscriptionRequestSchema = z.object({
   reference: z
     .string()
     .trim()
-    .min(4, "Indiquez la référence de la transaction (au moins 4 caractères).")
+    .min(4, "Indiquez le code reçu ou la référence de la transaction (au moins 4 caractères).")
     .max(120, "120 caractères maximum.")
-    .regex(/^[\w\s./:#-]+$/u, "Caractères non autorisés dans la référence."),
-  confirm: z.literal(true, { message: "Confirmez avoir effectué le paiement." }),
+    .regex(/^[\w\s./:#-]+$/u, "Caractères non autorisés dans le code."),
+  confirm: z.literal(true, { message: "Confirmez votre achat ou votre paiement." }),
 });
 
 export type SubscriptionRequestInput = z.input<typeof subscriptionRequestSchema>;

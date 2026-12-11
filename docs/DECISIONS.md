@@ -144,6 +144,21 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Six passages planifiés par jour (limite du plan gratuit de Vercel : une exécution quotidienne par
   tâche) car l'heure de publication varie, du soir même au lendemain matin.
 
+## Offres et activation des achats
+
+- Trois offres : Gratuit ; « Premium + e-book » (5 000 FCFA) ; « Accompagnement » (30 000 FCFA). Ce
+  sont des achats uniques sur la boutique Chariow, donc un accès sans date de fin. Le plan à 2 500 FCFA
+  par mois est supprimé.
+- Activation automatique, mais jamais sur simple déclaration : soit la boutique notifie la vente
+  (signature vérifiée), soit le serveur vérifie le numéro de commande auprès de l'API de la boutique.
+  La demande vérifiée par l'équipe reste disponible en secours.
+- Correspondance par adresse e-mail pour que le cas le plus courant (même adresse sur la boutique et
+  dans l'application) ne demande aucune action ; le numéro de commande couvre les adresses différentes.
+- Une vente n'active qu'un compte. Les liens et identifiants de produits restent en base, modifiables
+  sans redéploiement.
+- Le numéro WhatsApp du fondateur, visible sur la page de vente, n'est pas repris dans l'application :
+  le contact passe par la page Contact.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

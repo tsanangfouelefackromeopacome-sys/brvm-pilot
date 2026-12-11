@@ -77,6 +77,8 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 | `AI_PROVIDER`, `AI_MODEL`, `AI_DAILY_LIMIT_FREE`, `AI_DAILY_LIMIT_PREMIUM` | Voir `.env.example` |
 | `MARKET_DATA_PROVIDER` | `boc` : cours réels lus dans le Bulletin Officiel de la Cote de la BRVM (gratuit). `demo` : données fictives |
 | `PAYMENT_INSTRUCTIONS` | Instructions Mobile Money (facultatif) |
+| `CHARIOW_API_KEY` (sensible) | Clé API de la boutique Chariow, permission `sales.read` seule : activation par numéro de commande. Voir `docs/INTEGRATIONS.md` |
+| `CHARIOW_PULSE_SECRET` (sensible) | « Signing secret » du Pulse Chariow (`whsec_…`) : activation automatique à chaque vente |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | E-mails applicatifs (facultatif) |
 | `AUTH_EMAILS` | `desactives` : inscription sans confirmation, mot de passe oublié traité par un administrateur (mot de passe temporaire). `actifs` : confirmation et réinitialisation par e-mail (SMTP requis). Doit correspondre au réglage « Confirm email » de Supabase |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (sensible), `VAPID_SUBJECT` | Notifications sur téléphone et ordinateur (Web Push, gratuit). Clés : `npx web-push generate-vapid-keys` ; sujet : l'adresse https du site |

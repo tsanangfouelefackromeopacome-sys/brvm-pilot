@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Search } from "lucide-react";
+import { GrantAccessButton } from "@/components/admin/grant-access-button";
 import { TemporaryPasswordButton } from "@/components/admin/temporary-password-button";
 import { UserRoleControl } from "@/components/admin/user-role-control";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
@@ -32,6 +33,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     p_offset: (page - 1) * PAGE_SIZE,
   });
   const total = Number(users?.[0]?.total_count ?? 0);
+  const { data: paidPlans } = await supabase.from("subscription_plans").select("code, name").in("code", ["premium", "expert"]).order("position");
+  const planChoices = (paidPlans ?? []).map((p) => ({ code: p.code as "premium" | "expert", name: p.name }));
   const href = (p: number) => {
     const u = new URLSearchParams();
     if (search) u.set("q", search);
@@ -90,7 +93,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                         )}
                         {u.plan_name && (
                           <Badge variant="outline" className="border-gold/40 text-gold-text">
-                            {u.plan_name} jusqu&apos;au {formatDate(u.premium_until)}
+                            {u.plan_name} {u.premium_until ? `jusqu'au ${formatDate(u.premium_until)}` : "· sans limite"}
                           </Badge>
                         )}
                       </div>
@@ -101,6 +104,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <UserRoleControl userId={u.id} role={u.role} email={u.email} isSelf={isSelf} />
+                      {!isSelf && u.role !== "administrateur" && <GrantAccessButton userId={u.id} email={u.email} plans={planChoices} />}
                       {!isSelf && u.role !== "administrateur" && <TemporaryPasswordButton userId={u.id} email={u.email} />}
                       {!isSelf && (
                         <ConfirmActionButton

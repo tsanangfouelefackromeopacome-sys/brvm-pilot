@@ -905,16 +905,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"subscription_plans": {
+                },"store_purchases": {
                   Row: {
-                    "billing_period": string,"code": string,"description": string,"features": (string)[],"id": string,"is_active": boolean,"is_price_indicative": boolean,"name": string,"position": number,"price_fcfa": number,"purchase_url": string | null,"updated_at": string
+                    "amount": number | null,"claimed_at": string | null,"created_at": string,"currency": string | null,"customer_email": string | null,"id": string,"plan_code": string,"provider": string,"sale_id": string,"sold_at": string | null,"source": string,"store_product_id": string,"subscription_id": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_period"?: string,"code": string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name": string,"position"?: number,"price_fcfa": number,"purchase_url"?: string | null,"updated_at"?: string
+                    "amount"?: number | null,"claimed_at"?: string | null,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code": string,"provider"?: string,"sale_id": string,"sold_at"?: string | null,"source": string,"store_product_id": string,"subscription_id"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "billing_period"?: string,"code"?: string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name"?: string,"position"?: number,"price_fcfa"?: number,"purchase_url"?: string | null,"updated_at"?: string
+                    "amount"?: number | null,"claimed_at"?: string | null,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code"?: string,"provider"?: string,"sale_id"?: string,"sold_at"?: string | null,"source"?: string,"store_product_id"?: string,"subscription_id"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_purchases_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_purchases_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subscription_plans": {
+                  Row: {
+                    "billing_period": string,"code": string,"description": string,"features": (string)[],"id": string,"is_active": boolean,"is_price_indicative": boolean,"name": string,"position": number,"price_fcfa": number,"purchase_url": string | null,"store_product_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_period"?: string,"code": string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name": string,"position"?: number,"price_fcfa": number,"purchase_url"?: string | null,"store_product_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing_period"?: string,"code"?: string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name"?: string,"position"?: number,"price_fcfa"?: number,"purchase_url"?: string | null,"store_product_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1096,6 +1122,9 @@ isOneToOne: false
             "admin_broadcast_notification":
 { Args: { "p_body": string,"p_kind": string,"p_link": string,"p_preference"?: string,"p_title": string }; Returns: number
                            },
+"admin_grant_subscription":
+{ Args: { "p_months": number,"p_note"?: string,"p_plan_code": string,"p_user_id": string }; Returns: string
+                           },
 "admin_list_users":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_role"?: string,"p_search"?: string }; Returns: {
               "country": string,"created_at": string,"email": string,"full_name": string,"id": string,"last_sign_in_at": string,"plan_name": string,"premium_until": string,"role": string,"suspended": boolean,"total_count": number
@@ -1119,6 +1148,9 @@ isOneToOne: false
 "cancel_subscription_request":
 { Args: { "p_subscription_id": string }; Returns: undefined
                            },
+"claim_store_sale":
+{ Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string,"p_user_id": string }; Returns: string
+                           },
 "expire_subscriptions":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1131,6 +1163,9 @@ isOneToOne: false
 { Args: { "p_quiz_id": string }; Returns: {
               "id": string,"options": (string)[],"qposition": number,"question": string
             }[]
+                           },
+"grant_store_purchase":
+{ Args: { "p_purchase_id": string,"p_user_id": string }; Returns: string
                            },
 "has_premium_access":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1145,6 +1180,9 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: {
               "code": string,"is_demo": boolean,"last_sync_at": string,"name": string,"provider": string,"status": string
             }[]
+                           },
+"record_store_sale":
+{ Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string }; Returns: string
                            },
 "register_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined

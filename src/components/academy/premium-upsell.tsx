@@ -13,7 +13,7 @@ export function PremiumUpsell({ title, className }: { title: string; className?:
         <div className="min-w-0">
           <h2 className="text-base font-semibold">{title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ce contenu est réservé aux membres Premium et Expert. Le plan du cours reste consultable pour vous aider à décider.
+            Ce contenu est réservé aux membres Premium (offert avec l'achat de l'e-book) et Accompagnement. Le plan du cours reste consultable pour vous aider à décider.
           </p>
           <Link href="/tarifs" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>
             Voir les formules

@@ -47,15 +47,16 @@ export default function ConditionsPage() {
       <LegalSection title="5. Formules et paiements">
         <ul>
           <li>
-            La formule Gratuit est accessible sans limite de durée. Les formules Premium et Expert sont décrites sur la page{" "}
+            La formule Gratuit est accessible sans limite de durée. Les offres « Premium + e-book » et « Accompagnement » sont décrites sur la page{" "}
             <Link href="/tarifs" className="text-gold-text hover:underline">
               Tarifs
             </Link>
-            ; leurs prix sont indicatifs et peuvent évoluer.
+            ; il s&apos;agit d&apos;achats uniques, dont l&apos;accès est sans limite de durée. Les prix peuvent évoluer pour les achats futurs.
           </li>
           <li>
-            Le paiement s&apos;effectue sur une plateforme de paiement externe ou par Mobile Money. Un abonnement est activé uniquement après vérification du paiement par
-            l&apos;équipe ; aucune activation n&apos;est automatique.
+            Le paiement s&apos;effectue sur la boutique en ligne externe (Chariow). Un accès n&apos;est activé que si l&apos;achat est confirmé : soit
+            automatiquement par la boutique (notification signée ou vérification du numéro de commande auprès de la boutique), soit après vérification par
+            l&apos;équipe. Un achat n&apos;active qu&apos;un seul compte BRVM PILOT.
           </li>
           <li>BRVM PILOT n&apos;enregistre aucun numéro de carte bancaire.</li>
         </ul>

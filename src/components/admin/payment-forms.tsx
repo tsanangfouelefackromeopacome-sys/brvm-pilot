@@ -8,8 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { reviewSubscriptionAction, updatePlanAction } from "@/server/actions/admin/payments";
 
+/** Durées d'accès proposées ; 0 = sans limite de durée */
+export const ACCESS_DURATIONS = [
+  { value: "1", label: "1 mois" },
+  { value: "3", label: "3 mois" },
+  { value: "6", label: "6 mois" },
+  { value: "12", label: "12 mois" },
+  { value: "24", label: "24 mois" },
+  { value: "0", label: "Sans limite" },
+];
+
 export function ReviewRequestForm({ subscriptionId }: { subscriptionId: string }) {
-  const [months, setMonths] = useState("1");
+  const [months, setMonths] = useState("12");
   const [note, setNote] = useState("");
   const [verified, setVerified] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -25,9 +35,9 @@ export function ReviewRequestForm({ subscriptionId }: { subscriptionId: string }
         <label className="space-y-1 text-xs text-muted-foreground">
           Durée
           <NativeSelect value={months} onChange={(e) => setMonths(e.target.value)}>
-            {[1, 3, 6, 12].map((m) => (
-              <option key={m} value={m}>
-                {m} mois
+            {ACCESS_DURATIONS.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
               </option>
             ))}
           </NativeSelect>
@@ -39,13 +49,13 @@ export function ReviewRequestForm({ subscriptionId }: { subscriptionId: string }
       </div>
       <CheckboxField
         id={`verifie-${subscriptionId}`}
-        label="J'ai vérifié la réception de ce paiement (montant et référence) sur le compte du prestataire."
+        label="J'ai vérifié cet achat (code ou numéro de commande, montant) dans le tableau de bord de la boutique ou du prestataire."
         checked={verified}
         onChange={(e) => setVerified(e.target.checked)}
       />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={pending || !verified} onClick={() => submit(true)}>
-          Valider le paiement
+          Valider et activer
         </Button>
         <Button type="button" size="sm" variant="outline" className="text-negative hover:text-negative" disabled={pending} onClick={() => submit(false)}>
           Refuser

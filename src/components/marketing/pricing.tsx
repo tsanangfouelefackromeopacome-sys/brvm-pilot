@@ -1,7 +1,8 @@
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { formatFCFA } from "@/lib/format";
+import { planPriceSuffix, purchaseLabel } from "@/lib/payments/plans";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -29,7 +30,7 @@ export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole
             <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
             <p className="mt-5 flex items-baseline gap-1.5">
               <span className="tabular text-3xl font-semibold">{plan.price_fcfa === 0 ? "0 FCFA" : formatFCFA(plan.price_fcfa)}</span>
-              {plan.billing_period === "mensuel" && <span className="text-sm text-muted-foreground">/ mois</span>}
+              {planPriceSuffix(plan.billing_period, plan.price_fcfa) && <span className="text-sm text-muted-foreground">{planPriceSuffix(plan.billing_period, plan.price_fcfa)}</span>}
             </p>
             {plan.is_price_indicative && <p className="mt-1 text-xs text-muted-foreground">Prix indicatif</p>}
             <ul className="mt-6 flex-1 space-y-2.5">
@@ -48,6 +49,24 @@ export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole
                 >
                   {currentRole ? "Accéder à mon espace" : "Créer mon compte gratuit"}
                 </Link>
+              ) : plan.purchase_url ? (
+                <div className="space-y-2">
+                  <a
+                    href={plan.purchase_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({ variant: featured ? "default" : "outline", size: "lg", className: "w-full" })}
+                  >
+                    {purchaseLabel(plan.code)} <ExternalLink aria-hidden />
+                    <span className="sr-only">(boutique Chariow, nouvel onglet)</span>
+                  </a>
+                  <Link
+                    href={currentRole ? `/profil/abonnement?offre=${plan.code}` : `/inscription?offre=${plan.code}`}
+                    className={buttonVariants({ variant: "ghost", size: "sm", className: "w-full" })}
+                  >
+                    Déjà acheté ? Activer mon accès
+                  </Link>
+                </div>
               ) : (
                 <Link
                   href={currentRole ? `/profil/abonnement?offre=${plan.code}` : `/inscription?offre=${plan.code}`}

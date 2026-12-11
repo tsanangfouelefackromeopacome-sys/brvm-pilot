@@ -4,10 +4,13 @@ import Link from "next/link";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { SectionCard } from "@/components/common/section-card";
 import { SubscriptionRequestForm } from "@/components/subscription/request-form";
+import { StorePurchaseClaim } from "@/components/subscription/store-purchase-claim";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatFCFA } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, paymentChannels } from "@/lib/payments/config";
+import { planPriceSuffix } from "@/lib/payments/plans";
+import { chariowConfigured, chariowPulseConfigured } from "@/lib/store/chariow";
 import { createClient } from "@/lib/supabase/server";
 import { cancelSubscriptionRequestAction } from "@/server/actions/subscription";
 import { getPlans } from "@/server/queries/commerce";
@@ -28,9 +31,19 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
   const pending = subscriptions?.find((s) => s.status === "en_attente");
   const paidPlans = plans.filter((p) => p.price_fcfa > 0 && (p.code === "premium" || p.code === "expert"));
   const options = paidPlans
-    .map((p) => ({ code: p.code as "premium" | "expert", name: p.name, priceLabel: `${formatFCFA(p.price_fcfa)}${p.billing_period === "mensuel" ? " / mois" : ""}`, channels: paymentChannels(p) }))
+    .map((p) => ({
+      code: p.code as "premium" | "expert",
+      name: p.name,
+      priceLabel: `${formatFCFA(p.price_fcfa)} ${planPriceSuffix(p.billing_period, p.price_fcfa) ?? ""}`.trim(),
+      channels: paymentChannels(p),
+    }))
     .filter((p) => p.channels.available);
   const instructions = options.find((o) => o.channels.mobileMoneyInstructions)?.channels.mobileMoneyInstructions ?? null;
+  const shops = options.flatMap((o) => (o.channels.externalUrl ? [{ code: o.code, name: o.name, priceLabel: o.priceLabel, url: o.channels.externalUrl }] : []));
+  const autoClaim = chariowConfigured() && shops.length > 0;
+  const requestForm = (
+    <SubscriptionRequestForm plans={options.map((o) => ({ code: o.code, name: o.name, priceLabel: o.priceLabel, externalUrl: o.channels.externalUrl }))} defaultPlan={offre ?? "premium"} mobileMoneyInstructions={instructions} />
+  );
   const roleLabel = profile.role === "administrateur" ? "Administrateur (accès complet)" : profile.role === "premium" ? "Premium (attribué par l'équipe)" : null;
 
   return (
@@ -43,6 +56,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
               {active
                 ? `Actif depuis le ${formatDate(active.starts_at)}${active.ends_at ? ` · jusqu'au ${formatDate(active.ends_at)}` : ""}`
                 : roleLabel ?? "Accès aux fonctionnalités essentielles, sans limite de durée."}
+              {active && !active.ends_at && " · sans limite de durée"}
             </p>
           </div>
           <Link href="/tarifs" className="text-sm font-medium text-gold-text hover:underline">
@@ -57,20 +71,41 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
             <p className="flex items-start gap-2.5 text-sm">
               <Clock className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
               <span>
-                Votre demande {pending.subscription_plans?.name} du {formatDate(pending.created_at)} est en attente de vérification du paiement. Vous recevrez une notification dès sa validation.
+                Votre demande {pending.subscription_plans?.name} du {formatDate(pending.created_at)} est en attente : l'équipe vérifie votre achat. Vous recevrez une notification dès l'activation.
               </span>
             </p>
-            <ConfirmActionButton action={cancelSubscriptionRequestAction.bind(null, pending.id)} label="Annuler la demande" confirmTitle="Annuler cette demande ?" confirmText="Si vous avez déjà payé, contactez-nous plutôt pour un remboursement." />
+            <ConfirmActionButton action={cancelSubscriptionRequestAction.bind(null, pending.id)} label="Annuler la demande" confirmTitle="Annuler cette demande ?" confirmText="Si vous avez déjà payé, contactez-nous plutôt pour l'activation ou un remboursement." />
           </div>
         </SectionCard>
       ) : options.length ? (
-        <SectionCard title={active ? "Prolonger ou changer de formule" : "Passer à Premium ou Expert"} description="Paiement par un canal sécurisé externe — aucune donnée de carte n'est saisie sur BRVM PILOT.">
-          <SubscriptionRequestForm plans={options.map((o) => ({ code: o.code, name: o.name, priceLabel: o.priceLabel, externalUrl: o.channels.externalUrl }))} defaultPlan={offre ?? "premium"} mobileMoneyInstructions={instructions} />
+        <SectionCard title={active ? "Changer de formule" : "Activer Premium ou l'Accompagnement"} description="Achat sur la boutique sécurisée Chariow — aucune donnée de carte n'est saisie sur BRVM PILOT.">
+          {autoClaim ? (
+            <>
+              <StorePurchaseClaim shops={shops} accountEmail={profile.email} autoByEmail={chariowPulseConfigured()} />
+              <details className="mt-5 border-t pt-4 text-sm">
+                <summary className="cursor-pointer font-medium">Autre moyen : demande vérifiée par l'équipe</summary>
+                <div className="mt-4">{requestForm}</div>
+              </details>
+            </>
+          ) : (
+            requestForm
+          )}
+          <p className="mt-5 border-t pt-4 text-sm text-muted-foreground">
+            Vous avez acheté mais vous n'avez pas de code, ou vous préférez qu'on s'en occupe ?{" "}
+            <Link href="/contact" className="font-medium text-gold-text hover:underline">
+              Contactez le fondateur
+            </Link>{" "}
+            : il vérifie votre achat et active votre accès.
+          </p>
         </SectionCard>
       ) : (
-        <SectionCard title="Passer à Premium ou Expert">
+        <SectionCard title="Activer Premium ou l'Accompagnement">
           <p className="text-sm text-muted-foreground">
-            Le paiement des abonnements n'est pas encore ouvert. Les formules Premium et Expert seront disponibles prochainement ; en attente, toutes les fonctionnalités gratuites restent accessibles.
+            L'achat en ligne n'est pas encore ouvert. En attendant, toutes les fonctionnalités gratuites restent accessibles ;{" "}
+            <Link href="/contact" className="font-medium text-gold-text hover:underline">
+              contactez le fondateur
+            </Link>{" "}
+            pour toute question.
           </p>
         </SectionCard>
       )}

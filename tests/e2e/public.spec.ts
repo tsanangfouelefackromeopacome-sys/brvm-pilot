@@ -9,10 +9,14 @@ test.describe("Visiteur", () => {
     await expect(page.getByText(/ni une SGI/).first()).toBeVisible();
   });
 
-  test("les tarifs affichent les offres indicatives en FCFA", async ({ page }) => {
+  test("les tarifs affichent les offres en FCFA avec l'achat sur la boutique", async ({ page }) => {
     await page.goto("/tarifs");
-    await expect(page.getByText(/2\s?500/).first()).toBeVisible();
     await expect(page.getByText(/5\s?000/).first()).toBeVisible();
+    await expect(page.getByText(/30\s?000/).first()).toBeVisible();
+    await expect(page.getByText(/2\s?500/)).toHaveCount(0);
+    const achat = page.getByRole("link", { name: /Acheter l'e-book/ }).first();
+    await expect(achat).toHaveAttribute("href", "https://digitalagency.mychariow.shop/prd_zdl29x");
+    await expect(page.getByRole("link", { name: /Déjà acheté/ }).first()).toBeVisible();
   });
 
   test("les en-têtes de sécurité sont présents", async ({ request }) => {

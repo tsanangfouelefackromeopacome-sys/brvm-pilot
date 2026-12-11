@@ -24,6 +24,9 @@ const serverSchema = z.object({
   PAYMENT_WEBHOOK_SECRET: z.string().optional(),
   /** Instructions de paiement Mobile Money affichées aux utilisateurs (numéros, bénéficiaire) */
   PAYMENT_INSTRUCTIONS: z.string().max(1000).optional(),
+  /** Boutique Chariow : clé API (lecture des ventes, droit « sales.read ») et secret de signature des Pulses */
+  CHARIOW_API_KEY: z.string().optional(),
+  CHARIOW_PULSE_SECRET: z.string().optional(),
   EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
   EMAIL_FROM: z.string().default("BRVM PILOT <no-reply@example.com>"),
   RESEND_API_KEY: z.string().optional(),

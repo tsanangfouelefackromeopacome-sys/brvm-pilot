@@ -11,9 +11,11 @@ const DENIED: ActionResult = { ok: false, error: "Accès réservé aux administr
 const reviewSchema = z.object({
   subscriptionId: z.uuid(),
   approve: z.boolean(),
-  months: z.coerce.number().int().min(1).max(24),
+  months: z.coerce.number().int().min(0).max(24),
   note: z.string().trim().max(300).optional(),
 });
+
+const durationText = (months: number) => (months === 0 ? "sans limite de durée" : `pour ${months} mois`);
 
 /**
  * Validation d'une demande d'abonnement APRÈS vérification réelle de la réception
@@ -47,8 +49,8 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
       approve
         ? {
             to: email,
-            subject: `Votre abonnement ${plan} BRVM PILOT est actif`,
-            text: `Bonjour${sub?.profiles?.full_name ? ` ${sub.profiles.full_name}` : ""},\n\nVotre paiement a été vérifié : votre abonnement ${plan} est actif pour ${months} mois.\n\nBon apprentissage sur BRVM PILOT !`,
+            subject: `Votre accès ${plan} BRVM PILOT est actif`,
+            text: `Bonjour${sub?.profiles?.full_name ? ` ${sub.profiles.full_name}` : ""},\n\nVotre achat a été vérifié : votre accès ${plan} est actif ${durationText(months)}.\n\nBon apprentissage sur BRVM PILOT !`,
           }
         : {
             to: email,
@@ -59,7 +61,37 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
   }
   revalidatePath("/admin/paiements");
   revalidatePath("/admin");
-  return { ok: true, message: approve ? "Abonnement activé." : "Demande refusée." };
+  return { ok: true, message: approve ? "Accès activé." : "Demande refusée." };
+}
+
+const grantSchema = z.object({
+  userId: z.uuid(),
+  planCode: z.enum(["premium", "expert"]),
+  months: z.coerce.number().int().min(0).max(24),
+  note: z.string().trim().max(300).optional(),
+});
+
+/**
+ * Activation directe d'une offre par un administrateur, pour un membre qui a contacté
+ * le fondateur après son achat. L'achat est vérifié par l'administrateur ; aucun
+ * paiement n'est créé ni présumé. Règle appliquée en base (admin_grant_subscription).
+ */
+export async function grantSubscriptionAction(input: z.input<typeof grantSchema>): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const parsed = grantSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Requête invalide." };
+  const { userId, planCode, months, note } = parsed.data;
+  const { error } = await ctx.supabase.rpc("admin_grant_subscription", {
+    p_user_id: userId,
+    p_plan_code: planCode,
+    p_months: months,
+    p_note: note || undefined,
+  });
+  if (error) return { ok: false, error: error.code === "P0002" ? "Compte ou offre introuvable." : "Opération impossible." };
+  revalidatePath("/admin/utilisateurs");
+  revalidatePath("/admin/paiements");
+  return { ok: true, message: `Accès activé ${durationText(months)}.` };
 }
 
 const planSchema = z.object({

@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatFCFA } from "@/lib/format";
+import { ACTIVATION_STEPS, planPriceSuffix, purchaseLabel } from "@/lib/payments/plans";
 import { cn } from "@/lib/utils";
 import { getPlans } from "@/server/queries/commerce";
 
 export const metadata: Metadata = {
   title: "Tarifs",
-  description: "Gratuit, Premium ou Expert : choisissez la formule BRVM PILOT adaptée à votre parcours d'investisseur.",
+  description: "Gratuit, Premium avec l'e-book ou Accompagnement : choisissez la formule BRVM PILOT adaptée à votre parcours d'investisseur.",
 };
 
 const FAQ = [
@@ -20,11 +21,15 @@ const FAQ = [
   },
   {
     q: "Comment se passe le paiement ?",
-    a: "Le paiement s'effectue par un canal sécurisé indiqué dans votre espace (lien de paiement ou Mobile Money). Vous déclarez ensuite la référence de la transaction ; l'accès est activé après vérification du paiement par notre équipe. Aucune donnée de carte bancaire n'est saisie ni conservée sur BRVM PILOT.",
+    a: "L'achat se fait sur la boutique sécurisée Chariow, en un seul paiement. Aucune donnée de carte bancaire n'est saisie ni conservée sur BRVM PILOT.",
   },
   {
-    q: "Les prix sont-ils définitifs ?",
-    a: "Les prix affichés comme indicatifs peuvent évoluer. Le montant applicable est toujours celui indiqué au moment de votre demande.",
+    q: "Comment mon accès Premium est-il activé ?",
+    a: `${ACTIVATION_STEPS} Vous recevez une notification dès l'activation.`,
+  },
+  {
+    q: "Que comprend l'Accompagnement ?",
+    a: "Les deux e-books, l'accès Premium, une mise en relation avec une SGI pour ouvrir votre compte-titres, une stratégie définie ensemble selon votre profil et des outils de suivi. Les décisions d'investissement restent les vôtres.",
   },
   {
     q: "BRVM PILOT achète-t-il des actions pour moi ?",
@@ -41,15 +46,16 @@ export default async function TarifsPage() {
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-semibold tracking-[0.18em] text-gold-text uppercase">Tarifs</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Investissez avec connaissance, à votre rythme.</h1>
-        <p className="mt-4 text-lg text-muted-foreground">Commencez gratuitement. Passez à Premium ou Expert quand vous voulez aller plus loin.</p>
+        <p className="mt-4 text-lg text-muted-foreground">Commencez gratuitement. Achetez l'e-book pour débloquer Premium, ou faites-vous accompagner jusqu'à votre premier investissement.</p>
       </div>
 
       <div className="mt-12 grid gap-5 lg:grid-cols-3">
         {plans.map((plan) => {
           const featured = plan.code === "premium";
           const paid = plan.price_fcfa > 0;
-          const href = !loggedIn ? "/inscription" : paid ? `/profil/abonnement?offre=${plan.code}` : "/tableau-de-bord";
-          const cta = !loggedIn ? (paid ? `Créer un compte puis choisir ${plan.name}` : "Créer mon compte gratuit") : paid ? `Choisir ${plan.name}` : "Accéder à mon espace";
+          const href = !loggedIn ? (paid ? `/inscription?offre=${plan.code}` : "/inscription") : paid ? `/profil/abonnement?offre=${plan.code}` : "/tableau-de-bord";
+          const cta = !loggedIn ? (paid ? "Déjà acheté ? Créer mon compte et l'activer" : "Créer mon compte gratuit") : paid ? "Déjà acheté ? Activer mon accès" : "Accéder à mon espace";
+          const suffix = planPriceSuffix(plan.billing_period, plan.price_fcfa);
           return (
             <section
               key={plan.id}
@@ -65,7 +71,7 @@ export default async function TarifsPage() {
               {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
               <p className="mt-5 flex items-baseline gap-1.5">
                 <span className="text-4xl font-semibold tracking-tight tabular-nums">{paid ? formatFCFA(plan.price_fcfa) : "0 FCFA"}</span>
-                {paid && plan.billing_period === "mensuel" && <span className="text-sm text-muted-foreground">/ mois</span>}
+                {suffix && <span className="text-sm text-muted-foreground">{suffix}</span>}
               </p>
               {paid && plan.is_price_indicative && <p className="mt-1 text-xs text-muted-foreground">Prix indicatif, susceptible d'évoluer.</p>}
               <ul className="mt-6 flex-1 space-y-2.5 text-sm">
@@ -76,13 +82,37 @@ export default async function TarifsPage() {
                   </li>
                 ))}
               </ul>
-              <Link href={href} className={cn(buttonVariants({ variant: featured ? "default" : "outline" }), "mt-7 h-11 w-full")}>
-                {cta}
-              </Link>
+              {paid && plan.purchase_url ? (
+                <div className="mt-7 space-y-2">
+                  <a
+                    href={plan.purchase_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(buttonVariants({ variant: featured ? "default" : "outline" }), "h-11 w-full")}
+                  >
+                    {purchaseLabel(plan.code)} <ExternalLink aria-hidden />
+                    <span className="sr-only">(boutique Chariow, nouvel onglet)</span>
+                  </a>
+                  <Link href={href} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "w-full")}>
+                    {cta}
+                  </Link>
+                </div>
+              ) : (
+                <Link href={href} className={cn(buttonVariants({ variant: featured ? "default" : "outline" }), "mt-7 h-11 w-full")}>
+                  {paid ? `Choisir ${plan.name}` : cta}
+                </Link>
+              )}
             </section>
           );
         })}
       </div>
+
+      <p className="mx-auto mt-6 max-w-3xl text-center text-sm text-muted-foreground">
+        {ACTIVATION_STEPS}{" "}
+        <Link href="/contact" className="font-medium text-gold-text hover:underline">
+          Contacter le fondateur
+        </Link>
+      </p>
 
       <section className="mx-auto mt-20 max-w-3xl">
         <h2 className="text-2xl font-semibold tracking-tight">Questions fréquentes</h2>
