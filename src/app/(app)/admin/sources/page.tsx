@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash } from "lucide-react";
+import { NewsSourceDialog, SyncSourceButton } from "@/components/admin/news-source-form";
+import { ConfirmActionButton } from "@/components/common/confirm-action-button";
+import { Badge } from "@/components/ui/badge";
+import { NEWS_CATEGORY_LABEL } from "@/lib/content/constants";
+import { formatDateTime } from "@/lib/format";
+import { deleteNewsSourceAction, setNewsSourceEnabledAction } from "@/server/actions/admin/news";
+import { getDataSources } from "@/server/queries/news";
+
+export const metadata: Metadata = { title: "Sources de données · Administration" };
+
+const KIND_LABEL: Record<string, string> = { marche: "Marché", actualites: "Actualités", dividendes: "Dividendes" };
+const PROVIDER_LABEL: Record<string, string> = {
+  demo: "Démonstration",
+  saisie_manuelle: "Saisie manuelle",
+  api_licenciee: "API officielle / licenciée",
+  rss_autorise: "Flux RSS autorisé",
+};
+const STATUS: Record<string, { label: string; icon: typeof CheckCircle2; className: string }> = {
+  ok: { label: "Opérationnelle", icon: CheckCircle2, className: "text-positive" },
+  erreur: { label: "En erreur", icon: AlertTriangle, className: "text-negative" },
+  inactif: { label: "Inactive", icon: CircleSlash, className: "text-muted-foreground" },
+  non_configure: { label: "Non configurée", icon: CircleDashed, className: "text-muted-foreground" },
+};
+
+export default async function AdminSourcesPage() {
+  const sources = await getDataSources();
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl text-sm text-muted-foreground">
+          <p>
+            État des sources qui alimentent le marché et les actualités. Les cotations réelles nécessitent un accord avec la BRVM ou un fournisseur
+            agréé (variable <code className="text-foreground">MARKET_DATA_PROVIDER</code>, voir docs/INTEGRATIONS.md).
+          </p>
+        </div>
+        <NewsSourceDialog />
+      </div>
+
+      <ul className="grid gap-3 lg:grid-cols-2">
+        {sources.map((s) => {
+          const st = STATUS[s.status] ?? STATUS.inactif;
+          const Icon = st.icon;
+          const rss = s.provider === "rss_autorise";
+          return (
+            <li key={s.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium">{s.name}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {KIND_LABEL[s.kind]} · {PROVIDER_LABEL[s.provider]}
+                    {s.news_category && ` · ${NEWS_CATEGORY_LABEL[s.news_category]}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {s.is_demo && <Badge variant="outline">Démo</Badge>}
+                  <Badge variant="outline" className={s.is_enabled ? "border-positive/40 text-positive" : "text-muted-foreground"}>
+                    {s.is_enabled ? "Activée" : "Désactivée"}
+                  </Badge>
+                </div>
+              </div>
+              <p className={`flex items-center gap-1.5 text-sm ${st.className}`}>
+                <Icon className="size-4" aria-hidden /> {st.label}
+                <span className="text-xs text-muted-foreground">· Dernière synchronisation : {formatDateTime(s.last_sync_at)}</span>
+              </p>
+              {s.last_error && <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{s.last_error}</p>}
+              {s.url && <p className="truncate text-xs text-muted-foreground">Flux : {s.url}</p>}
+              {s.license_note && (
+                <p className="text-xs text-muted-foreground">
+                  <span className="text-foreground">Conditions :</span> {s.license_note}
+                </p>
+              )}
+              {rss && (
+                <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <SyncSourceButton sourceId={s.id} />
+                  <ConfirmActionButton
+                    action={setNewsSourceEnabledAction.bind(null, s.id, !s.is_enabled)}
+                    label={s.is_enabled ? "Désactiver" : "Activer"}
+                  />
+                  <ConfirmActionButton
+                    action={deleteNewsSourceAction.bind(null, s.id)}
+                    label="Supprimer"
+                    destructive
+                    confirmTitle="Supprimer cette source ?"
+                    confirmText="Les articles déjà importés sont conservés ; aucun nouvel article ne sera importé."
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

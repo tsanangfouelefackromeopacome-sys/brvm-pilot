@@ -1,0 +1,114 @@
+# Décisions d'architecture et règles éditoriales
+
+Chaque entrée indique le choix, sa raison et ce qu'il faudrait pour le revoir.
+
+## Application
+
+**Next.js App Router, rendu dynamique, Server Actions.** Presque toutes les pages dépendent de
+l'utilisateur connecté (cookies Supabase), et la CSP à nonce impose un rendu par requête : toutes les
+routes sont donc dynamiques. Cache Components (PPR) n'est pas activé, car cela simplifie le modèle et
+évite de mettre en cache une donnée privée par erreur. Les mutations passent par des Server Actions
+qui valident leurs entrées avec Zod et renvoient un `ActionResult` (`ok`, `error`, `fieldErrors`).
+*À revoir* si les pages publiques (accueil, tarifs, lexique) doivent être servies depuis un CDN :
+il faudrait les sortir de la CSP à nonce (empreintes de scripts) et activer le cache pour elles.
+
+**React Compiler activé.** Les formulaires utilisent `useWatch` plutôt que `form.watch`, qui n'est pas
+compatible avec le compilateur.
+
+**Proxy (`src/proxy.ts`).** Il rafraîchit la session Supabase, applique des redirections
+« optimistes » (pages privées vers `/connexion`) et pose la CSP. Il ne fait aucune autorisation
+définitive : celle-ci est refaite côté serveur et en base.
+
+## Données et Supabase
+
+**RLS d'abord.** L'isolement des données repose sur les politiques PostgreSQL, testées contre une vraie
+base (`tests/db`). Les opérations d'administration en plusieurs étapes (rôle, suspension, validation
+d'un abonnement, diffusion, alerte dividende) sont des fonctions SQL `security definer`. Elles sont
+atomiques, vérifient elles-mêmes le rôle et écrivent le journal d'audit dans la même transaction.
+
+**Migrations SQL versionnées, types générés.** `supabase/migrations` fait référence ;
+`database.types.ts` est régénéré (`npm run db:types`) et n'est jamais modifié à la main.
+
+**Seeds séparés par usage.** Contenus éditoriaux et référentiel (01 à 04) d'un côté, comptes de
+démonstration à mots de passe publics (05, local uniquement) de l'autre, pour qu'une erreur de
+manipulation en production ne crée pas de compte connu.
+
+## Honnêteté des données
+
+**Mode démonstration explicite.** Les cours, indices et dividendes du seed sont fictifs, générés de
+façon déterministe, marqués `is_demo` ou `source_type = 'demo'`, et signalés par un badge et un
+bandeau. Les alertes de dividendes qui en dérivent le précisent (« données de démonstration »).
+Aucune source n'est interrogée sans accord : pas de scraping, pas de fausse API.
+
+**Adaptateurs de données.** `MarketDataProvider` isole la source de cours. L'adaptateur licencié attend
+un contrat normalisé validé par Zod, et seule la fonction de correspondance change d'un fournisseur à
+l'autre. L'état de chaque source (OK, erreur, non configurée, dernière synchronisation) est visible
+dans l'administration.
+
+**Calculs de portefeuille.** Méthode du prix moyen pondéré (PMP), frais d'achat inclus dans le coût de
+revient, frais de vente déduits du produit (`src/lib/finance/portfolio.ts`, testé). Les plus-values
+réalisées et latentes sont toujours distinguées. Une vente supérieure à la quantité détenue à sa date
+est refusée. Les valorisations sur cours fictifs sont signalées comme telles.
+
+**Paiements.** Sans prestataire intégré, aucun paiement ne peut être confirmé automatiquement : le
+parcours est une demande suivie d'une vérification humaine, journalisée. Une contrainte en base
+interdit un paiement « réussi » sans confirmation. *À revoir* avec un agrégateur offrant des webhooks
+signés (voir INTEGRATIONS.md).
+
+## Contenus
+
+- Aucune citation n'est attribuée à une personnalité sans source vérifiée : les citations du seed sont
+  des contenus originaux de BRVM PILOT.
+- Les « Conseils de Mr L'Opulence » sont livrés en brouillon et doivent être validés par l'intéressé.
+- Les suggestions générées par l'IA sont créées en brouillon et ne peuvent être publiées qu'après une
+  validation humaine explicite (case à cocher, vérifiée côté serveur).
+- Les articles RSS sont importés en brouillon, sans republier le texte : titre, lien, court extrait,
+  puis résumé original rédigé par l'administrateur. Chaque source documente son autorisation.
+- Un témoignage ne s'affiche que s'il est marqué comme autorisé (`autorise: true`) ; les preuves
+  sociales sont anonymisées, et aucun avis rédigé par l'éditeur lui-même n'est présenté comme un avis
+  client.
+- Positionnement affiché partout : plateforme éducative, ni SGI, ni bourse, ni conseiller agréé.
+
+## Assistant IA
+
+- Abstraction `AiProvider` (`src/lib/ai`). L'implémentation Anthropic utilise `claude-opus-5-5`, la
+  réflexion adaptative, un effort `medium` (réponses pédagogiques, latence maîtrisée) et le **repli
+  automatique côté serveur** (`fallbacks: "default"`).
+- Le prompt système interdit de recommander l'achat ou la vente, d'inventer un cours ou un chiffre, et
+  impose de renvoyer vers les sources officielles. Les quotas journaliers sont comptés en base.
+- Le contexte de portefeuille n'est envoyé qu'avec le consentement de l'utilisateur, sous forme de
+  positions agrégées.
+
+## Sécurité
+
+- CSP à nonce plutôt que `'unsafe-inline'` pour les scripts. Les styles en ligne restent autorisés
+  (attributs `style` de React).
+- Limitation de débit en mémoire, suffisante pour une instance ; à remplacer par un stockage partagé
+  avant une forte audience (interface inchangée). Une connexion réussie remet les compteurs à zéro,
+  pour ne pénaliser que les échecs.
+- Suspension de compte à deux niveaux : application (redirection) et Supabase Auth (bannissement).
+
+## Interface
+
+- **Thème sombre par défaut**, thème clair et « système » disponibles. Palette : noir #101114 / #191B20,
+  or #D4AF65, blanc, gris #F3F4F6 / #858993, vert #16A36A, rouge #DC4B4B.
+- **Couleurs de graphiques** (`--chart-1` à `--chart-5`, `globals.css`) choisies avec un outil de
+  validation de palette : écarts suffisants pour les daltonismes courants et contraste sur les deux
+  thèmes. Le vert et le rouge sont réservés aux hausses et baisses, toujours accompagnés d'un signe
+  (+ / −) : jamais la couleur seule.
+- **Mobile d'abord.** Barre de navigation basse sur mobile, barre latérale sur ordinateur. Une règle de
+  base donne aux grilles sans colonnes explicites une colonne rétrécissable (`minmax(0, 1fr)`), et les
+  zones défilantes sont positionnées, pour qu'un tableau large défile dans sa carte au lieu d'élargir la
+  page. Le test e2e « mobile » vérifie l'absence de défilement horizontal sur les pages principales.
+- Français uniquement, montants en FCFA (`Intl`, locale `fr-FR`), dates au format français, fuseau
+  d'Abidjan (UTC).
+
+## Tests
+
+| Niveau | Outil | Ce qu'il garantit |
+|---|---|---|
+| Unitaires | Vitest | Calculs financiers, validations, RSS, CSP, nettoyage des erreurs, limitation de débit |
+| Base de données | Vitest et Supabase local | RLS, privilèges de colonnes, fonctions d'administration |
+| Bout en bout | Playwright | Parcours visiteur, membre, administrateur ; en-têtes ; mobile |
+
+La CI exécute les trois niveaux sur une base locale jetable : aucun test ne touche la production.

@@ -1,0 +1,46 @@
+"use server";
+
+import { sendEmail } from "@/lib/email";
+import { legalInfo } from "@/lib/legal";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
+import { siteUrl } from "@/lib/site";
+import { createClient } from "@/lib/supabase/server";
+import { CONTACT_SUBJECT_LABEL, contactSchema, type ContactInput } from "@/lib/validation/contact";
+import { zodFieldErrors, type ActionResult } from "./types";
+
+/** Enregistre un message de contact (visiteur ou membre). Lecture réservée à l'administration (RLS). */
+export async function sendContactMessageAction(input: ContactInput): Promise<ActionResult> {
+  const parsed = contactSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Vérifiez les champs du formulaire.", fieldErrors: zodFieldErrors(parsed.error.issues) };
+  const v = parsed.data;
+
+  // Robot détecté (champ piège rempli) : on n'enregistre rien.
+  if (v.website) return { ok: true, message: "Message envoyé." };
+
+  const limit = rateLimit(await clientKey("contact"), 3, 10 * 60_000);
+  if (!limit.ok) return { ok: false, error: `Trop de messages envoyés. Réessayez dans ${Math.ceil(limit.retryAfterSec / 60)} min.` };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { error } = await supabase.from("contact_messages").insert({
+    name: v.name,
+    email: v.email,
+    subject: v.subject,
+    message: v.message,
+    user_id: user?.id ?? null,
+  });
+  if (error) return { ok: false, error: "L'envoi a échoué. Réessayez dans quelques instants." };
+
+  // Alerte à l'éditeur si une adresse est configurée (sans recopier le message)
+  const to = legalInfo().email;
+  if (to) {
+    await sendEmail({
+      to,
+      subject: `Nouveau message de contact — ${CONTACT_SUBJECT_LABEL[v.subject]}`,
+      text: `Un nouveau message de contact attend une réponse.\n\nObjet : ${CONTACT_SUBJECT_LABEL[v.subject]}\n\nConsultez-le dans l'administration : ${siteUrl("/admin/messages")}`,
+    });
+  }
+  return { ok: true, message: "Message envoyé. Nous vous répondrons par e-mail." };
+}

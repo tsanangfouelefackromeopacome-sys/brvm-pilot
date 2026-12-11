@@ -1,0 +1,143 @@
+/**
+ * Vérifie, contre une base Supabase locale réelle, que :
+ * - un membre ne peut ni lire ni modifier les données privées d'un autre membre ;
+ * - un visiteur anonyme n'accède à aucune donnée personnelle ;
+ * - les fonctions d'administration refusent les non-administrateurs ;
+ * - les colonnes sensibles (rôle, suspension, bonnes réponses des quiz, erreurs des sources) restent protégées.
+ *
+ * Deux comptes jetables sont créés puis supprimés (suppression en cascade).
+ * Ne JAMAIS lancer ces tests contre une base de production.
+ */
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "@/lib/supabase/database.types";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+const secretKey = process.env.SUPABASE_SECRET_KEY ?? "";
+const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url);
+
+type Db = SupabaseClient<Database>;
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+
+describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base locale)", () => {
+  const service: Db = createClient<Database>(url, secretKey, options);
+  const anon: Db = createClient<Database>(url, publishableKey, options);
+  const suffix = Math.random().toString(36).slice(2, 10);
+  const password = `Rls-${suffix}-Test2026`;
+  const users: { id: string; email: string; client: Db }[] = [];
+  let portfolioA = "";
+  let transactionA = "";
+  let securityId = "";
+
+  async function createMember(label: string) {
+    const email = `rls-${label}-${suffix}@exemple.test`;
+    const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: `Test ${label}` } });
+    if (error || !data.user) throw error ?? new Error("Création du compte de test impossible");
+    const client = createClient<Database>(url, publishableKey, options);
+    const { error: signInError } = await client.auth.signInWithPassword({ email, password });
+    if (signInError) throw signInError;
+    users.push({ id: data.user.id, email, client });
+    return users.at(-1)!;
+  }
+
+  beforeAll(async () => {
+    const a = await createMember("a");
+    await createMember("b");
+    const { data: security } = await anon.from("securities").select("id").limit(1).single();
+    securityId = security!.id;
+    const { data: portfolio, error } = await a.client.from("portfolios").insert({ name: "Portefeuille RLS" }).select("id").single();
+    if (error) throw error;
+    portfolioA = portfolio.id;
+    const { data: tx, error: txError } = await a.client
+      .from("transactions")
+      .insert({ portfolio_id: portfolioA, security_id: securityId, side: "achat", trade_date: "2026-01-15", quantity: 10, unit_price: 1000 })
+      .select("id")
+      .single();
+    if (txError) throw txError;
+    transactionA = tx.id;
+  });
+
+  afterAll(async () => {
+    for (const u of users) await service.auth.admin.deleteUser(u.id);
+  });
+
+  it("le propriétaire voit son portefeuille et sa transaction", async () => {
+    const [a] = users;
+    const { data } = await a.client.from("transactions").select("id").eq("id", transactionA);
+    expect(data).toHaveLength(1);
+  });
+
+  it("un autre membre ne voit ni le portefeuille ni les transactions", async () => {
+    const b = users[1];
+    expect((await b.client.from("portfolios").select("id").eq("id", portfolioA)).data).toEqual([]);
+    expect((await b.client.from("transactions").select("id").eq("portfolio_id", portfolioA)).data).toEqual([]);
+    expect((await b.client.from("profiles").select("id").eq("id", users[0].id)).data).toEqual([]);
+  });
+
+  it("un autre membre ne peut ni modifier, ni supprimer, ni écrire dans le portefeuille d'autrui", async () => {
+    const b = users[1];
+    const upd = await b.client.from("transactions").update({ quantity: 999 }).eq("id", transactionA).select("id");
+    expect(upd.data ?? []).toEqual([]);
+    const del = await b.client.from("transactions").delete().eq("id", transactionA).select("id");
+    expect(del.data ?? []).toEqual([]);
+    const ins = await b.client
+      .from("transactions")
+      .insert({ portfolio_id: portfolioA, security_id: securityId, side: "achat", trade_date: "2026-01-16", quantity: 1, unit_price: 1000 });
+    expect(ins.error?.code).toBe("42501");
+    const forged = await b.client
+      .from("transactions")
+      .insert({ user_id: users[0].id, portfolio_id: portfolioA, security_id: securityId, side: "achat", trade_date: "2026-01-16", quantity: 1, unit_price: 1000 });
+    expect(forged.error?.code).toBe("42501");
+    const { data: still } = await service.from("transactions").select("quantity").eq("id", transactionA).single();
+    expect(still?.quantity).toBe(10);
+  });
+
+  it("un membre ne peut pas s'attribuer un rôle ni lever une suspension", async () => {
+    const [a] = users;
+    expect((await a.client.from("profiles").update({ role: "admin" } as never).eq("id", a.id)).error?.code).toBe("42501");
+    expect((await a.client.from("profiles").update({ suspended: false } as never).eq("id", a.id)).error?.code).toBe("42501");
+    expect((await a.client.from("profiles").update({ full_name: "Nom modifié" }).eq("id", a.id)).error).toBeNull();
+  });
+
+  it("les fonctions d'administration refusent un membre", async () => {
+    const [a, b] = users;
+    expect((await a.client.rpc("admin_stats")).error?.code).toBe("42501");
+    expect((await a.client.rpc("admin_list_users", {})).error?.code).toBe("42501");
+    expect((await a.client.rpc("admin_set_user_role", { target_user: b.id, new_role: "admin" })).error?.code).toBe("42501");
+    expect((await a.client.rpc("admin_set_user_suspended", { target_user: b.id, is_suspended: true })).error?.code).toBe("42501");
+  });
+
+  it("un membre ne peut pas écrire de notification, d'événement ou de journal au nom d'un autre", async () => {
+    const [a, b] = users;
+    expect((await a.client.from("notifications").insert({ user_id: b.id, kind: "info", title: "Usurpation" } as never)).error).not.toBeNull();
+    expect((await a.client.from("app_events").insert({ user_id: b.id, event_type: "partage" } as never)).error).not.toBeNull();
+    expect((await a.client.from("admin_logs").insert({ admin_id: a.id, action: "x", entity_type: "y" } as never)).error).not.toBeNull();
+    expect((await a.client.from("admin_logs").select("id").limit(1)).data).toEqual([]);
+  });
+
+  it("les bonnes réponses des quiz ne sont jamais lisibles par un membre", async () => {
+    const [a] = users;
+    expect((await a.client.from("quiz_questions").select("correct_index").limit(1)).data).toEqual([]);
+  });
+
+  it("un visiteur anonyme n'accède à aucune donnée personnelle", async () => {
+    for (const table of ["profiles", "portfolios", "transactions", "notifications", "payments", "subscriptions", "ai_conversations", "ai_messages", "contact_messages", "admin_logs", "app_events", "favorites", "data_sources"] as const) {
+      const { data } = await anon.from(table).select("*").limit(1);
+      expect(data ?? [], table).toEqual([]);
+    }
+  });
+
+  it("l'état public de la source de marché n'expose ni erreur ni configuration", async () => {
+    const { data, error } = await anon.rpc("market_source_status", { p_code: "demo_marche" });
+    expect(error).toBeNull();
+    expect(Object.keys(data?.[0] ?? {}).sort()).toEqual(["code", "is_demo", "last_sync_at", "name", "provider", "status"]);
+  });
+
+  it("un message de contact anonyme ne peut pas être pré-marqué comme traité", async () => {
+    const forged = await anon
+      .from("contact_messages")
+      .insert({ name: "Test", email: "test@exemple.test", subject: "question", message: "Message de test suffisamment long.", status: "traite" });
+    expect(forged.error).not.toBeNull();
+  });
+});

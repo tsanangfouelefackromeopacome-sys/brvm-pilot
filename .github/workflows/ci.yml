@@ -1,0 +1,102 @@
+# Intégration continue BRVM PILOT
+# 1. verifications : lint, types, tests unitaires, build de production
+# 2. integration   : Supabase local (migrations + seeds de démonstration), tests RLS,
+#                    build puis parcours de bout en bout dans Chromium.
+# Aucun secret n'est nécessaire : tout tourne contre une base locale jetable.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifications:
+    name: Lint, types, tests unitaires, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      # Valeurs factices : le build ne contacte pas Supabase (pages dynamiques).
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-cle-publique-factice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  integration:
+    name: Base de données (RLS) et parcours de bout en bout
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verifications
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Démarrer Supabase local (migrations + données de démonstration)
+        run: npm run db:start
+
+      - name: Écrire .env.local à partir de Supabase local
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "AI_PROVIDER=aucun"
+            echo "MARKET_DATA_PROVIDER=demo"
+            echo "EMAIL_PROVIDER=console"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+          } > .env.local
+
+      - name: Tests RLS et droits
+        run: npm run test:db
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Installer Chromium pour Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Parcours de bout en bout (serveur de production)
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/connexion && break; sleep 1; done
+          PLAYWRIGHT_BASE_URL=http://localhost:3000 npm run test:e2e
+
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: |
+            playwright-report/
+            test-results/
+            next.log
+          retention-days: 7
+
+      - name: Arrêter Supabase
+        if: always()
+        run: npx supabase stop --no-backup

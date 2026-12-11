@@ -1,0 +1,44 @@
+# Dépendances
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Builds
+dist/
+build/
+.next/
+.expo/
+out/
+coverage/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.pem
+
+# Bases locales
+*.db
+*.sqlite
+*.sqlite3
+
+# Divers
+.DS_Store
+*.log
+.cache/
+
+# Next.js / TypeScript
+.pnp
+.pnp.*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+tests/e2e/.auth/

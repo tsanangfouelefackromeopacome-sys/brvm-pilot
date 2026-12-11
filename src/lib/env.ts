@@ -1,0 +1,56 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Lecture et validation des variables d'environnement côté serveur.
+ * Ce module ne doit JAMAIS être importé dans un composant client
+ * (garanti par `server-only`).
+ */
+const serverSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
+  SUPABASE_SECRET_KEY: z.string().optional(),
+  AI_PROVIDER: z.enum(["anthropic", "aucun"]).default("anthropic"),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().default("claude-opus-5-5"),
+  AI_DAILY_LIMIT_FREE: z.coerce.number().int().positive().default(10),
+  AI_DAILY_LIMIT_PREMIUM: z.coerce.number().int().positive().default(60),
+  MARKET_DATA_PROVIDER: z.enum(["demo", "brvm_officiel"]).default("demo"),
+  BRVM_DATA_API_URL: z.string().optional(),
+  BRVM_DATA_API_KEY: z.string().optional(),
+  PAYMENT_PROVIDER: z.enum(["lien_externe"]).default("lien_externe"),
+  PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  /** Instructions de paiement Mobile Money affichées aux utilisateurs (numéros, bénéficiaire) */
+  PAYMENT_INSTRUCTIONS: z.string().max(1000).optional(),
+  EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
+  EMAIL_FROM: z.string().default("BRVM PILOT <no-reply@example.com>"),
+  RESEND_API_KEY: z.string().optional(),
+  CRON_SECRET: z.string().optional(),
+  /** Identité de l'éditeur (mentions légales) — jamais inventée : vide = « à compléter » */
+  LEGAL_PUBLISHER_NAME: z.string().max(200).optional(),
+  LEGAL_PUBLISHER_DETAILS: z.string().max(300).optional(),
+  LEGAL_ADDRESS: z.string().max(300).optional(),
+  LEGAL_CONTACT_EMAIL: z.string().email().optional(),
+  LEGAL_PUBLICATION_DIRECTOR: z.string().max(200).optional(),
+  LEGAL_HOSTING: z.string().max(500).optional(),
+});
+
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+let cached: ServerEnv | null = null;
+
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = serverSchema.safeParse(
+    Object.fromEntries(
+      Object.entries(process.env).map(([k, v]) => [k, v === "" ? undefined : v]),
+    ),
+  );
+  if (!parsed.success) {
+    const champs = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    throw new Error(`Configuration invalide : vérifiez les variables d'environnement (${champs}).`);
+  }
+  cached = parsed.data;
+  return cached;
+}

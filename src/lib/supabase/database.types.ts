@@ -1,0 +1,1191 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "admin_logs": {
+                  Row: {
+                    "action": string,"admin_id": string | null,"created_at": string,"details": NonNullable<Json>,"entity_id": string | null,"entity_type": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"admin_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"entity_id"?: string | null,"entity_type": string,"id"?: never
+                  }
+                  Update: {
+                    "action"?: string,"admin_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"entity_id"?: string | null,"entity_type"?: string,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_logs_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_conversations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_messages": {
+                  Row: {
+                    "content": string,"conversation_id": string,"created_at": string,"id": string,"input_tokens": number | null,"model": string | null,"output_tokens": number | null,"provider": string | null,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"conversation_id": string,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model"?: string | null,"output_tokens"?: number | null,"provider"?: string | null,"role": string,"user_id"?: string
+                  }
+                  Update: {
+                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model"?: string | null,"output_tokens"?: number | null,"provider"?: string | null,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "ai_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_messages_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_events": {
+                  Row: {
+                    "created_at": string,"entity_id": string | null,"entity_type": string | null,"event_type": string,"id": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"event_type": string,"id"?: never,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"entity_id"?: string | null,"entity_type"?: string | null,"event_type"?: string,"id"?: never,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
+                  Row: {
+                    "country": string,"created_at": string,"description": string,"id": string,"name": string,"reference_verified": boolean,"sector": string,"slug": string,"updated_at": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country": string,"created_at"?: string,"description"?: string,"id"?: string,"name": string,"reference_verified"?: boolean,"sector": string,"slug": string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "country"?: string,"created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"reference_verified"?: boolean,"sector"?: string,"slug"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"company_financials": {
+                  Row: {
+                    "company_id": string,"created_at": string,"equity": number | null,"fiscal_year": number,"id": string,"is_demo": boolean,"net_income": number | null,"revenue": number | null,"shares_outstanding": number | null,"source_label": string,"source_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"equity"?: number | null,"fiscal_year": number,"id"?: string,"is_demo"?: boolean,"net_income"?: number | null,"revenue"?: number | null,"shares_outstanding"?: number | null,"source_label"?: string,"source_url"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"equity"?: number | null,"fiscal_year"?: number,"id"?: string,"is_demo"?: boolean,"net_income"?: number | null,"revenue"?: number | null,"shares_outstanding"?: number | null,"source_label"?: string,"source_url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_financials_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_financials_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["company_id"]
+    }
+                  ]
+                },"company_publications": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"is_demo": boolean,"publication_type": string,"published_on": string,"title": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"publication_type": string,"published_on": string,"title": string,"url"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"publication_type"?: string,"published_on"?: string,"title"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_publications_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_publications_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["company_id"]
+    }
+                  ]
+                },"contact_messages": {
+                  Row: {
+                    "created_at": string,"email": string,"handled_at": string | null,"handled_by": string | null,"id": string,"message": string,"name": string,"status": string,"subject": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message": string,"name": string,"status"?: string,"subject": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message"?: string,"name"?: string,"status"?: string,"subject"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_messages_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_messages_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"course_modules": {
+                  Row: {
+                    "course_id": string,"id": string,"position": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id": string,"id"?: string,"position"?: number,"title": string
+                  }
+                  Update: {
+                    "course_id"?: string,"id"?: string,"position"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "course_modules_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"courses": {
+                  Row: {
+                    "category": string,"cover_url": string | null,"created_at": string,"id": string,"is_premium": boolean,"is_published": boolean,"level": string,"position": number,"price_fcfa": number | null,"slug": string,"summary": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"cover_url"?: string | null,"created_at"?: string,"id"?: string,"is_premium"?: boolean,"is_published"?: boolean,"level"?: string,"position"?: number,"price_fcfa"?: number | null,"slug": string,"summary"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category"?: string,"cover_url"?: string | null,"created_at"?: string,"id"?: string,"is_premium"?: boolean,"is_published"?: boolean,"level"?: string,"position"?: number,"price_fcfa"?: number | null,"slug"?: string,"summary"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"data_sources": {
+                  Row: {
+                    "code": string,"created_at": string,"id": string,"is_demo": boolean,"is_enabled": boolean,"kind": string,"last_error": string | null,"last_sync_at": string | null,"license_note": string,"name": string,"news_category": string | null,"provider": string,"status": string,"updated_at": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind": string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name": string,"news_category"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"url"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind"?: string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name"?: string,"news_category"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"dividend_payments": {
+                  Row: {
+                    "created_at": string,"dividend_id": string | null,"gross_amount": number,"id": string,"net_amount": number,"notes": string | null,"payment_date": string,"portfolio_id": string | null,"security_id": string,"shares_held": number,"user_id": string,"withholding_tax": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dividend_id"?: string | null,"gross_amount": number,"id"?: string,"net_amount": number,"notes"?: string | null,"payment_date": string,"portfolio_id"?: string | null,"security_id": string,"shares_held": number,"user_id"?: string,"withholding_tax"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"dividend_id"?: string | null,"gross_amount"?: number,"id"?: string,"net_amount"?: number,"notes"?: string | null,"payment_date"?: string,"portfolio_id"?: string | null,"security_id"?: string,"shares_held"?: number,"user_id"?: string,"withholding_tax"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dividend_payments_dividend_id_fkey"
+      columns: ["dividend_id"]
+isOneToOne: false
+      referencedRelation: "dividends"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dividend_payments_portfolio_id_fkey"
+      columns: ["portfolio_id"]
+isOneToOne: false
+      referencedRelation: "portfolios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dividend_payments_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "dividend_payments_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dividend_payments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dividends": {
+                  Row: {
+                    "amount_per_share": number,"created_at": string,"created_by": string | null,"ex_date": string | null,"fiscal_year": number,"id": string,"payment_date": string | null,"record_date": string | null,"security_id": string,"source_label": string,"source_type": string,"source_url": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_per_share": number,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year": number,"id"?: string,"payment_date"?: string | null,"record_date"?: string | null,"security_id": string,"source_label"?: string,"source_type": string,"source_url"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_per_share"?: number,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year"?: number,"id"?: string,"payment_date"?: string | null,"record_date"?: string | null,"security_id"?: string,"source_label"?: string,"source_type"?: string,"source_url"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dividends_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dividends_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "dividends_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ebook_orders": {
+                  Row: {
+                    "amount_fcfa": number,"created_at": string,"customer_email": string,"download_count": number,"id": string,"paid_at": string | null,"payment_id": string | null,"product_id": string,"status": string,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_fcfa": number,"created_at"?: string,"customer_email": string,"download_count"?: number,"id"?: string,"paid_at"?: string | null,"payment_id"?: string | null,"product_id": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "amount_fcfa"?: number,"created_at"?: string,"customer_email"?: string,"download_count"?: number,"id"?: string,"paid_at"?: string | null,"payment_id"?: string | null,"product_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ebook_orders_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ebook_orders_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "ebook_products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ebook_orders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ebook_products": {
+                  Row: {
+                    "audience": (string)[],"benefits": (string)[],"compare_at_price_fcfa": number | null,"contents": (string)[],"cover_url": string | null,"created_at": string,"delivery_mode": string,"description": string,"faq": NonNullable<Json>,"file_info": string,"id": string,"is_active": boolean,"price_fcfa": number,"product_type": string,"purchase_url": string | null,"slug": string,"storage_path": string | null,"subtitle": string,"testimonials": NonNullable<Json>,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: (string)[],"benefits"?: (string)[],"compare_at_price_fcfa"?: number | null,"contents"?: (string)[],"cover_url"?: string | null,"created_at"?: string,"delivery_mode"?: string,"description"?: string,"faq"?: NonNullable<Json>,"file_info"?: string,"id"?: string,"is_active"?: boolean,"price_fcfa": number,"product_type"?: string,"purchase_url"?: string | null,"slug": string,"storage_path"?: string | null,"subtitle"?: string,"testimonials"?: NonNullable<Json>,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "audience"?: (string)[],"benefits"?: (string)[],"compare_at_price_fcfa"?: number | null,"contents"?: (string)[],"cover_url"?: string | null,"created_at"?: string,"delivery_mode"?: string,"description"?: string,"faq"?: NonNullable<Json>,"file_info"?: string,"id"?: string,"is_active"?: boolean,"price_fcfa"?: number,"product_type"?: string,"purchase_url"?: string | null,"slug"?: string,"storage_path"?: string | null,"subtitle"?: string,"testimonials"?: NonNullable<Json>,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"favorites": {
+                  Row: {
+                    "created_at": string,"entity_id": string,"entity_type": string,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "favorites_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"glossary_terms": {
+                  Row: {
+                    "brvm_application": string,"created_at": string,"detailed_explanation": string,"example": string,"id": string,"is_published": boolean,"related_terms": (string)[],"show_ebook_promo": boolean,"simple_definition": string,"slug": string,"term": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brvm_application"?: string,"created_at"?: string,"detailed_explanation"?: string,"example"?: string,"id"?: string,"is_published"?: boolean,"related_terms"?: (string)[],"show_ebook_promo"?: boolean,"simple_definition": string,"slug": string,"term": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "brvm_application"?: string,"created_at"?: string,"detailed_explanation"?: string,"example"?: string,"id"?: string,"is_published"?: boolean,"related_terms"?: (string)[],"show_ebook_promo"?: boolean,"simple_definition"?: string,"slug"?: string,"term"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"inspiration_categories": {
+                  Row: {
+                    "code": string,"description": string,"id": string,"name": string,"position": number,"weekday": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"description"?: string,"id"?: string,"name": string,"position"?: number,"weekday"?: number | null
+                  }
+                  Update: {
+                    "code"?: string,"description"?: string,"id"?: string,"name"?: string,"position"?: number,"weekday"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"inspiration_posts": {
+                  Row: {
+                    "ai_generated": boolean,"author_name": string | null,"author_verified": boolean,"body": string,"category_id": string,"created_at": string,"created_by": string | null,"id": string,"image_url": string | null,"publish_date": string,"source_label": string,"source_url": string | null,"status": string,"title": string,"updated_at": string,"validated_at": string | null,"validated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body": string,"category_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null
+                  }
+                  Update: {
+                    "ai_generated"?: boolean,"author_name"?: string | null,"author_verified"?: boolean,"body"?: string,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_url"?: string | null,"publish_date"?: string,"source_label"?: string,"source_url"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"validated_at"?: string | null,"validated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inspiration_posts_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "inspiration_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspiration_posts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inspiration_posts_validated_by_fkey"
+      columns: ["validated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"learning_progress": {
+                  Row: {
+                    "completed_at": string,"lesson_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string,"lesson_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "completed_at"?: string,"lesson_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "learning_progress_lesson_id_fkey"
+      columns: ["lesson_id"]
+isOneToOne: false
+      referencedRelation: "lessons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "learning_progress_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lessons": {
+                  Row: {
+                    "content": string,"course_id": string,"created_at": string,"duration_minutes": number,"id": string,"is_published": boolean,"module_id": string | null,"pdf_url": string | null,"position": number,"slug": string,"title": string,"updated_at": string,"video_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string,"course_id": string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"slug": string,"title": string,"updated_at"?: string,"video_url"?: string | null
+                  }
+                  Update: {
+                    "content"?: string,"course_id"?: string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"slug"?: string,"title"?: string,"updated_at"?: string,"video_url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lessons_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lessons_module_id_fkey"
+      columns: ["module_id"]
+isOneToOne: false
+      referencedRelation: "course_modules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"market_index_values": {
+                  Row: {
+                    "id": number,"index_id": string,"is_demo": boolean,"source_id": string | null,"value": number,"value_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"index_id": string,"is_demo"?: boolean,"source_id"?: string | null,"value": number,"value_date": string
+                  }
+                  Update: {
+                    "id"?: never,"index_id"?: string,"is_demo"?: boolean,"source_id"?: string | null,"value"?: number,"value_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "market_index_values_index_id_fkey"
+      columns: ["index_id"]
+isOneToOne: false
+      referencedRelation: "market_indices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "market_index_values_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "data_sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"market_indices": {
+                  Row: {
+                    "code": string,"description": string,"id": string,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"description"?: string,"id"?: string,"name": string,"position"?: number
+                  }
+                  Update: {
+                    "code"?: string,"description"?: string,"id"?: string,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"market_prices": {
+                  Row: {
+                    "close": number,"created_at": string,"high": number | null,"id": number,"is_demo": boolean,"low": number | null,"open": number | null,"price_date": string,"security_id": string,"source_id": string | null,"traded_value": number,"volume": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "close": number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"low"?: number | null,"open"?: number | null,"price_date": string,"security_id": string,"source_id"?: string | null,"traded_value"?: number,"volume"?: number
+                  }
+                  Update: {
+                    "close"?: number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"low"?: number | null,"open"?: number | null,"price_date"?: string,"security_id"?: string,"source_id"?: string | null,"traded_value"?: number,"volume"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "market_prices_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "market_prices_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "market_prices_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "data_sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"news_articles": {
+                  Row: {
+                    "category": string,"created_at": string,"created_by": string | null,"data_source_id": string | null,"id": string,"is_demo": boolean,"original_url": string | null,"published_at": string,"source_name": string,"status": string,"summary": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"id"?: string,"is_demo"?: boolean,"original_url"?: string | null,"published_at": string,"source_name": string,"status"?: string,"summary": string,"title": string
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"id"?: string,"is_demo"?: boolean,"original_url"?: string | null,"published_at"?: string,"source_name"?: string,"status"?: string,"summary"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "news_articles_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "news_articles_data_source_id_fkey"
+      columns: ["data_source_id"]
+isOneToOne: false
+      referencedRelation: "data_sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"kind": string,"link": string | null,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind": string,"link"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"link"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_fcfa": number,"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_via": string | null,"created_at": string,"currency": string,"id": string,"metadata": NonNullable<Json>,"provider": string,"provider_reference": string | null,"purpose": string,"status": string,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_fcfa": number,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider": string,"provider_reference"?: string | null,"purpose": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "amount_fcfa"?: number,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider"?: string,"provider_reference"?: string | null,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_confirmed_by_fkey"
+      columns: ["confirmed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"portfolios": {
+                  Row: {
+                    "created_at": string,"description": string,"id": string,"is_default": boolean,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_default"?: boolean,"name": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_default"?: boolean,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "portfolios_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "ai_portfolio_access": boolean,"avatar_url": string | null,"country": string,"created_at": string,"email": string,"full_name": string,"id": string,"investor_level": string,"notification_preferences": NonNullable<Json>,"onboarding_completed": boolean,"role": string,"suspended": boolean,"theme": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_portfolio_access"?: boolean,"avatar_url"?: string | null,"country"?: string,"created_at"?: string,"email": string,"full_name"?: string,"id": string,"investor_level"?: string,"notification_preferences"?: NonNullable<Json>,"onboarding_completed"?: boolean,"role"?: string,"suspended"?: boolean,"theme"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "ai_portfolio_access"?: boolean,"avatar_url"?: string | null,"country"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"investor_level"?: string,"notification_preferences"?: NonNullable<Json>,"onboarding_completed"?: boolean,"role"?: string,"suspended"?: boolean,"theme"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_role_fkey"
+      columns: ["role"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"quiz_attempts": {
+                  Row: {
+                    "answers": NonNullable<Json>,"created_at": string,"id": string,"passed": boolean,"quiz_id": string,"score": number,"total": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"passed": boolean,"quiz_id": string,"score": number,"total": number,"user_id"?: string
+                  }
+                  Update: {
+                    "answers"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"passed"?: boolean,"quiz_id"?: string,"score"?: number,"total"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_attempts_quiz_id_fkey"
+      columns: ["quiz_id"]
+isOneToOne: false
+      referencedRelation: "quizzes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quiz_questions": {
+                  Row: {
+                    "correct_index": number,"explanation": string,"id": string,"options": (string)[],"position": number,"question": string,"quiz_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "correct_index": number,"explanation"?: string,"id"?: string,"options": (string)[],"position"?: number,"question": string,"quiz_id": string
+                  }
+                  Update: {
+                    "correct_index"?: number,"explanation"?: string,"id"?: string,"options"?: (string)[],"position"?: number,"question"?: string,"quiz_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_questions_quiz_id_fkey"
+      columns: ["quiz_id"]
+isOneToOne: false
+      referencedRelation: "quizzes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quizzes": {
+                  Row: {
+                    "course_id": string | null,"created_at": string,"description": string,"id": string,"is_published": boolean,"lesson_id": string | null,"pass_score": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_published"?: boolean,"lesson_id"?: string | null,"pass_score"?: number,"title": string
+                  }
+                  Update: {
+                    "course_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_published"?: boolean,"lesson_id"?: string | null,"pass_score"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quizzes_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quizzes_lesson_id_fkey"
+      columns: ["lesson_id"]
+isOneToOne: false
+      referencedRelation: "lessons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quotes": {
+                  Row: {
+                    "author_name": string | null,"author_verified": boolean,"category": string,"created_at": string,"created_by": string | null,"id": string,"is_published": boolean,"scheduled_for": string | null,"source_label": string,"source_url": string | null,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text": string
+                  }
+                  Update: {
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quotes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roles": {
+                  Row: {
+                    "code": string,"description": string,"libelle": string,"rang": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"description"?: string,"libelle": string,"rang": number
+                  }
+                  Update: {
+                    "code"?: string,"description"?: string,"libelle"?: string,"rang"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"securities": {
+                  Row: {
+                    "company_id": string,"created_at": string,"currency": string,"id": string,"is_active": boolean,"isin": string | null,"security_type": string,"symbol": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"currency"?: string,"id"?: string,"is_active"?: boolean,"isin"?: string | null,"security_type"?: string,"symbol": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"currency"?: string,"id"?: string,"is_active"?: boolean,"isin"?: string | null,"security_type"?: string,"symbol"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "securities_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "securities_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["company_id"]
+    }
+                  ]
+                },"subscription_plans": {
+                  Row: {
+                    "billing_period": string,"code": string,"description": string,"features": (string)[],"id": string,"is_active": boolean,"is_price_indicative": boolean,"name": string,"position": number,"price_fcfa": number,"purchase_url": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_period"?: string,"code": string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name": string,"position"?: number,"price_fcfa": number,"purchase_url"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing_period"?: string,"code"?: string,"description"?: string,"features"?: (string)[],"id"?: string,"is_active"?: boolean,"is_price_indicative"?: boolean,"name"?: string,"position"?: number,"price_fcfa"?: number,"purchase_url"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"subscriptions": {
+                  Row: {
+                    "created_at": string,"ends_at": string | null,"granted_by": string | null,"id": string,"payment_id": string | null,"plan_id": string,"source": string,"starts_at": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id": string,"source": string,"starts_at"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id"?: string,"source"?: string,"starts_at"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscriptions_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "subscription_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"transactions": {
+                  Row: {
+                    "broker": string | null,"created_at": string,"fees": number,"id": string,"notes": string | null,"portfolio_id": string,"quantity": number,"security_id": string,"side": string,"trade_date": string,"unit_price": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "broker"?: string | null,"created_at"?: string,"fees"?: number,"id"?: string,"notes"?: string | null,"portfolio_id": string,"quantity": number,"security_id": string,"side": string,"trade_date": string,"unit_price": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "broker"?: string | null,"created_at"?: string,"fees"?: number,"id"?: string,"notes"?: string | null,"portfolio_id"?: string,"quantity"?: number,"security_id"?: string,"side"?: string,"trade_date"?: string,"unit_price"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_portfolio_id_fkey"
+      columns: ["portfolio_id"]
+isOneToOne: false
+      referencedRelation: "portfolios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "transactions_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"watchlist_items": {
+                  Row: {
+                    "added_at": string,"security_id": string,"watchlist_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"security_id": string,"watchlist_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"security_id"?: string,"watchlist_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "watchlist_items_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "watchlist_items_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "watchlist_items_watchlist_id_fkey"
+      columns: ["watchlist_id"]
+isOneToOne: false
+      referencedRelation: "watchlists"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"watchlists": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "watchlists_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            "latest_quotes": {
+                  Row: {
+                    "change_pct": number | null,"close": number | null,"company_id": string,"company_name": string,"company_slug": string,"country": string,"is_demo": boolean | null,"previous_close": number | null,"price_date": string | null,"reference_verified": boolean,"sector": string,"security_id": string,"symbol": string,"traded_value": number | null,"volume": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"portfolio_holdings": {
+                  Row: {
+                    "bought_quantity": number | null,"first_trade_date": string | null,"last_trade_date": string | null,"net_quantity": number | null,"portfolio_id": string,"security_id": string,"sold_quantity": number | null,"transaction_count": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_portfolio_id_fkey"
+      columns: ["portfolio_id"]
+isOneToOne: false
+      referencedRelation: "portfolios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "transactions_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Functions: {
+            "admin_broadcast_notification":
+{ Args: { "p_body": string,"p_kind": string,"p_link": string,"p_preference"?: string,"p_title": string }; Returns: number
+                           },
+"admin_list_users":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_role"?: string,"p_search"?: string }; Returns: {
+              "country": string,"created_at": string,"email": string,"full_name": string,"id": string,"last_sign_in_at": string,"plan_name": string,"premium_until": string,"role": string,"suspended": boolean,"total_count": number
+            }[]
+                           },
+"admin_notify_dividend_holders":
+{ Args: { "p_dividend_id": string }; Returns: number
+                           },
+"admin_review_subscription":
+{ Args: { "p_approve": boolean,"p_months"?: number,"p_note"?: string,"p_subscription_id": string }; Returns: undefined
+                           },
+"admin_set_user_role":
+{ Args: { "new_role": string,"target_user": string }; Returns: undefined
+                           },
+"admin_set_user_suspended":
+{ Args: { "is_suspended": boolean,"target_user": string }; Returns: undefined
+                           },
+"admin_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"cancel_subscription_request":
+{ Args: { "p_subscription_id": string }; Returns: undefined
+                           },
+"expire_subscriptions":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"get_course_outline":
+{ Args: { "p_course_id": string }; Returns: {
+              "duration_minutes": number,"id": string,"lesson_position": number,"locked": boolean,"module_id": string,"slug": string,"title": string
+            }[]
+                           },
+"get_quiz_questions":
+{ Args: { "p_quiz_id": string }; Returns: {
+              "id": string,"options": (string)[],"qposition": number,"question": string
+            }[]
+                           },
+"has_premium_access":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"market_source_status":
+{ Args: { "p_code": string }; Returns: {
+              "code": string,"is_demo": boolean,"last_sync_at": string,"name": string,"provider": string,"status": string
+            }[]
+                           },
+"request_subscription":
+{ Args: { "p_method": string,"p_plan_code": string,"p_reference": string }; Returns: string
+                           },
+"submit_quiz_attempt":
+{ Args: { "p_answers": Json,"p_quiz_id": string }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            
+          }
+        }
+} as const

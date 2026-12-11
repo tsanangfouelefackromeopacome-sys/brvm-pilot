@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Le thème sombre est appliqué par la classe .dark sur <html> (next-themes). */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Couleurs de marque BRVM PILOT */
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-gold-soft: var(--gold-soft);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-surface: var(--surface);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* -------------------------------------------------------------------------
+   Mode clair
+   ------------------------------------------------------------------------- */
+:root {
+  --radius: 0.75rem;
+
+  --gold: #d4af65;
+  --gold-text: #8f6c25;
+  --gold-soft: rgb(212 175 101 / 14%);
+  --positive: #128a59;
+  --positive-soft: rgb(22 163 106 / 12%);
+  --negative: #c43d3d;
+  --negative-soft: rgb(220 75 75 / 12%);
+
+  --background: #f3f4f6;
+  --surface: #ffffff;
+  --foreground: #101114;
+  --card: #ffffff;
+  --card-foreground: #101114;
+  --popover: #ffffff;
+  --popover-foreground: #101114;
+  --primary: #d4af65;
+  --primary-foreground: #101114;
+  --secondary: #e9eaee;
+  --secondary-foreground: #101114;
+  --muted: #eceef1;
+  --muted-foreground: #5d616b;
+  --accent: #f1ead9;
+  --accent-foreground: #101114;
+  --destructive: #dc4b4b;
+  --border: #dfe1e6;
+  --input: #d5d8de;
+  --ring: #d4af65;
+  /* Séries de graphiques validées (daltonisme, contraste) — voir docs/DECISIONS.md */
+  --chart-1: #a9812c;
+  --chart-2: #3f6db8;
+  --chart-3: #858993;
+  --chart-4: #5d616b;
+  --chart-5: #b9773a;
+  --chart-grid: rgb(16 17 20 / 7%);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #101114;
+  --sidebar-primary: #d4af65;
+  --sidebar-primary-foreground: #101114;
+  --sidebar-accent: #f1ead9;
+  --sidebar-accent-foreground: #101114;
+  --sidebar-border: #e3e5ea;
+  --sidebar-ring: #d4af65;
+}
+
+/* -------------------------------------------------------------------------
+   Mode sombre (par défaut)
+   ------------------------------------------------------------------------- */
+.dark {
+  --gold: #d4af65;
+  --gold-text: #d4af65;
+  --gold-soft: rgb(212 175 101 / 12%);
+  --positive: #16a36a;
+  --positive-soft: rgb(22 163 106 / 14%);
+  --negative: #dc4b4b;
+  --negative-soft: rgb(220 75 75 / 14%);
+
+  --background: #101114;
+  --surface: #15161a;
+  --foreground: #f3f4f6;
+  --card: #191b20;
+  --card-foreground: #f3f4f6;
+  --popover: #191b20;
+  --popover-foreground: #f3f4f6;
+  --primary: #d4af65;
+  --primary-foreground: #101114;
+  --secondary: #23262d;
+  --secondary-foreground: #f3f4f6;
+  --muted: #1f2127;
+  --muted-foreground: #858993;
+  --accent: #2a2619;
+  --accent-foreground: #f3f4f6;
+  --destructive: #dc4b4b;
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 12%);
+  --ring: #d4af65;
+  --chart-1: #bc9545;
+  --chart-2: #6b93d6;
+  --chart-3: #858993;
+  --chart-4: #5d616b;
+  --chart-5: #c98a4b;
+  --chart-grid: rgb(255 255 255 / 6%);
+  --sidebar: #15161a;
+  --sidebar-foreground: #f3f4f6;
+  --sidebar-primary: #d4af65;
+  --sidebar-primary-foreground: #101114;
+  --sidebar-accent: #222018;
+  --sidebar-accent-foreground: #f3f4f6;
+  --sidebar-border: rgb(255 255 255 / 7%);
+  --sidebar-ring: #d4af65;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  /*
+   * Une grille sans colonnes explicites (cas mobile des grilles « lg:grid-cols-3 »)
+   * reçoit une colonne rétrécissable : un tableau ou un graphique large défile
+   * alors dans sa carte au lieu d'élargir toute la page. Les utilitaires
+   * grid-cols-* (couche utilities) restent prioritaires.
+   */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  ::selection {
+    background: rgb(212 175 101 / 35%);
+  }
+}
+
+@layer utilities {
+  /* Chiffres financiers alignés */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .gold-gradient-text {
+    background: linear-gradient(120deg, #f0d79b 0%, #d4af65 45%, #a8843f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-glow {
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgb(212 175 101 / 16%) 0%, transparent 70%),
+      radial-gradient(40% 40% at 90% 20%, rgb(22 163 106 / 8%) 0%, transparent 70%);
+  }
+  .grid-pattern {
+    background-image:
+      linear-gradient(to right, rgb(133 137 147 / 8%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(133 137 147 / 8%) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

@@ -1,0 +1,178 @@
+import "server-only";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import type { DataSourceStatus, IndexSnapshot, PricePoint, Quote } from "@/lib/market/types";
+
+/** Dernières cotations connues (vue latest_quotes) */
+export const getLatestQuotes = cache(async (): Promise<Quote[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("latest_quotes").select("*").order("symbol");
+  if (error) throw new Error("Impossible de charger les cotations.");
+  return (data ?? []).map((r) => ({
+    securityId: r.security_id!,
+    symbol: r.symbol!,
+    companyId: r.company_id!,
+    companyName: r.company_name!,
+    companySlug: r.company_slug!,
+    sector: r.sector!,
+    country: r.country!,
+    referenceVerified: Boolean(r.reference_verified),
+    priceDate: r.price_date,
+    close: r.close,
+    previousClose: r.previous_close,
+    changePct: r.change_pct,
+    volume: r.volume,
+    tradedValue: r.traded_value,
+    isDemo: Boolean(r.is_demo),
+  }));
+});
+
+/** Indices avec dernière valeur et variation calculée */
+export const getIndices = cache(async (): Promise<IndexSnapshot[]> => {
+  const supabase = await createClient();
+  const { data: indices } = await supabase.from("market_indices").select("*").order("position");
+  if (!indices?.length) return [];
+  const { data: values } = await supabase
+    .from("market_index_values")
+    .select("index_id, value_date, value, is_demo")
+    .order("value_date", { ascending: false })
+    .limit(indices.length * 2 + 10);
+
+  return indices.map((idx) => {
+    const v = (values ?? []).filter((x) => x.index_id === idx.id);
+    const last = v[0];
+    const prev = v[1];
+    return {
+      id: idx.id,
+      code: idx.code,
+      name: idx.name,
+      description: idx.description,
+      value: last?.value ?? null,
+      previousValue: prev?.value ?? null,
+      changePct: last && prev ? Math.round(((last.value - prev.value) / prev.value) * 10000) / 100 : null,
+      valueDate: last?.value_date ?? null,
+      isDemo: Boolean(last?.is_demo),
+    };
+  });
+});
+
+export async function getIndexHistory(indexId: string, days = 120) {
+  const supabase = await createClient();
+  const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("market_index_values")
+    .select("value_date, value")
+    .eq("index_id", indexId)
+    .gte("value_date", from)
+    .order("value_date");
+  return (data ?? []).map((d) => ({ date: d.value_date, value: d.value }));
+}
+
+/**
+ * Source de données de marché active et date de dernière actualisation.
+ * Passe par une fonction publique qui n'expose ni message d'erreur ni configuration
+ * (la table data_sources est réservée aux administrateurs).
+ */
+export const getMarketSourceStatus = cache(async (): Promise<DataSourceStatus | null> => {
+  const supabase = await createClient();
+  const provider = process.env.MARKET_DATA_PROVIDER === "brvm_officiel" ? "brvm_officiel" : "demo_marche";
+  const { data } = await supabase.rpc("market_source_status", { p_code: provider });
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    code: row.code,
+    name: row.name,
+    provider: row.provider,
+    isDemo: row.is_demo,
+    status: row.status as DataSourceStatus["status"],
+    lastSyncAt: row.last_sync_at,
+  };
+});
+
+export async function getPriceHistory(securityId: string, days = 180): Promise<PricePoint[]> {
+  const supabase = await createClient();
+  const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("market_prices")
+    .select("price_date, open, high, low, close, volume")
+    .eq("security_id", securityId)
+    .gte("price_date", from)
+    .order("price_date");
+  return (data ?? []).map((p) => ({
+    date: p.price_date,
+    open: p.open,
+    high: p.high,
+    low: p.low,
+    close: p.close,
+    volume: p.volume,
+  }));
+}
+
+/** Historique des cours de plusieurs titres (graphiques de portefeuille) */
+export async function getPriceHistories(securityIds: string[], days = 120) {
+  if (securityIds.length === 0) return {} as Record<string, { date: string; close: number }[]>;
+  const supabase = await createClient();
+  const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("market_prices")
+    .select("security_id, price_date, close")
+    .in("security_id", securityIds)
+    .gte("price_date", from)
+    .order("price_date")
+    .limit(securityIds.length * (days + 5));
+  const out: Record<string, { date: string; close: number }[]> = {};
+  for (const row of data ?? []) {
+    (out[row.security_id] ??= []).push({ date: row.price_date, close: row.close });
+  }
+  return out;
+}
+
+export async function getCompanyBySymbol(symbol: string) {
+  const supabase = await createClient();
+  const { data: security } = await supabase
+    .from("securities")
+    .select("*, companies(*)")
+    .eq("symbol", symbol.toUpperCase())
+    .maybeSingle();
+  if (!security || !security.companies) return null;
+  const company = security.companies;
+
+  const [quote, dividends, financials, publications, news] = await Promise.all([
+    supabase.from("latest_quotes").select("*").eq("security_id", security.id).maybeSingle(),
+    supabase.from("dividends").select("*").eq("security_id", security.id).order("fiscal_year", { ascending: false }),
+    supabase.from("company_financials").select("*").eq("company_id", company.id).order("fiscal_year", { ascending: false }),
+    supabase
+      .from("company_publications")
+      .select("*")
+      .eq("company_id", company.id)
+      .order("published_on", { ascending: false })
+      .limit(10),
+    supabase
+      .from("news_articles")
+      .select("id, title, source_name, published_at, summary, original_url, is_demo")
+      .eq("status", "publie")
+      .ilike("title", `%${company.name.replace(/[%_]/g, "")}%`)
+      .order("published_at", { ascending: false })
+      .limit(5),
+  ]);
+
+  return {
+    security,
+    company,
+    quote: quote.data,
+    dividends: dividends.data ?? [],
+    financials: financials.data ?? [],
+    publications: publications.data ?? [],
+    news: news.data ?? [],
+  };
+}
+
+/** Identifiants des titres suivis par l'utilisateur (liste « Mes favoris ») */
+export async function getWatchlist() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("watchlists").select("id, name, watchlist_items(security_id)").order("created_at").limit(1).maybeSingle();
+  return {
+    id: data?.id ?? null,
+    securityIds: new Set((data?.watchlist_items ?? []).map((i) => i.security_id)),
+  };
+}

@@ -1,0 +1,94 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { parseNotificationPreferences, type NotificationPreferences } from "@/lib/validation/profile";
+import { displayAuthor } from "@/lib/content/constants";
+import { dayNumber } from "@/server/queries/content";
+
+type Service = SupabaseClient<Database>;
+
+/** Destinataires actifs ayant activé une préférence (activée par défaut si absente). */
+async function recipients(db: Service, pref: keyof NotificationPreferences) {
+  const ids: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("profiles").select("id, notification_preferences").eq("suspended", false).range(from, from + 999);
+    if (error) throw new Error(`profils : ${error.message}`);
+    for (const p of data ?? []) if (parseNotificationPreferences(p.notification_preferences)[pref]) ids.push(p.id);
+    if (!data || data.length < 1000) break;
+  }
+  return ids;
+}
+
+async function insertInChunks(db: Service, rows: Database["public"]["Tables"]["notifications"]["Insert"][]) {
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from("notifications").insert(rows.slice(i, i + 500));
+    if (error) throw new Error(`notifications : ${error.message}`);
+  }
+}
+
+/** Citation du jour : une seule diffusion par jour (idempotent). */
+export async function sendDailyQuote(db: Service, today: string) {
+  const { count } = await db
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("kind", "citation_du_jour")
+    .gte("created_at", `${today}T00:00:00Z`);
+  if (count) return { skipped: "déjà envoyée aujourd'hui", sent: 0 };
+
+  const { data: scheduled } = await db.from("quotes").select("*").eq("scheduled_for", today).eq("is_published", true).maybeSingle();
+  let quote = scheduled;
+  if (!quote) {
+    const { data: all } = await db.from("quotes").select("*").eq("is_published", true).order("created_at").order("id");
+    quote = all?.length ? all[dayNumber(today) % all.length] : null;
+  }
+  if (!quote) return { skipped: "aucune citation publiée", sent: 0 };
+
+  const author = displayAuthor(quote);
+  const body = `« ${quote.text} »${author ? ` — ${author}` : ""}`.slice(0, 1000);
+  const ids = await recipients(db, "citation_du_jour");
+  await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "citation_du_jour", title: "Votre citation du jour", body, link: "/inspiration" })));
+  return { sent: ids.length };
+}
+
+/**
+ * Alertes dividendes : détachement dans les 7 prochains jours pour les titres
+ * réellement détenus. Le titre de la notification sert de clé de dédoublonnage.
+ */
+export async function sendDividendAlerts(db: Service, today: string) {
+  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const { data: dividends, error } = await db
+    .from("dividends")
+    .select("id, security_id, amount_per_share, ex_date, payment_date, source_type, securities(symbol)")
+    .gte("ex_date", today)
+    .lte("ex_date", horizon);
+  if (error) throw new Error(`dividendes : ${error.message}`);
+  if (!dividends?.length) return { sent: 0 };
+
+  const allowed = new Set(await recipients(db, "alertes_dividendes"));
+  let sent = 0;
+  for (const d of dividends) {
+    const symbol = d.securities?.symbol ?? "?";
+    const { data: tx } = await db.from("transactions").select("user_id, side, quantity").eq("security_id", d.security_id);
+    const held = new Map<string, number>();
+    for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
+    const holders = [...held].filter(([uid, q]) => q > 0 && allowed.has(uid)).map(([uid]) => uid);
+    if (!holders.length) continue;
+
+    const title = `Détachement du dividende ${symbol} le ${d.ex_date!.split("-").reverse().join("/")}`;
+    const { data: already } = await db.from("notifications").select("user_id").eq("kind", "dividende").eq("title", title).in("user_id", holders);
+    const done = new Set((already ?? []).map((n) => n.user_id));
+    const demo = d.source_type === "demo" ? " (données de démonstration)" : "";
+    const rows = holders
+      .filter((uid) => !done.has(uid))
+      .map((user_id) => ({
+        user_id,
+        kind: "dividende" as const,
+        title,
+        body: `Dividende de ${d.amount_per_share} FCFA brut par action${d.payment_date ? `, paiement prévu le ${d.payment_date.split("-").reverse().join("/")}` : ""}${demo}. Pour en bénéficier, les titres doivent être détenus avant la date de détachement. Vérifiez l'information auprès de la source officielle.`,
+        link: "/dividendes",
+      }));
+    await insertInChunks(db, rows);
+    sent += rows.length;
+  }
+  return { sent };
+}

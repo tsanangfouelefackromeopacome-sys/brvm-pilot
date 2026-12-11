@@ -1,0 +1,134 @@
+# Déploiement (Vercel et Supabase)
+
+Ce guide met BRVM PILOT en ligne avec **Supabase** (base de données, authentification) et **Vercel**
+(application Next.js). Ces étapes demandent vos comptes et vos décisions : elles ne sont pas
+automatisées.
+
+> Avant toute mise en ligne publique : complétez les mentions légales (`LEGAL_*`), relisez les pages
+> légales, et faites vérifier le positionnement réglementaire (application éducative, pas de conseil
+> en investissement ni de réception d'ordres) par un juriste au fait de la réglementation AMF-UMOA.
+
+## 1. Projet Supabase
+
+1. Créez un projet sur https://supabase.com. Choisissez la région la plus proche de vos utilisateurs
+   et conservez le mot de passe de la base dans un gestionnaire de mots de passe.
+2. Liez le dépôt au projet, puis appliquez **toutes** les migrations :
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref VOTRE_REF_PROJET
+```
+
+```bash
+npx supabase db push
+```
+
+`db push` applique les migrations de `supabase/migrations/` qui n'ont pas encore été appliquées
+(10 à ce jour, de `20261210000100` à `20261215000100`). Il **n'exécute pas** les seeds.
+
+### Données initiales
+
+Exécutez les seeds 01 à 04, dans l'ordre, avec la chaîne de connexion du projet (Dashboard >
+Connect) ou depuis l'éditeur SQL :
+
+```bash
+for f in 01_referentiel_marche 02_inspiration_lexique 03_academie 04_offres_actualites; do psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "supabase/seeds/$f.sql"; done
+```
+
+- **N'exécutez jamais `05_comptes_demo_local.sql` en production** : ses mots de passe sont publics.
+  Pour la même raison, n'utilisez jamais `supabase db push --include-seed` sur ce projet.
+- Les cours du seed 01 sont **fictifs** et signalés comme tels. Le référentiel des sociétés (noms,
+  secteurs, pays) est à vérifier auprès des publications officielles de la BRVM. Une fois une fiche
+  vérifiée, passez `reference_verified` à `true` dans la table `companies` (éditeur SQL) : la fiche
+  société cesse alors d'afficher l'avertissement « non encore vérifiée ».
+- Les actualités de démonstration du seed 04 peuvent être archivées depuis Admin > Actualités.
+- Les « Conseils de Mr L'Opulence » sont créés en **brouillon** : à relire et valider avant publication.
+
+### Authentification (Dashboard > Authentication)
+
+| Réglage | Valeur |
+|---|---|
+| Site URL | `https://votre-domaine` (identique à `NEXT_PUBLIC_SITE_URL`) |
+| Redirect URLs | `https://votre-domaine/**` (ajoutez l'URL Vercel de prévisualisation si besoin) |
+| Confirm email | Activé |
+| Mot de passe | 8 caractères minimum, lettres et chiffres (aligné sur le formulaire d'inscription) |
+| Modèles d'e-mails | Copiez sujet et contenu de `supabase/templates/confirmation.html`, `recovery.html`, `email_change.html` (sujets dans `supabase/config.jsonc`) |
+| SMTP | Configurez un SMTP dédié (par exemple Resend) : le SMTP par défaut de Supabase est réservé aux essais et fortement limité |
+
+Recommandé (selon votre offre Supabase) : protection contre les mots de passe divulgués, sauvegardes
+avec restauration à un instant donné (PITR), et MFA sur le compte propriétaire du projet.
+
+## 2. Application sur Vercel
+
+1. Poussez le dépôt sur GitHub, puis importez-le dans Vercel (framework Next.js détecté).
+2. Déclarez les variables d'environnement (Settings > Environment Variables) :
+
+| Variable | Production |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://votre-domaine` |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publishable du projet |
+| `SUPABASE_SECRET_KEY` | Clé secrète : **sensible**, jamais préfixée `NEXT_PUBLIC_` |
+| `CRON_SECRET` | Aléatoire, 16 caractères minimum (`openssl rand -hex 32`) |
+| `ANTHROPIC_API_KEY` | Pour activer l'assistant (sinon « non configuré ») |
+| `AI_PROVIDER`, `AI_MODEL`, `AI_DAILY_LIMIT_FREE`, `AI_DAILY_LIMIT_PREMIUM` | Voir `.env.example` |
+| `MARKET_DATA_PROVIDER` | `demo` tant qu'aucun flux licencié n'est contractualisé |
+| `PAYMENT_INSTRUCTIONS` | Instructions Mobile Money (facultatif) |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | E-mails applicatifs (facultatif) |
+| `LEGAL_PUBLISHER_NAME`, `LEGAL_PUBLISHER_DETAILS`, `LEGAL_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_HOSTING` | Identité réelle de l'éditeur : **jamais inventée** |
+
+3. Déployez, puis rattachez votre nom de domaine (Settings > Domains). HTTPS est fourni par Vercel ;
+   l'application ajoute HSTS et `upgrade-insecure-requests` lorsqu'elle est servie en HTTPS.
+
+### Tâches planifiées
+
+`vercel.json` déclare deux tâches (horaires en UTC, donc heure d'Abidjan ; +1 h à Douala) :
+
+| Route | Horaire | Rôle |
+|---|---|---|
+| `/api/cron/matin` | 06:17 tous les jours | Citation du jour, alertes dividendes, expiration des abonnements |
+| `/api/cron/sync-marche` | 17:43 du lundi au vendredi | Synchronisation du flux de marché licencié (si configuré) et import RSS en brouillon |
+
+Vercel envoie automatiquement l'en-tête `Authorization: Bearer <CRON_SECRET>` quand la variable
+`CRON_SECRET` est définie. Sans elle, les routes répondent 503 ; avec un mauvais secret, 401.
+Déclenchement manuel pour tester :
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://votre-domaine/api/cron/matin
+```
+
+Sur l'offre gratuite de Vercel, chaque tâche ne s'exécute qu'une fois par jour et l'heure est
+approximative. Un autre planificateur peut appeler ces routes avec le même en-tête.
+
+## 3. Premier administrateur
+
+1. Créez votre compte normalement sur `https://votre-domaine/inscription` et confirmez l'e-mail.
+2. Dans l'éditeur SQL de Supabase :
+
+```sql
+update public.profiles set role = 'administrateur' where email = 'votre-adresse@exemple.com';
+```
+
+Les rôles suivants se gèrent ensuite dans Admin > Utilisateurs (chaque changement est journalisé).
+Un membre ne peut jamais modifier son propre rôle : la colonne n'est pas modifiable par l'API.
+
+## 4. Vérifications après la mise en ligne
+
+- [ ] Inscription, e-mail de confirmation, connexion, mot de passe oublié
+- [ ] `/mentions-legales` et `/confidentialite` sans mention « à compléter »
+- [ ] En-têtes de sécurité : `curl -sI https://votre-domaine | grep -i -E "content-security|strict-transport|x-frame"`
+- [ ] Tâches planifiées : déclenchement manuel (réponse 200) ; Admin > Sources pour l'état des synchronisations
+- [ ] Offres : lien de paiement ou instructions Mobile Money configurés (sinon l'interface indique « paiement non disponible »)
+- [ ] Ebook et accompagnement : liens de la boutique dans Admin > Ebook
+- [ ] Assistant : une question de test une fois `ANTHROPIC_API_KEY` renseignée
+- [ ] Les comptes `@brvmpilot.local` n'existent **pas** en production
+
+## 5. Mises à jour
+
+1. Nouvelle migration : `npx supabase db push` **avant** de déployer la version de l'application qui en dépend.
+2. Les migrations sont additives et transactionnelles. En cas de problème, corrigez par une nouvelle
+   migration plutôt qu'en modifiant une migration déjà appliquée.
+3. Vercel redéploie à chaque push sur la branche de production ; la CI doit être verte avant.

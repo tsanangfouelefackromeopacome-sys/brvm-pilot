@@ -1,0 +1,290 @@
+import type { Metadata } from "next";
+import { ArrowLeft, ExternalLink, FileText, Plus, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DemoBadge, DemoDataNotice } from "@/components/common/demo-notice";
+import { Disclaimer } from "@/components/common/disclaimer";
+import { InfoHint } from "@/components/common/info-hint";
+import { SectionCard } from "@/components/common/section-card";
+import { Trend } from "@/components/common/trend";
+import { PriceChart } from "@/components/charts/price-chart";
+import { WatchButton } from "@/components/market/watch-button";
+import { buttonVariants } from "@/components/ui/button";
+import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
+import { dividendYield } from "@/lib/finance/dividends";
+import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL } from "@/server/queries/dividends";
+import { getCompanyBySymbol, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
+import { getPortfolioOverview } from "@/server/queries/portfolio";
+
+type Params = Promise<{ symbole: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { symbole } = await params;
+  return { title: symbole.toUpperCase() };
+}
+
+export default async function CompanyPage({ params }: { params: Params }) {
+  const { symbole } = await params;
+  if (!/^[A-Za-z0-9]{2,12}$/.test(symbole)) notFound();
+  const data = await getCompanyBySymbol(symbole);
+  if (!data) notFound();
+  const { security, company, quote, dividends, financials, publications, news } = data;
+
+  const [history, watchlist, source, overview] = await Promise.all([
+    getPriceHistory(security.id, 190),
+    getWatchlist(),
+    getMarketSourceStatus(),
+    getPortfolioOverview(),
+  ]);
+  const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
+  const last = history[history.length - 1];
+  const periodHigh = history.length ? Math.max(...history.map((h) => h.high ?? h.close)) : null;
+  const periodLow = history.length ? Math.min(...history.map((h) => h.low ?? h.close)) : null;
+  const price = quote?.close ?? null;
+  const lastPaid = dividends.find((d) => d.status === "verse") ?? dividends[0];
+  const historicalYield = lastPaid && price ? dividendYield(lastPaid.amount_per_share, price) : null;
+  const isDemo = Boolean(quote?.is_demo);
+
+  return (
+    <div className="space-y-6">
+      <Link href="/marche" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Marché BRVM
+      </Link>
+
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md border border-gold/40 bg-gold-soft px-2 py-0.5 text-xs font-semibold tracking-wider text-gold-text">{security.symbol}</span>
+            <span className="text-xs text-muted-foreground">
+              {company.sector} · {company.country}
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{company.name}</h1>
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p className="tabular text-3xl font-semibold">{price != null ? formatFCFA(price) : "Cours indisponible"}</p>
+            <Trend value={quote?.change_pct ?? null} className="text-base" />
+            <p className="text-xs text-muted-foreground">Clôture du {formatDate(quote?.price_date ?? null)}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <WatchButton securityId={security.id} symbol={security.symbol} followed={watchlist.securityIds.has(security.id)} withLabel />
+          <Link href={`/portefeuille?ajouter=1&titre=${security.symbol}`} className={buttonVariants({ size: "lg" })}>
+            <Plus /> Enregistrer une transaction
+          </Link>
+        </div>
+      </header>
+
+      {isDemo && <DemoDataNotice lastSyncAt={source?.lastSyncAt ?? null} />}
+      {!company.reference_verified && (
+        <p className="flex items-start gap-2 rounded-xl border bg-muted/30 p-3 text-xs text-muted-foreground">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
+          Fiche de référence (nom, secteur, pays) non encore vérifiée par l'équipe auprès des publications officielles de la BRVM.
+        </p>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="space-y-6 xl:col-span-2">
+          <SectionCard title="Historique du cours" description={isDemo ? "Cours fictifs de démonstration" : `Source : ${source?.name ?? "—"}`}>
+            <PriceChart data={history.map((h) => ({ date: h.date, value: h.close }))} label={`Cours ${security.symbol}`} />
+          </SectionCard>
+
+          <SectionCard title="Historique des dividendes" description="Dividende brut par action (DPA) par exercice">
+            {dividends.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun dividende enregistré pour cette société.</p>
+            ) : (
+              <div className="relative -mx-1 overflow-x-auto">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr className="border-b">
+                      <th className="px-1 py-2 text-left font-medium">Exercice</th>
+                      <th className="px-1 py-2 text-right font-medium">DPA brut</th>
+                      <th className="px-1 py-2 text-right font-medium">
+                        <span className="inline-flex items-center gap-1">
+                          Rendement*
+                          <InfoHint label="Rendement" text="Dividende annuel ÷ cours de référence × 100. Ici, le cours de référence est le dernier cours connu : c'est un rendement historique, pas une promesse de revenu futur." />
+                        </span>
+                      </th>
+                      <th className="px-1 py-2 text-left font-medium">Détachement</th>
+                      <th className="px-1 py-2 text-left font-medium">Paiement</th>
+                      <th className="px-1 py-2 text-left font-medium">Statut</th>
+                      <th className="px-1 py-2 text-left font-medium">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {dividends.map((d) => (
+                      <tr key={d.id}>
+                        <td className="px-1 py-2.5">{d.fiscal_year}</td>
+                        <td className="tabular px-1 py-2.5 text-right font-medium">{formatFCFA(d.amount_per_share)}</td>
+                        <td className="tabular px-1 py-2.5 text-right">{price ? formatPct(dividendYield(d.amount_per_share, price)) : "—"}</td>
+                        <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.ex_date)}</td>
+                        <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.payment_date)}</td>
+                        <td className="px-1 py-2.5">{DIVIDEND_STATUS_LABEL[d.status as keyof typeof DIVIDEND_STATUS_LABEL]}</td>
+                        <td className="px-1 py-2.5 text-xs">
+                          {d.source_url ? (
+                            <a href={d.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gold-text hover:underline">
+                              {SOURCE_TYPE_LABEL[d.source_type as keyof typeof SOURCE_TYPE_LABEL]} <ExternalLink className="size-3" />
+                            </a>
+                          ) : (
+                            <span className={d.source_type === "demo" ? "text-gold-text" : "text-muted-foreground"}>
+                              {SOURCE_TYPE_LABEL[d.source_type as keyof typeof SOURCE_TYPE_LABEL]}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-3 text-xs text-muted-foreground">* Rendement calculé sur le dernier cours connu ({price ? formatFCFA(price) : "—"}).</p>
+              </div>
+            )}
+          </SectionCard>
+
+          <SectionCard title="Données financières" description="Montants en FCFA">
+            {financials.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune donnée financière enregistrée. Consultez les états financiers publiés par la société.</p>
+            ) : (
+              <div className="relative -mx-1 overflow-x-auto">
+                <table className="w-full min-w-[520px] text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr className="border-b">
+                      <th className="px-1 py-2 text-left font-medium">Exercice</th>
+                      <th className="px-1 py-2 text-right font-medium">Chiffre d'affaires</th>
+                      <th className="px-1 py-2 text-right font-medium">Résultat net</th>
+                      <th className="px-1 py-2 text-right font-medium">Capitaux propres</th>
+                      <th className="px-1 py-2 text-right font-medium">Marge nette</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {financials.map((f) => (
+                      <tr key={f.id}>
+                        <td className="px-1 py-2.5">
+                          {f.fiscal_year} {f.is_demo && <span className="ml-1 text-[10px] text-gold-text">fictif</span>}
+                        </td>
+                        <td className="tabular px-1 py-2.5 text-right">{formatCompactFCFA(f.revenue)}</td>
+                        <td className={cn("tabular px-1 py-2.5 text-right", trendClass(f.net_income))}>{formatCompactFCFA(f.net_income)}</td>
+                        <td className="tabular px-1 py-2.5 text-right">{formatCompactFCFA(f.equity)}</td>
+                        <td className="tabular px-1 py-2.5 text-right">{f.revenue && f.net_income != null ? formatPct((f.net_income / f.revenue) * 100) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </SectionCard>
+        </div>
+
+        <div className="space-y-6">
+          {position && (
+            <SectionCard title="Ma position">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <dt className="text-muted-foreground">Quantité</dt>
+                <dd className="tabular text-right font-medium">{formatNumber(position.quantity)}</dd>
+                <dt className="text-muted-foreground">Prix moyen (PMP)</dt>
+                <dd className="tabular text-right font-medium">{formatFCFA(position.averageCost, { decimals: 2 })}</dd>
+                <dt className="text-muted-foreground">Coût de revient</dt>
+                <dd className="tabular text-right font-medium">{formatFCFA(position.costBasis)}</dd>
+                <dt className="text-muted-foreground">Valeur actuelle</dt>
+                <dd className="tabular text-right font-medium">{formatFCFA(position.marketValue)}</dd>
+                <dt className="text-muted-foreground">Plus-value latente</dt>
+                <dd className={cn("tabular text-right font-semibold", trendClass(position.unrealizedPnl))}>
+                  {formatFCFA(position.unrealizedPnl, { signed: true })}
+                  <span className="block text-xs font-medium">{formatPct(position.unrealizedPnlPct, { signed: true })}</span>
+                </dd>
+              </dl>
+              <Link href="/portefeuille" className="mt-4 inline-block text-xs text-gold-text hover:underline">
+                Voir mon portefeuille
+              </Link>
+            </SectionCard>
+          )}
+
+          <SectionCard title="Séance">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <dt className="text-muted-foreground">Ouverture</dt>
+              <dd className="tabular text-right">{formatFCFA(last?.open ?? null)}</dd>
+              <dt className="text-muted-foreground">Plus haut / bas</dt>
+              <dd className="tabular text-right">
+                {formatNumber(last?.high ?? null)} / {formatNumber(last?.low ?? null)}
+              </dd>
+              <dt className="text-muted-foreground">Clôture précédente</dt>
+              <dd className="tabular text-right">{formatFCFA(quote?.previous_close ?? null)}</dd>
+              <dt className="text-muted-foreground">Volume</dt>
+              <dd className="tabular text-right">{formatNumber(quote?.volume ?? null)}</dd>
+              <dt className="text-muted-foreground">Valeur échangée</dt>
+              <dd className="tabular text-right">{formatCompactFCFA(quote?.traded_value ?? null)}</dd>
+              <dt className="text-muted-foreground">Plus haut 6 mois</dt>
+              <dd className="tabular text-right">{formatFCFA(periodHigh)}</dd>
+              <dt className="text-muted-foreground">Plus bas 6 mois</dt>
+              <dd className="tabular text-right">{formatFCFA(periodLow)}</dd>
+              <dt className="flex items-center gap-1 text-muted-foreground">
+                Rendement historique
+                <InfoHint label="Rendement historique" text="Dernier dividende versé ÷ dernier cours connu × 100. Les dividendes passés ne préjugent pas des dividendes futurs." />
+              </dt>
+              <dd className="tabular text-right">{formatPct(historicalYield)}</dd>
+            </dl>
+            {source?.lastSyncAt && <p className="mt-4 text-xs text-muted-foreground">Dernière actualisation des données : {formatDateTime(source.lastSyncAt)}</p>}
+          </SectionCard>
+
+          <SectionCard title="À propos">
+            <p className="text-sm leading-relaxed text-muted-foreground">{company.description || "Description non renseignée."}</p>
+            {company.website && (
+              <a href={company.website} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs text-gold-text hover:underline">
+                Site officiel <ExternalLink className="size-3" />
+              </a>
+            )}
+          </SectionCard>
+
+          <SectionCard title="Publications">
+            {publications.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune publication enregistrée.</p>
+            ) : (
+              <ul className="space-y-3">
+                {publications.map((p) => (
+                  <li key={p.id} className="flex gap-2.5">
+                    <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <div className="min-w-0">
+                      {p.url ? (
+                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:text-gold-text">
+                          {p.title}
+                        </a>
+                      ) : (
+                        <p className="text-sm font-medium">{p.title}</p>
+                      )}
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {PUBLICATION_TYPE_LABEL[p.publication_type]} · {formatDate(p.published_on)}
+                        {p.is_demo && <DemoBadge />}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+
+          {news.length > 0 && (
+            <SectionCard title="Actualités liées">
+              <ul className="space-y-3">
+                {news.map((n) => (
+                  <li key={n.id}>
+                    {n.original_url ? (
+                      <a href={n.original_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:text-gold-text">
+                        {n.title}
+                      </a>
+                    ) : (
+                      <p className="text-sm font-medium">{n.title}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {n.source_name} · {formatDate(n.published_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </SectionCard>
+          )}
+        </div>
+      </div>
+      <Disclaimer />
+    </div>
+  );
+}

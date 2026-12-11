@@ -1,0 +1,44 @@
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
+import { Providers } from "@/components/providers";
+import "./globals.css";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "BRVM PILOT — Comprendre les marchés. Maîtriser ses investissements.",
+    template: "%s · BRVM PILOT",
+  },
+  description:
+    "Votre compagnon intelligent pour comprendre la BRVM, suivre vos investissements et développer votre culture financière. Plateforme éducative.",
+  applicationName: "BRVM PILOT",
+  openGraph: {
+    title: "BRVM PILOT",
+    description: "Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.",
+    locale: "fr_FR",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#101114" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
+  ],
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Nonce CSP généré par le proxy (src/proxy.ts) pour le script anti-flash du thème.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  return (
+    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full">
+        <Providers nonce={nonce}>{children}</Providers>
+      </body>
+    </html>
+  );
+}

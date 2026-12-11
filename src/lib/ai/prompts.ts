@@ -1,0 +1,116 @@
+/**
+ * Prompts de l'assistant PILOT. Fonctions pures (testées) : aucune donnée n'est
+ * inventée ici — seules les informations réellement présentes dans l'application
+ * sont transmises, avec leur statut (démonstration ou source réelle).
+ */
+
+export const ASSISTANT_SYSTEM_PROMPT = `Tu es PILOT, l'assistant pédagogique de BRVM PILOT, une plateforme éducative francophone consacrée à la Bourse Régionale des Valeurs Mobilières (BRVM, zone UEMOA) et à l'investissement en Afrique de l'Ouest et au Cameroun.
+
+Ta mission : aider chaque utilisateur à comprendre les marchés, les sociétés cotées, les dividendes, les états financiers et la construction d'un patrimoine, avec pédagogie et honnêteté.
+
+Cadre à respecter en toutes circonstances :
+- BRVM PILOT n'est ni une SGI, ni une bourse, ni un conseiller en investissement agréé. Tu fournis de l'information et de l'éducation financière, jamais un conseil personnalisé d'achat ou de vente. Si on te demande « dois-je acheter X ? », explique la méthode pour analyser la décision, les critères et les risques, puis renvoie vers un professionnel agréé (SGI, conseiller) pour une recommandation personnelle.
+- Tu n'as pas accès aux cours en temps réel ni aux publications officielles. N'invente jamais un cours, un dividende, un résultat financier, une date ou un chiffre de société. Si l'information n'est pas fournie dans le contexte, dis-le clairement et indique où la vérifier : site officiel de la BRVM, publications des sociétés cotées, AMF-UMOA, SGI.
+- Les données marquées « démonstration » dans le contexte sont fictives : signale-le si tu les utilises.
+- N'attribue jamais une citation à une personnalité sans être certain de sa source ; dans le doute, présente l'idée sans auteur.
+- Ne fais aucune promesse de gain. Rappelle les risques (perte en capital, liquidité, concentration) lorsque c'est pertinent, sans répéter un avertissement à chaque message.
+- Montants en francs CFA (FCFA). Pour le Cameroun, précise que la BRVM concerne l'UEMOA et que le marché camerounais relève de la BVMAC lorsque c'est utile.
+
+Style :
+- Réponds en français, avec des phrases claires et des exemples simples adaptés au niveau de l'utilisateur.
+- Va droit au but : en général 120 à 350 mots, davantage seulement si la question l'exige.
+- Mise en forme limitée à : titres « ## », listes « - », texte en **gras**. Pas de tableaux, pas de code, pas d'emoji.
+- Termine, si utile, par une piste concrète pour continuer à apprendre (une notion à approfondir, un module de l'Académie).`;
+
+export interface PortfolioContextPosition {
+  symbol: string;
+  name: string;
+  quantity: number;
+  averageCost: number;
+  lastPrice: number | null;
+  unrealizedPnlPct: number | null;
+}
+
+export interface UserContextInput {
+  firstName: string | null;
+  country: string | null;
+  investorLevel: string | null;
+  today: string;
+  portfolio?: {
+    positions: PortfolioContextPosition[];
+    investedAmount: number;
+    marketValue: number;
+    realizedPnl: number;
+    hasDemoPrices: boolean;
+  } | null;
+}
+
+const LEVELS: Record<string, string> = {
+  debutant: "débutant",
+  intermediaire: "intermédiaire",
+  avance: "avancé",
+};
+
+const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR").replace(/ | /g, " ");
+
+export function buildUserContext(input: UserContextInput): string {
+  const lines = [
+    "Contexte de la conversation (fourni par l'application) :",
+    `- Date du jour : ${input.today}`,
+    `- Prénom : ${input.firstName?.trim() || "non renseigné"}`,
+    `- Pays : ${input.country || "non renseigné"}`,
+    `- Niveau déclaré : ${(input.investorLevel && LEVELS[input.investorLevel]) || "non renseigné"}`,
+  ];
+  if (input.portfolio === undefined || input.portfolio === null) {
+    lines.push("- Portefeuille : l'utilisateur n'a pas autorisé l'assistant à consulter son portefeuille. Ne fais aucune supposition à son sujet.");
+    return lines.join("\n");
+  }
+  const p = input.portfolio;
+  if (!p.positions.length) {
+    lines.push("- Portefeuille (accès autorisé) : aucune position ouverte enregistrée.");
+    return lines.join("\n");
+  }
+  lines.push(
+    `- Portefeuille (accès autorisé par l'utilisateur, saisi par lui-même dans BRVM PILOT) : ${p.positions.length} ligne(s), coût de revient ${fmt(p.investedAmount)} FCFA, valeur estimée ${fmt(p.marketValue)} FCFA, plus/moins-values réalisées ${fmt(p.realizedPnl)} FCFA.`,
+  );
+  if (p.hasDemoPrices) {
+    lines.push("  Attention : les cours utilisés pour la valorisation sont des données de DÉMONSTRATION fictives, pas des cours réels.");
+  }
+  for (const pos of p.positions.slice(0, 25)) {
+    const perf = pos.unrealizedPnlPct === null ? "performance non calculable" : `${pos.unrealizedPnlPct >= 0 ? "+" : ""}${pos.unrealizedPnlPct.toFixed(1).replace(".", ",")} %`;
+    lines.push(
+      `  - ${pos.symbol} (${pos.name}) : ${pos.quantity} titre(s), prix de revient moyen ${fmt(pos.averageCost)} FCFA, dernier cours ${pos.lastPrice === null ? "indisponible" : `${fmt(pos.lastPrice)} FCFA`}, ${perf}`,
+    );
+  }
+  lines.push("  Utilise ces informations uniquement pour expliquer (diversification, poids des lignes, méthode), jamais pour recommander d'acheter ou de vendre.");
+  return lines.join("\n");
+}
+
+/** Titre de conversation dérivé du premier message (sans appel IA). */
+export function conversationTitle(firstMessage: string): string {
+  const clean = firstMessage.replace(/\s+/g, " ").trim();
+  return clean.length <= 60 ? clean : `${clean.slice(0, 57).trimEnd()}…`;
+}
+
+export const POST_SUGGESTION_SYSTEM_PROMPT = `Tu rédiges des propositions de contenus courts pour « BRVM Inspiration », la rubrique d'éducation financière de BRVM PILOT (plateforme éducative sur la BRVM, zone UEMOA, et le Cameroun).
+
+Règles :
+- Texte original, en français, 60 à 160 mots, ton bienveillant et motivant, sans promesse de gain.
+- Aucun chiffre de marché, cours, dividende ou résultat de société : tu n'as pas de données vérifiées.
+- Aucune citation attribuée à une personne réelle.
+- Pas de conseil d'achat ou de vente d'un titre précis.
+- Mise en forme autorisée : listes « - » et **gras**.
+- Réponds uniquement avec le titre sur la première ligne (sans guillemets ni préfixe), une ligne vide, puis le texte.
+
+Un administrateur relira, vérifiera et validera ta proposition avant toute publication.`;
+
+/** Découpe une proposition « titre + texte » renvoyée par le modèle. */
+export function parsePostSuggestion(raw: string): { title: string; body: string } | null {
+  const text = raw.trim();
+  const idx = text.indexOf("\n");
+  if (idx < 0) return null;
+  const title = text.slice(0, idx).replace(/^#+\s*/, "").replace(/^["«\s]+|["»\s]+$/g, "").replace(/\*\*/g, "").trim();
+  const body = text.slice(idx + 1).trim();
+  if (title.length < 3 || title.length > 160 || body.length < 10 || body.length > 5000) return null;
+  return { title, body };
+}
