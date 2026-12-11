@@ -16,7 +16,8 @@ const serverSchema = z.object({
   AI_MODEL: z.string().default("claude-opus-5-5"),
   AI_DAILY_LIMIT_FREE: z.coerce.number().int().positive().default(10),
   AI_DAILY_LIMIT_PREMIUM: z.coerce.number().int().positive().default(60),
-  MARKET_DATA_PROVIDER: z.enum(["demo", "brvm_officiel"]).default("demo"),
+  // boc : Bulletin Officiel de la Cote publié par la BRVM (gratuit) ; brvm_officiel : flux licencié
+  MARKET_DATA_PROVIDER: z.enum(["demo", "boc", "brvm_officiel"]).default("demo"),
   BRVM_DATA_API_URL: z.string().optional(),
   BRVM_DATA_API_KEY: z.string().optional(),
   PAYMENT_PROVIDER: z.enum(["lien_externe"]).default("lien_externe"),

@@ -509,16 +509,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"market_index_values": {
+                },"market_import_runs": {
                   Row: {
-                    "id": number,"index_id": string,"is_demo": boolean,"source_id": string | null,"value": number,"value_date": string
+                    "id": number,"message": string,"outcome": string,"ran_at": string,"session_date": string | null,"trigger": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: never,"index_id": string,"is_demo"?: boolean,"source_id"?: string | null,"value": number,"value_date": string
+                    "id"?: never,"message"?: string,"outcome": string,"ran_at"?: string,"session_date"?: string | null,"trigger": string
                   }
                   Update: {
-                    "id"?: never,"index_id"?: string,"is_demo"?: boolean,"source_id"?: string | null,"value"?: number,"value_date"?: string
+                    "id"?: never,"message"?: string,"outcome"?: string,"ran_at"?: string,"session_date"?: string | null,"trigger"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"market_index_values": {
+                  Row: {
+                    "change_pct": number | null,"id": number,"index_id": string,"is_demo": boolean,"source_id": string | null,"value": number,"value_date": string,"ytd_change_pct": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "change_pct"?: number | null,"id"?: never,"index_id": string,"is_demo"?: boolean,"source_id"?: string | null,"value": number,"value_date": string,"ytd_change_pct"?: number | null
+                  }
+                  Update: {
+                    "change_pct"?: number | null,"id"?: never,"index_id"?: string,"is_demo"?: boolean,"source_id"?: string | null,"value"?: number,"value_date"?: string,"ytd_change_pct"?: number | null
                   }
                   Relationships: [
                     {
@@ -551,14 +565,14 @@ isOneToOne: false
                   ]
                 },"market_prices": {
                   Row: {
-                    "close": number,"created_at": string,"high": number | null,"id": number,"is_demo": boolean,"low": number | null,"open": number | null,"price_date": string,"security_id": string,"source_id": string | null,"traded_value": number,"volume": number
+                    "change_pct": number | null,"close": number,"created_at": string,"high": number | null,"id": number,"is_demo": boolean,"last_dividend_date": string | null,"last_dividend_net": number | null,"low": number | null,"net_yield": number | null,"open": number | null,"per": number | null,"previous_close": number | null,"price_date": string,"reference_price": number | null,"security_id": string,"source_id": string | null,"suspended": boolean,"traded_value": number,"volume": number,"ytd_change_pct": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "close": number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"low"?: number | null,"open"?: number | null,"price_date": string,"security_id": string,"source_id"?: string | null,"traded_value"?: number,"volume"?: number
+                    "change_pct"?: number | null,"close": number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"last_dividend_date"?: string | null,"last_dividend_net"?: number | null,"low"?: number | null,"net_yield"?: number | null,"open"?: number | null,"per"?: number | null,"previous_close"?: number | null,"price_date": string,"reference_price"?: number | null,"security_id": string,"source_id"?: string | null,"suspended"?: boolean,"traded_value"?: number,"volume"?: number,"ytd_change_pct"?: number | null
                   }
                   Update: {
-                    "close"?: number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"low"?: number | null,"open"?: number | null,"price_date"?: string,"security_id"?: string,"source_id"?: string | null,"traded_value"?: number,"volume"?: number
+                    "change_pct"?: number | null,"close"?: number,"created_at"?: string,"high"?: number | null,"id"?: never,"is_demo"?: boolean,"last_dividend_date"?: string | null,"last_dividend_net"?: number | null,"low"?: number | null,"net_yield"?: number | null,"open"?: number | null,"per"?: number | null,"previous_close"?: number | null,"price_date"?: string,"reference_price"?: number | null,"security_id"?: string,"source_id"?: string | null,"suspended"?: boolean,"traded_value"?: number,"volume"?: number,"ytd_change_pct"?: number | null
                   }
                   Relationships: [
                     {
@@ -575,6 +589,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "market_prices_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "data_sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"market_sessions": {
+                  Row: {
+                    "boc_number": number | null,"bond_capitalisation": number | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date": string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                  }
+                  Update: {
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date"?: string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "market_sessions_source_id_fkey"
       columns: ["source_id"]
 isOneToOne: false
       referencedRelation: "data_sources"
@@ -1018,7 +1052,7 @@ isOneToOne: false
           Views: {
             "latest_quotes": {
                   Row: {
-                    "change_pct": number | null,"close": number | null,"company_id": string,"company_name": string,"company_slug": string,"country": string,"is_demo": boolean | null,"previous_close": number | null,"price_date": string | null,"reference_verified": boolean,"sector": string,"security_id": string,"symbol": string,"traded_value": number | null,"volume": number | null
+                    "change_pct": number | null,"close": number | null,"company_id": string,"company_name": string,"company_slug": string,"country": string,"is_demo": boolean | null,"last_dividend_date": string | null,"last_dividend_net": number | null,"net_yield": number | null,"per": number | null,"previous_close": number | null,"price_date": string | null,"reference_verified": boolean,"sector": string,"security_id": string,"suspended": boolean | null,"symbol": string,"traded_value": number | null,"volume": number | null,"ytd_change_pct": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1100,6 +1134,9 @@ isOneToOne: false
                            },
 "has_premium_access":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"import_boc_session":
+{ Args: { "p_indices": Json,"p_purge_demo"?: boolean,"p_quotes": Json,"p_session": Json }; Returns: Json
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean

@@ -129,6 +129,21 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - À revoir dès qu'un domaine et un service d'e-mail (par exemple Resend) sont en place : réactiver
   « Confirm email » et passer `AUTH_EMAILS=actifs`.
 
+## Cours réels : le Bulletin Officiel de la Cote
+
+- Source retenue : le BOC, PDF publié gratuitement par la BRVM après chaque séance. Pas de temps réel :
+  les cours de clôture suffisent à une application éducative et au bilan du soir.
+- Pas de connexion au compte bfin.brvm.org : la page publique suffit, donc aucun identifiant à stocker.
+- Lecture par positions du texte du PDF (alignement à droite des nombres sur les en-têtes de colonnes)
+  plutôt que par expressions sur du texte brut : robuste aux noms sur deux lignes et aux cases vides.
+- Un bulletin n'est enregistré que s'il passe tous les contrôles de cohérence (totaux, variations
+  recalculées, comptes de hausses et baisses). Sinon : aucune écriture et alerte. On préfère un jour
+  sans données à un cours faux.
+- Le premier import réel supprime les données fictives du marché, pour ne jamais mélanger historique
+  fictif et historique réel.
+- Six passages planifiés par jour (limite du plan gratuit de Vercel : une exécution quotidienne par
+  tâche) car l'heure de publication varie, du soir même au lendemain matin.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

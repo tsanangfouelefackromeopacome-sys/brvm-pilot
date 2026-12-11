@@ -38,11 +38,65 @@ Activation : renseignez `ANTHROPIC_API_KEY` dans `.env.local` (local) ou dans le
 
 ## Données de marché
 
-Par défaut, `MARKET_DATA_PROVIDER=demo` : les cours et indices affichés sont ceux du seed, **fictifs**,
-marqués `is_demo` et signalés par un badge sur chaque écran. Rien n'est récupéré sur Internet.
+Trois modes, choisis par `MARKET_DATA_PROVIDER` :
 
-BRVM PILOT ne suppose l'existence d'aucune API publique officielle et **ne fait pas de scraping**. Pour
-afficher des cours réels, il faut un accord avec la BRVM ou un fournisseur de données licencié.
+| Valeur | Données affichées |
+|---|---|
+| `demo` (par défaut) | Cours et indices du seed, **fictifs**, marqués `is_demo` et signalés par un badge sur chaque écran. Rien n'est récupéré sur Internet. |
+| `boc` | **Bulletin Officiel de la Cote (BOC)** publié gratuitement par la BRVM après chaque séance. Recommandé. |
+| `brvm_officiel` | Flux d'un fournisseur licencié (API payante, voir plus bas). |
+
+### Bulletin Officiel de la Cote (`boc`)
+
+La BRVM publie chaque jour de séance un PDF public sur
+<https://www.brvm.org/fr/bulletins-officiels-de-la-cote> (fichiers `boc_AAAAMMJJ_N.pdf`). Aucune
+connexion à un compte n'est nécessaire : BRVM PILOT ne stocke donc **aucun identifiant BRVM**.
+
+Fonctionnement (`src/server/jobs/boc-import.ts`) :
+
+1. Lecture de la page de liste (une requête, délai 20 s, redirections refusées). Seuls les liens
+   `https://www.brvm.org/sites/default/files/boc_….pdf` dont la date du titre correspond à celle du
+   fichier sont retenus (`src/lib/market/boc/listing.ts`).
+2. Seuls les bulletins **pas encore importés** sont téléchargés (table `market_sessions`), au plus 3
+   par passage, sur les 30 derniers jours ouvrés. Contrôles : signature `%PDF-`, taille ≤ 20 Mo.
+3. Extraction du texte avec positions (`unpdf`), puis lecture des colonnes par alignement sur les
+   en-têtes (`src/lib/market/boc/parse.ts`) : cours précédent, ouverture, clôture, variation du jour,
+   volume, valeur échangée, cours de référence, variation depuis janvier, dernier dividende net et
+   date, rendement net, PER, suspension ; indices (Composite, 30, Prestige, Principal, Composite
+   rendement global et 7 indices sectoriels) ; capitalisation, volume et valeur du marché, nombre de
+   hausses, baisses et inchangés.
+4. **Contrôle de cohérence avant toute écriture** (`validateBoc`) : date attendue, 3 indices
+   principaux présents, au moins 30 sociétés sans doublon, sommes des volumes et valeurs égales à la
+   ligne « TOTAL », variation de chaque ligne recalculée, hausses + baisses + inchangés = titres
+   échangés. Le moindre écart refuse le bulletin (« format non reconnu ») : rien n'est inventé ni
+   enregistré à moitié.
+5. Écriture en une transaction par la fonction `import_boc_session` (réservée au rôle serveur) :
+   cours (`market_prices`, `is_demo = false`), indices, résumé de séance, sociétés nouvellement
+   cotées. Au premier import réel, les données fictives du marché (cours, indices, dividendes,
+   données financières et publications de démonstration) sont supprimées pour ne pas mélanger les
+   historiques.
+6. Notification « Bilan de la séance » à chaque membre qui l'a activée (application + téléphone).
+
+Gestion des cas particuliers, consignés dans Admin > Sources (journal des 300 dernières tentatives) :
+
+| Situation | Comportement |
+|---|---|
+| BOC pas encore publié (souvent publié le soir, parfois le lendemain matin) | « En attente », nouvel essai au passage suivant (6 passages entre 16 h 20 et 14 h 40 le lendemain, heure GMT) |
+| Jour férié | Aucun bulletin : rien à faire. Alerte aux administrateurs seulement après 3 jours ouvrés sans nouveau BOC |
+| Changement de format du PDF | « Format non reconnu », aucune écriture, alerte immédiate aux administrateurs (application + téléphone) |
+| Site BRVM injoignable | « Erreur », source marquée en erreur, alerte après 3 échecs consécutifs |
+
+Lancement manuel : Admin > Sources > « Importer le dernier BOC ». Lecture d'un PDF en local, sans
+base de données : `npx tsx scripts/boc-lire.mts boc_20261209_2.pdf`.
+
+Les bulletins restent la propriété de la BRVM : chaque écran cite la source (« Bulletin Officiel de
+la Cote n° … ») avec un lien vers le PDF original. Faites confirmer par la BRVM les conditions de
+réutilisation de ces données dans une application destinée au public.
+
+### Fournisseur licencié (`brvm_officiel`)
+
+Pour des données plus riches (plus haut, plus bas, séances en cours), il faut un accord avec la BRVM
+ou un fournisseur de données licencié. BRVM PILOT ne suppose l'existence d'aucune API publique.
 
 L'adaptateur `src/lib/market/adapters/licensed-brvm.ts` attend un contrat normalisé :
 

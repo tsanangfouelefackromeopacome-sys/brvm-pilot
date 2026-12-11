@@ -75,7 +75,7 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 | `CRON_SECRET` | Aléatoire, 16 caractères minimum (`openssl rand -hex 32`) |
 | `ANTHROPIC_API_KEY` | Pour activer l'assistant (sinon « non configuré ») |
 | `AI_PROVIDER`, `AI_MODEL`, `AI_DAILY_LIMIT_FREE`, `AI_DAILY_LIMIT_PREMIUM` | Voir `.env.example` |
-| `MARKET_DATA_PROVIDER` | `demo` tant qu'aucun flux licencié n'est contractualisé |
+| `MARKET_DATA_PROVIDER` | `boc` : cours réels lus dans le Bulletin Officiel de la Cote de la BRVM (gratuit). `demo` : données fictives |
 | `PAYMENT_INSTRUCTIONS` | Instructions Mobile Money (facultatif) |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | E-mails applicatifs (facultatif) |
 | `AUTH_EMAILS` | `desactives` : inscription sans confirmation, mot de passe oublié traité par un administrateur (mot de passe temporaire). `actifs` : confirmation et réinitialisation par e-mail (SMTP requis). Doit correspondre au réglage « Confirm email » de Supabase |
@@ -87,12 +87,15 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 
 ### Tâches planifiées
 
-`vercel.json` déclare deux tâches (horaires en UTC, donc heure d'Abidjan ; +1 h à Douala) :
+`vercel.json` déclare ces tâches (horaires en UTC, donc heure d'Abidjan ; +1 h à Douala). Le plan
+gratuit Hobby de Vercel autorise une exécution par jour et par tâche, à ±59 minutes près : l'import du
+BOC est donc déclaré six fois.
 
 | Route | Horaire | Rôle |
 |---|---|---|
 | `/api/cron/matin` | 06:17 tous les jours | Citation du jour, alertes dividendes, expiration des abonnements |
 | `/api/cron/sync-marche` | 17:43 du lundi au vendredi | Synchronisation du flux de marché licencié (si configuré), import RSS en brouillon, puis notification « Bilan de la séance » (une seule par séance réelle, jamais avec les données de démonstration) |
+| `/api/cron/boc/1` à `/api/cron/boc/6` | 16:20, 19:20, 22:20 (lun.–ven.), 07:40 et 11:40 (mar.–sam.), 14:40 (lun.–ven.) | Import du Bulletin Officiel de la Cote dès sa publication (avec `MARKET_DATA_PROVIDER=boc`), puis notification « Bilan de la séance ». Un passage sans nouveau bulletin ne fait rien |
 
 Vercel envoie automatiquement l'en-tête `Authorization: Bearer <CRON_SECRET>` quand la variable
 `CRON_SECRET` est définie. Sans elle, les routes répondent 503 ; avec un mauvais secret, 401.

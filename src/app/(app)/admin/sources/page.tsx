@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash } from "lucide-react";
+import { BocImportButton } from "@/components/admin/boc-import-button";
 import { NewsSourceDialog, SyncSourceButton } from "@/components/admin/news-source-form";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { Badge } from "@/components/ui/badge";
 import { NEWS_CATEGORY_LABEL } from "@/lib/content/constants";
 import { formatDateTime } from "@/lib/format";
 import { deleteNewsSourceAction, setNewsSourceEnabledAction } from "@/server/actions/admin/news";
-import { getDataSources } from "@/server/queries/news";
+import { getBocImportRuns, getDataSources } from "@/server/queries/news";
 
 export const metadata: Metadata = { title: "Sources de données · Administration" };
 
@@ -16,6 +17,15 @@ const PROVIDER_LABEL: Record<string, string> = {
   saisie_manuelle: "Saisie manuelle",
   api_licenciee: "API officielle / licenciée",
   rss_autorise: "Flux RSS autorisé",
+  publication_officielle: "Publication officielle gratuite",
+};
+const RUN_OUTCOME: Record<string, { label: string; className: string }> = {
+  importe: { label: "Importé", className: "text-positive" },
+  a_jour: { label: "À jour", className: "text-muted-foreground" },
+  en_attente: { label: "En attente", className: "text-muted-foreground" },
+  erreur: { label: "Erreur", className: "text-negative" },
+  format_inconnu: { label: "Format non reconnu", className: "text-negative" },
+  desactive: { label: "Désactivé", className: "text-muted-foreground" },
 };
 const STATUS: Record<string, { label: string; icon: typeof CheckCircle2; className: string }> = {
   ok: { label: "Opérationnelle", icon: CheckCircle2, className: "text-positive" },
@@ -25,18 +35,53 @@ const STATUS: Record<string, { label: string; icon: typeof CheckCircle2; classNa
 };
 
 export default async function AdminSourcesPage() {
-  const sources = await getDataSources();
+  const [sources, runs] = await Promise.all([getDataSources(), getBocImportRuns()]);
+  const bocActive = process.env.MARKET_DATA_PROVIDER === "boc";
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl text-sm text-muted-foreground">
           <p>
-            État des sources qui alimentent le marché et les actualités. Les cotations réelles nécessitent un accord avec la BRVM ou un fournisseur
-            agréé (variable <code className="text-foreground">MARKET_DATA_PROVIDER</code>, voir docs/INTEGRATIONS.md).
+            État des sources qui alimentent le marché et les actualités. Les cours réels proviennent du Bulletin Officiel de la Cote publié
+            gratuitement par la BRVM après chaque séance (variable <code className="text-foreground">MARKET_DATA_PROVIDER=boc</code>, voir
+            docs/INTEGRATIONS.md).
           </p>
         </div>
         <NewsSourceDialog />
       </div>
+
+      <section aria-labelledby="boc-titre" className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="max-w-2xl">
+            <h2 id="boc-titre" className="font-medium">Bulletin Officiel de la Cote (BOC)</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {bocActive
+                ? "Import automatique en semaine à 16 h 20, 19 h 20 et 22 h 20, puis le lendemain à 7 h 40, 11 h 40 et 14 h 40 (heure d'Abidjan). Un bulletin déjà importé n'est jamais retéléchargé ; en cas de format inconnu, rien n'est modifié et vous êtes alerté."
+                : "Import désactivé : définissez MARKET_DATA_PROVIDER=boc sur Vercel pour remplacer les cours de démonstration par les cours officiels."}
+            </p>
+          </div>
+          {bocActive && <BocImportButton />}
+        </div>
+        {runs.length > 0 ? (
+          <ul className="divide-y text-sm">
+            {runs.map((r) => {
+              const o = RUN_OUTCOME[r.outcome] ?? RUN_OUTCOME.erreur;
+              return (
+                <li key={r.id} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-3">
+                  <span className="shrink-0 text-xs text-muted-foreground sm:w-36">{formatDateTime(r.ran_at)}</span>
+                  <span className={`shrink-0 text-xs font-medium sm:w-32 ${o.className}`}>
+                    {o.label}
+                    {r.trigger === "administrateur" ? " (manuel)" : ""}
+                  </span>
+                  <span className="min-w-0 break-words text-xs text-muted-foreground">{r.message}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">Aucune tentative d&apos;import pour le moment.</p>
+        )}
+      </section>
 
       <ul className="grid gap-3 lg:grid-cols-2">
         {sources.map((s) => {

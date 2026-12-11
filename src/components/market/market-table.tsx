@@ -12,15 +12,24 @@ import type { Quote } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
 import { WatchButton } from "./watch-button";
 
-type SortKey = "symbol" | "close" | "changePct" | "volume" | "tradedValue";
+type SortKey = "symbol" | "close" | "changePct" | "ytdChangePct" | "volume" | "tradedValue";
 
-const COLUMNS: { key: SortKey; label: string; align: "left" | "right" }[] = [
+const BASE_COLUMNS: { key: SortKey; label: string; align: "left" | "right" }[] = [
   { key: "symbol", label: "Société", align: "left" },
   { key: "close", label: "Cours", align: "right" },
   { key: "changePct", label: "Variation", align: "right" },
+  { key: "ytdChangePct", label: "Depuis janv.", align: "right" },
   { key: "volume", label: "Volume", align: "right" },
   { key: "tradedValue", label: "Valeur échangée", align: "right" },
 ];
+
+function SuspendedBadge() {
+  return (
+    <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 align-middle text-[10px] font-medium text-muted-foreground" title="Cotation suspendue par la BRVM">
+      Suspendu
+    </span>
+  );
+}
 
 export function MarketTable({ quotes, followedIds }: { quotes: Quote[]; followedIds: string[] }) {
   const [query, setQuery] = useState("");
@@ -29,6 +38,9 @@ export function MarketTable({ quotes, followedIds }: { quotes: Quote[]; followed
   const [followed, setFollowed] = useState(() => new Set(followedIds));
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "symbol", dir: "asc" });
 
+  // La variation depuis le début de l'année n'est affichée que si le BOC la fournit
+  const hasYtd = quotes.some((q) => q.ytdChangePct != null);
+  const COLUMNS = hasYtd ? BASE_COLUMNS : BASE_COLUMNS.filter((c) => c.key !== "ytdChangePct");
   const sectors = useMemo(() => [...new Set(quotes.map((q) => q.sector))].sort((a, b) => a.localeCompare(b, "fr")), [quotes]);
 
   const rows = useMemo(() => {
@@ -145,6 +157,7 @@ export function MarketTable({ quotes, followedIds }: { quotes: Quote[]; followed
                     <td className="px-3 py-2.5">
                       <Link href={`/marche/${r.symbol}`} className="group block">
                         <span className="font-semibold group-hover:text-gold-text">{r.symbol}</span>
+                        {r.suspended && <SuspendedBadge />}
                         <span className="block max-w-[260px] truncate text-xs text-muted-foreground">{r.companyName}</span>
                       </Link>
                     </td>
@@ -152,6 +165,11 @@ export function MarketTable({ quotes, followedIds }: { quotes: Quote[]; followed
                     <td className="px-3 py-2.5 text-right">
                       <Trend value={r.changePct} />
                     </td>
+                    {hasYtd && (
+                      <td className="px-3 py-2.5 text-right">
+                        <Trend value={r.ytdChangePct} className="text-xs" />
+                      </td>
+                    )}
                     <td className="tabular px-3 py-2.5 text-right text-muted-foreground">{r.volume != null ? formatNumber(r.volume) : "—"}</td>
                     <td className="tabular px-3 py-2.5 text-right text-muted-foreground">{r.tradedValue != null ? formatCompactFCFA(r.tradedValue) : "—"}</td>
                     <td className="px-3 py-2.5 text-xs text-muted-foreground">{r.sector}</td>
@@ -168,7 +186,10 @@ export function MarketTable({ quotes, followedIds }: { quotes: Quote[]; followed
                 <WatchButton securityId={r.securityId} symbol={r.symbol} followed={followed.has(r.securityId)} onToggled={onToggled(r.securityId)} />
                 <Link href={`/marche/${r.symbol}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{r.symbol}</span>
+                    <span className="block text-sm font-semibold">
+                      {r.symbol}
+                      {r.suspended && <SuspendedBadge />}
+                    </span>
                     <span className="block truncate text-xs text-muted-foreground">{r.companyName}</span>
                   </span>
                   <span className="shrink-0 text-right">

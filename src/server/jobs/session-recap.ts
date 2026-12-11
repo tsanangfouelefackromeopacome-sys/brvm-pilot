@@ -17,18 +17,21 @@ async function leadIndex(db: Service, sessionDate: string) {
   if (!index) return null;
   const { data: values } = await db
     .from("market_index_values")
-    .select("value_date, value")
+    .select("value_date, value, change_pct")
     .eq("index_id", index.id)
     .eq("is_demo", false)
     .lte("value_date", sessionDate)
     .order("value_date", { ascending: false })
     .limit(2);
   const [last, prev] = values ?? [];
-  if (!last || !prev || last.value_date !== sessionDate || !prev.value) return null;
+  if (!last || last.value_date !== sessionDate) return null;
+  // Variation officielle (BOC) en priorité, sinon calculée sur la séance précédente
+  if (last.change_pct !== null) return { name: index.name, changePct: last.change_pct };
+  if (!prev?.value) return null;
   return { name: index.name, changePct: Math.round(((last.value - prev.value) / prev.value) * 10000) / 100 };
 }
 
-async function subscriptionsOf(db: Service, userIds: string[]) {
+export async function subscriptionsOf(db: Service, userIds: string[]) {
   const out: PushTarget[] = [];
   for (let i = 0; i < userIds.length; i += 200) {
     const { data, error } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds.slice(i, i + 200));

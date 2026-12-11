@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMarketDataProvider } from "@/lib/market/adapters";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
+import { importLatestBoc } from "./boc-import";
 
 type Service = SupabaseClient<Database>;
 
@@ -11,6 +12,8 @@ type Service = SupabaseClient<Database>;
  * En mode « demo », rien n'est ingéré : aucune cotation n'est fabriquée.
  */
 export async function syncMarketData(db: Service) {
+  // Bulletin Officiel de la Cote : import dédié (cours, indices, synthèse de séance)
+  if (process.env.MARKET_DATA_PROVIDER === "boc") return importLatestBoc(db);
   const provider = getMarketDataProvider();
   if (provider.isDemo) return { skipped: "mode démonstration : aucune ingestion", inserted: 0 };
 

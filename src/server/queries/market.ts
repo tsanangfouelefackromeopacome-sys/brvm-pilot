@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { DataSourceStatus, IndexSnapshot, PricePoint, Quote } from "@/lib/market/types";
+import type { DataSourceStatus, IndexSnapshot, MarketSession, PricePoint, Quote } from "@/lib/market/types";
 
 /** Dernières cotations connues (vue latest_quotes) */
 export const getLatestQuotes = cache(async (): Promise<Quote[]> => {
@@ -23,25 +23,32 @@ export const getLatestQuotes = cache(async (): Promise<Quote[]> => {
     changePct: r.change_pct,
     volume: r.volume,
     tradedValue: r.traded_value,
+    ytdChangePct: r.ytd_change_pct,
+    per: r.per,
+    netYield: r.net_yield,
+    lastDividendNet: r.last_dividend_net,
+    lastDividendDate: r.last_dividend_date,
+    suspended: Boolean(r.suspended),
     isDemo: Boolean(r.is_demo),
   }));
 });
 
-/** Indices avec dernière valeur et variation calculée */
+/** Indices avec dernière valeur et variation (officielle si publiée, sinon calculée) */
 export const getIndices = cache(async (): Promise<IndexSnapshot[]> => {
   const supabase = await createClient();
-  const { data: indices } = await supabase.from("market_indices").select("*").order("position");
+  const { data: indices } = await supabase.from("market_indices").select("*").order("position").order("name");
   if (!indices?.length) return [];
   const { data: values } = await supabase
     .from("market_index_values")
-    .select("index_id, value_date, value, is_demo")
+    .select("index_id, value_date, value, change_pct, ytd_change_pct, is_demo")
     .order("value_date", { ascending: false })
-    .limit(indices.length * 2 + 10);
+    .limit(indices.length * 3 + 10);
 
   return indices.map((idx) => {
     const v = (values ?? []).filter((x) => x.index_id === idx.id);
     const last = v[0];
     const prev = v[1];
+    const computed = last && prev && prev.value ? Math.round(((last.value - prev.value) / prev.value) * 10000) / 100 : null;
     return {
       id: idx.id,
       code: idx.code,
@@ -49,11 +56,36 @@ export const getIndices = cache(async (): Promise<IndexSnapshot[]> => {
       description: idx.description,
       value: last?.value ?? null,
       previousValue: prev?.value ?? null,
-      changePct: last && prev ? Math.round(((last.value - prev.value) / prev.value) * 10000) / 100 : null,
+      changePct: last?.change_pct ?? computed,
+      ytdChangePct: last?.ytd_change_pct ?? null,
       valueDate: last?.value_date ?? null,
+      position: idx.position,
       isDemo: Boolean(last?.is_demo),
     };
   });
+});
+
+/** Dernière séance importée depuis le Bulletin Officiel de la Cote (null tant qu'aucun BOC n'est importé) */
+export const getLatestMarketSession = cache(async (): Promise<MarketSession | null> => {
+  const supabase = await createClient();
+  const { data: s } = await supabase.from("market_sessions").select("*").order("session_date", { ascending: false }).limit(1).maybeSingle();
+  if (!s) return null;
+  return {
+    sessionDate: s.session_date,
+    bocNumber: s.boc_number,
+    sourceUrl: s.source_url,
+    capitalisation: s.capitalisation,
+    capitalisationChangePct: s.capitalisation_change_pct,
+    volume: s.volume,
+    tradedValue: s.traded_value,
+    tradedCount: s.traded_count,
+    upCount: s.up_count,
+    downCount: s.down_count,
+    flatCount: s.flat_count,
+    marketPer: s.market_per,
+    marketNetYield: s.market_net_yield,
+    listedCount: s.listed_count,
+  };
 });
 
 export async function getIndexHistory(indexId: string, days = 120) {
@@ -75,7 +107,8 @@ export async function getIndexHistory(indexId: string, days = 120) {
  */
 export const getMarketSourceStatus = cache(async (): Promise<DataSourceStatus | null> => {
   const supabase = await createClient();
-  const provider = process.env.MARKET_DATA_PROVIDER === "brvm_officiel" ? "brvm_officiel" : "demo_marche";
+  const env = process.env.MARKET_DATA_PROVIDER;
+  const provider = env === "boc" ? "boc_brvm" : env === "brvm_officiel" ? "brvm_officiel" : "demo_marche";
   const { data } = await supabase.rpc("market_source_status", { p_code: provider });
   const row = data?.[0];
   if (!row) return null;

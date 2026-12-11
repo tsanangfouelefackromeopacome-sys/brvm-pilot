@@ -15,6 +15,13 @@ export interface Quote {
   changePct: number | null;
   volume: number | null;
   tradedValue: number | null;
+  /** Indicateurs publiés par le Bulletin Officiel de la Cote (null si inconnus) */
+  ytdChangePct: number | null;
+  per: number | null;
+  netYield: number | null;
+  lastDividendNet: number | null;
+  lastDividendDate: string | null;
+  suspended: boolean;
   isDemo: boolean;
 }
 
@@ -35,8 +42,29 @@ export interface IndexSnapshot {
   value: number | null;
   previousValue: number | null;
   changePct: number | null;
+  ytdChangePct: number | null;
   valueDate: string | null;
+  /** 1 à 3 : indices phares (Composite, 30, Prestige) ; au-delà : autres indices */
+  position: number;
   isDemo: boolean;
+}
+
+/** Résumé d'une séance publié par le Bulletin Officiel de la Cote */
+export interface MarketSession {
+  sessionDate: string;
+  bocNumber: number | null;
+  sourceUrl: string | null;
+  capitalisation: number | null;
+  capitalisationChangePct: number | null;
+  volume: number | null;
+  tradedValue: number | null;
+  tradedCount: number | null;
+  upCount: number | null;
+  downCount: number | null;
+  flatCount: number | null;
+  marketPer: number | null;
+  marketNetYield: number | null;
+  listedCount: number | null;
 }
 
 export interface DataSourceStatus {

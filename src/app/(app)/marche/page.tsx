@@ -7,14 +7,24 @@ import { PageHeader } from "@/components/common/page-header";
 import { SectionCard } from "@/components/common/section-card";
 import { Trend } from "@/components/common/trend";
 import { PriceChart } from "@/components/charts/price-chart";
+import { BocSource } from "@/components/market/boc-source";
 import { MarketTable } from "@/components/market/market-table";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
-import { getIndexHistory, getIndices, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
+import { formatCompactFCFA, formatDate, formatDateTime, formatNumber, formatPct } from "@/lib/format";
+import { getIndexHistory, getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 
 export const metadata: Metadata = { title: "Marché BRVM" };
 
 export default async function MarketPage() {
-  const [quotes, indices, source, watchlist] = await Promise.all([getLatestQuotes(), getIndices(), getMarketSourceStatus(), getWatchlist()]);
+  const [quotes, allIndices, source, watchlist, session] = await Promise.all([
+    getLatestQuotes(),
+    getIndices(),
+    getMarketSourceStatus(),
+    getWatchlist(),
+    getLatestMarketSession(),
+  ]);
+  // Indices phares en cartes ; les autres (Principal, sectoriels…) dans un tableau compact
+  const indices = allIndices.filter((i) => i.position <= 3);
+  const otherIndices = allIndices.filter((i) => i.position > 3 && i.value != null);
   const composite = indices[0];
   const compositeHistory = composite ? await getIndexHistory(composite.id, 190) : [];
   const isDemo = quotes.some((q) => q.isDemo) || Boolean(source?.isDemo);
@@ -29,6 +39,8 @@ export default async function MarketPage() {
 
       {isDemo ? (
         <DemoDataNotice lastSyncAt={source?.lastSyncAt ?? null} />
+      ) : session ? (
+        <BocSource session={session} />
       ) : (
         <p className="text-xs text-muted-foreground">
           Source : {source?.name ?? "non renseignée"} · Dernière actualisation : {source?.lastSyncAt ? formatDateTime(source.lastSyncAt) : "inconnue"} · Cours de clôture du{" "}
@@ -58,7 +70,10 @@ export default async function MarketPage() {
                   <p className="tabular text-xl font-semibold">{i.value != null ? formatNumber(i.value, 2) : "—"}</p>
                   <Trend value={i.changePct} className="text-sm" />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Au {formatDate(i.valueDate)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Au {formatDate(i.valueDate)}
+                  {i.ytdChangePct != null && ` · ${formatPct(i.ytdChangePct, { signed: true })} depuis janvier`}
+                </p>
               </div>
             ))}
           </div>
@@ -70,6 +85,64 @@ export default async function MarketPage() {
         </div>
       )}
 
+      {session && !isDemo && (
+        <SectionCard title={`Résumé de la séance du ${formatDate(session.sessionDate)}`} description="Chiffres publiés dans le Bulletin Officiel de la Cote">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+            <SessionStat label="Capitalisation des actions" value={session.capitalisation != null ? `${formatNumber(session.capitalisation / 1e9)} Md FCFA` : "—"} extra={<Trend value={session.capitalisationChangePct} className="text-xs" />} />
+            <SessionStat label="Valeur échangée" value={formatCompactFCFA(session.tradedValue)} />
+            <SessionStat label="Titres échangés (volume)" value={formatNumber(session.volume)} />
+            <SessionStat
+              label="Hausses · baisses · inchangés"
+              value={
+                <>
+                  <span className="text-positive">{session.upCount ?? "—"}</span> · <span className="text-negative">{session.downCount ?? "—"}</span> ·{" "}
+                  <span className="text-muted-foreground">{session.flatCount ?? "—"}</span>
+                </>
+              }
+            />
+            <SessionStat label="Sociétés échangées" value={session.tradedCount != null && session.listedCount != null ? `${session.tradedCount} sur ${session.listedCount}` : formatNumber(session.tradedCount)} />
+            <SessionStat label="PER moyen du marché" value={session.marketPer != null ? formatNumber(session.marketPer, 2) : "—"} hint="Price Earning Ratio moyen : cours rapporté au bénéfice par action." />
+            <SessionStat label="Rendement net moyen" value={session.marketNetYield != null ? formatPct(session.marketNetYield) : "—"} hint="Dernier dividende net rapporté au cours, en moyenne sur le marché." />
+          </dl>
+        </SectionCard>
+      )}
+
+      {otherIndices.length > 0 && (
+        <SectionCard title="Autres indices BRVM" description="Compartiment Principal, rendement global et indices sectoriels">
+          <div className="-mx-4 overflow-x-auto sm:-mx-5">
+            <table className="w-full text-sm">
+              <thead className="border-b text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-medium sm:px-5">Indice</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">Valeur</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium sm:px-3">Jour</th>
+                  <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell sm:px-5">Depuis janv.</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {otherIndices.map((i) => (
+                  <tr key={i.id}>
+                    <td className="px-4 py-2 sm:px-5">
+                      <span className="flex items-center gap-1">
+                        {i.name}
+                        {i.description && <InfoHint label={`À propos de ${i.name}`} text={i.description} />}
+                      </span>
+                    </td>
+                    <td className="tabular px-2 py-2 text-right font-medium sm:px-3">{formatNumber(i.value, 2)}</td>
+                    <td className="px-4 py-2 text-right sm:px-3">
+                      <Trend value={i.changePct} className="text-xs" />
+                    </td>
+                    <td className="hidden px-4 py-2 text-right sm:table-cell sm:px-5">
+                      <Trend value={i.ytdChangePct} className="text-xs" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      )}
+
       {quotes.length === 0 ? (
         <EmptyState
           icon={AlertTriangle}
@@ -79,6 +152,21 @@ export default async function MarketPage() {
       ) : (
         <MarketTable quotes={quotes} followedIds={[...watchlist.securityIds]} />
       )}
+    </div>
+  );
+}
+
+function SessionStat({ label, value, extra, hint }: { label: string; value: React.ReactNode; extra?: React.ReactNode; hint?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        {label}
+        {hint && <InfoHint label={label} text={hint} />}
+      </dt>
+      <dd className="tabular mt-0.5 flex flex-wrap items-baseline gap-x-2 font-semibold">
+        {value}
+        {extra}
+      </dd>
     </div>
   );
 }

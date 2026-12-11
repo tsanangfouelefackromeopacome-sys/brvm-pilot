@@ -8,14 +8,15 @@ import { InfoHint } from "@/components/common/info-hint";
 import { SectionCard } from "@/components/common/section-card";
 import { Trend } from "@/components/common/trend";
 import { PriceChart } from "@/components/charts/price-chart";
+import { BocSource } from "@/components/market/boc-source";
 import { WatchButton } from "@/components/market/watch-button";
 import { buttonVariants } from "@/components/ui/button";
 import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { dividendYield } from "@/lib/finance/dividends";
-import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
+import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL } from "@/server/queries/dividends";
-import { getCompanyBySymbol, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
+import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 
 type Params = Promise<{ symbole: string }>;
@@ -32,16 +33,21 @@ export default async function CompanyPage({ params }: { params: Params }) {
   if (!data) notFound();
   const { security, company, quote, dividends, financials, publications, news } = data;
 
-  const [history, watchlist, source, overview] = await Promise.all([
+  const [history, watchlist, source, overview, session] = await Promise.all([
     getPriceHistory(security.id, 190),
     getWatchlist(),
     getMarketSourceStatus(),
     getPortfolioOverview(),
+    getLatestMarketSession(),
   ]);
   const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
   const last = history[history.length - 1];
   const periodHigh = history.length ? Math.max(...history.map((h) => h.high ?? h.close)) : null;
   const periodLow = history.length ? Math.min(...history.map((h) => h.low ?? h.close)) : null;
+  // Tant que l'historique réel couvre moins de 6 mois, on indique sa date de début
+  const historyStart = history[0]?.date ?? null;
+  const shortHistory = historyStart != null && Date.parse(todayISO()) - Date.parse(historyStart) < 170 * 86_400_000;
+  const periodLabel = shortHistory ? `depuis le ${formatDate(historyStart)}` : "6 mois";
   const price = quote?.close ?? null;
   const lastPaid = dividends.find((d) => d.status === "verse") ?? dividends[0];
   const historicalYield = lastPaid && price ? dividendYield(lastPaid.amount_per_share, price) : null;
@@ -57,6 +63,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md border border-gold/40 bg-gold-soft px-2 py-0.5 text-xs font-semibold tracking-wider text-gold-text">{security.symbol}</span>
+            {quote?.suspended && (
+              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground" title="Cotation suspendue par la BRVM">
+                Cotation suspendue
+              </span>
+            )}
             <span className="text-xs text-muted-foreground">
               {company.sector} · {company.country}
             </span>
@@ -65,7 +76,10 @@ export default async function CompanyPage({ params }: { params: Params }) {
           <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <p className="tabular text-3xl font-semibold">{price != null ? formatFCFA(price) : "Cours indisponible"}</p>
             <Trend value={quote?.change_pct ?? null} className="text-base" />
-            <p className="text-xs text-muted-foreground">Clôture du {formatDate(quote?.price_date ?? null)}</p>
+            <p className="text-xs text-muted-foreground">
+              Clôture du {formatDate(quote?.price_date ?? null)}
+              {quote?.ytd_change_pct != null && ` · ${formatPct(quote.ytd_change_pct, { signed: true })} depuis janvier`}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -92,7 +106,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
 
           <SectionCard title="Historique des dividendes" description="Dividende brut par action (DPA) par exercice">
             {dividends.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun dividende enregistré pour cette société.</p>
+              <p className="text-sm text-muted-foreground">
+                {quote?.last_dividend_net != null
+                  ? `Dernier dividende net par action publié dans le Bulletin Officiel de la Cote : ${formatFCFA(quote.last_dividend_net, { decimals: 2 })}${quote.last_dividend_date ? `, payé le ${formatDate(quote.last_dividend_date)}` : ""}. L'historique détaillé n'est pas encore enregistré.`
+                  : "Aucun dividende enregistré pour cette société."}
+              </p>
             ) : (
               <div className="relative -mx-1 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
@@ -203,27 +221,73 @@ export default async function CompanyPage({ params }: { params: Params }) {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
               <dt className="text-muted-foreground">Ouverture</dt>
               <dd className="tabular text-right">{formatFCFA(last?.open ?? null)}</dd>
-              <dt className="text-muted-foreground">Plus haut / bas</dt>
-              <dd className="tabular text-right">
-                {formatNumber(last?.high ?? null)} / {formatNumber(last?.low ?? null)}
-              </dd>
+              {last?.high != null && last?.low != null && (
+                <>
+                  <dt className="text-muted-foreground">Plus haut / bas</dt>
+                  <dd className="tabular text-right">
+                    {formatNumber(last.high)} / {formatNumber(last.low)}
+                  </dd>
+                </>
+              )}
               <dt className="text-muted-foreground">Clôture précédente</dt>
               <dd className="tabular text-right">{formatFCFA(quote?.previous_close ?? null)}</dd>
               <dt className="text-muted-foreground">Volume</dt>
               <dd className="tabular text-right">{formatNumber(quote?.volume ?? null)}</dd>
               <dt className="text-muted-foreground">Valeur échangée</dt>
               <dd className="tabular text-right">{formatCompactFCFA(quote?.traded_value ?? null)}</dd>
-              <dt className="text-muted-foreground">Plus haut 6 mois</dt>
+              <dt className="text-muted-foreground">Plus haut {periodLabel}</dt>
               <dd className="tabular text-right">{formatFCFA(periodHigh)}</dd>
-              <dt className="text-muted-foreground">Plus bas 6 mois</dt>
+              <dt className="text-muted-foreground">Plus bas {periodLabel}</dt>
               <dd className="tabular text-right">{formatFCFA(periodLow)}</dd>
-              <dt className="flex items-center gap-1 text-muted-foreground">
-                Rendement historique
-                <InfoHint label="Rendement historique" text="Dernier dividende versé ÷ dernier cours connu × 100. Les dividendes passés ne préjugent pas des dividendes futurs." />
-              </dt>
-              <dd className="tabular text-right">{formatPct(historicalYield)}</dd>
+              {quote?.ytd_change_pct != null && (
+                <>
+                  <dt className="text-muted-foreground">Depuis le 1er janvier</dt>
+                  <dd className="text-right">
+                    <Trend value={quote.ytd_change_pct} className="text-sm" />
+                  </dd>
+                </>
+              )}
+              {quote?.per != null && (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    PER
+                    <InfoHint label="PER" text="Price Earning Ratio : cours ÷ bénéfice par action, publié dans le Bulletin Officiel de la Cote. Il indique combien d'années de bénéfices le cours représente ; il se compare entre sociétés d'un même secteur." />
+                  </dt>
+                  <dd className="tabular text-right">{formatNumber(quote.per, 2)}</dd>
+                </>
+              )}
+              {quote?.net_yield != null ? (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    Rendement net
+                    <InfoHint label="Rendement net" text="Dernier dividende net ÷ cours, publié dans le Bulletin Officiel de la Cote. Les dividendes passés ne préjugent pas des dividendes futurs." />
+                  </dt>
+                  <dd className="tabular text-right">{formatPct(quote.net_yield)}</dd>
+                </>
+              ) : (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    Rendement historique
+                    <InfoHint label="Rendement historique" text="Dernier dividende versé ÷ dernier cours connu × 100. Les dividendes passés ne préjugent pas des dividendes futurs." />
+                  </dt>
+                  <dd className="tabular text-right">{formatPct(historicalYield)}</dd>
+                </>
+              )}
+              {quote?.last_dividend_net != null && (
+                <>
+                  <dt className="text-muted-foreground">Dernier dividende net</dt>
+                  <dd className="tabular text-right">
+                    {formatFCFA(quote.last_dividend_net, { decimals: 2 })}
+                    {quote.last_dividend_date && <span className="block text-xs font-normal text-muted-foreground">payé le {formatDate(quote.last_dividend_date)}</span>}
+                  </dd>
+                </>
+              )}
             </dl>
-            {source?.lastSyncAt && <p className="mt-4 text-xs text-muted-foreground">Dernière actualisation des données : {formatDateTime(source.lastSyncAt)}</p>}
+            {!isDemo && session ? (
+              <BocSource session={session} className="mt-4" />
+            ) : (
+              source?.lastSyncAt && <p className="mt-4 text-xs text-muted-foreground">Dernière actualisation des données : {formatDateTime(source.lastSyncAt)}</p>
+            )}
           </SectionCard>
 
           <SectionCard title="À propos">

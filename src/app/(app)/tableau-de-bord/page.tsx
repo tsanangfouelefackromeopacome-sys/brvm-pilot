@@ -32,7 +32,7 @@ import {
   resolveVideos,
 } from "@/server/queries/content";
 import { getDividendAnnouncements } from "@/server/queries/dividends";
-import { getIndices, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
+import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, toTrades } from "@/server/queries/portfolio";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -42,7 +42,7 @@ export default async function DashboardPage() {
   if (!profile.onboarding_completed) redirect("/bienvenue");
 
   const today = todayISO();
-  const [overview, quotes, indices, source, quote, tip, news, publications, progress, dividends, payments, watchlist, glossary] = await Promise.all([
+  const [overview, quotes, allIndices, source, quote, tip, news, publications, progress, dividends, payments, watchlist, glossary, session] = await Promise.all([
     getPortfolioOverview(),
     getLatestQuotes(),
     getIndices(),
@@ -56,7 +56,9 @@ export default async function DashboardPage() {
     getDividendPayments(),
     getWatchlist(),
     getGlossary(),
+    getLatestMarketSession(),
   ]);
+  const indices = allIndices.filter((i) => i.position <= 3);
 
   const videoFor = await resolveVideos([quote?.video_id, tip?.video_id]);
   const { summary, transactions } = overview;
@@ -140,7 +142,13 @@ export default async function DashboardPage() {
 
           <SectionCard
             title="Le marché aujourd'hui"
-            description={isDemo ? "Données de démonstration — cours fictifs" : undefined}
+            description={
+              isDemo
+                ? "Données de démonstration — cours fictifs"
+                : session
+                  ? `Séance du ${formatDate(session.sessionDate)} · Bulletin Officiel de la Cote de la BRVM`
+                  : undefined
+            }
             action={
               <Link href="/marche" className="flex items-center gap-1 text-xs text-gold-text hover:underline">
                 Tout le marché <ArrowRight className="size-3" />

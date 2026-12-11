@@ -47,3 +47,14 @@ export async function getDataSources() {
     .order("name");
   return data ?? [];
 }
+
+/** Dernières tentatives d'import du Bulletin Officiel de la Cote (administration). */
+export async function getBocImportRuns(limit = 12) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("market_import_runs")
+    .select("id, ran_at, trigger, outcome, session_date, message")
+    .order("ran_at", { ascending: false })
+    .limit(limit);
+  return data ?? [];
+}
