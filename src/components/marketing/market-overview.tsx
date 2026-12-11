@@ -1,10 +1,25 @@
 import { DemoDataNotice } from "@/components/common/demo-notice";
 import { Trend } from "@/components/common/trend";
+import { BocSource } from "@/components/market/boc-source";
 import { formatFCFA, formatNumber } from "@/lib/format";
-import type { IndexSnapshot, Quote } from "@/lib/market/types";
+import type { IndexSnapshot, MarketSession, Quote } from "@/lib/market/types";
 import { SectionHeading } from "./section-heading";
 
-export function MarketOverview({ indices, quotes, lastSyncAt }: { indices: IndexSnapshot[]; quotes: Quote[]; lastSyncAt: string | null }) {
+export function MarketOverview({
+  indices: allIndices,
+  quotes,
+  lastSyncAt,
+  sourceName,
+  session,
+}: {
+  indices: IndexSnapshot[];
+  quotes: Quote[];
+  lastSyncAt: string | null;
+  sourceName?: string;
+  session?: MarketSession | null;
+}) {
+  // Indices phares uniquement (Composite, 30, Prestige)
+  const indices = allIndices.filter((i) => i.position <= 3);
   const priced = quotes.filter((q) => q.changePct != null);
   const movers = [...priced].sort((a, b) => Math.abs(b.changePct!) - Math.abs(a.changePct!)).slice(0, 6);
   const isDemo = quotes.some((q) => q.isDemo) || indices.some((i) => i.isDemo);
@@ -17,7 +32,13 @@ export function MarketOverview({ indices, quotes, lastSyncAt }: { indices: Index
           title="Le marché d'un coup d'œil"
           description="Indices, plus fortes variations, volumes : BRVM PILOT met en forme l'information pour la rendre lisible."
         />
-        <DemoDataNotice className="mx-auto mt-10 max-w-4xl" lastSyncAt={lastSyncAt} isDemo={isDemo} />
+        {!isDemo && session ? (
+          <div className="mx-auto mt-10 max-w-4xl rounded-xl border bg-card px-4 py-3">
+            <BocSource session={session} />
+          </div>
+        ) : (
+          <DemoDataNotice className="mx-auto mt-10 max-w-4xl" lastSyncAt={lastSyncAt} isDemo={isDemo} sourceName={sourceName} />
+        )}
         <div className="mx-auto mt-6 grid max-w-4xl gap-3 sm:grid-cols-3">
           {indices.map((i) => (
             <div key={i.id} className="rounded-xl border bg-card p-4">
@@ -30,7 +51,7 @@ export function MarketOverview({ indices, quotes, lastSyncAt }: { indices: Index
         {movers.length > 0 ? (
           <div className="mx-auto mt-3 max-w-4xl overflow-hidden rounded-xl border bg-card">
             <table className="w-full text-sm">
-              <caption className="sr-only">Plus fortes variations (données de démonstration)</caption>
+              <caption className="sr-only">{isDemo ? "Plus fortes variations (données de démonstration)" : "Plus fortes variations de la dernière séance"}</caption>
               <thead className="bg-muted/60 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-medium">Titre</th>

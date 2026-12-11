@@ -12,18 +12,19 @@ import { InspirationTeaser } from "@/components/marketing/inspiration-teaser";
 import { MarketOverview } from "@/components/marketing/market-overview";
 import { PricingGrid } from "@/components/marketing/pricing";
 import { SectionHeading } from "@/components/marketing/section-heading";
-import { getIndices, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
+import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 import { getQuoteOfTheDay, resolveVideos } from "@/server/queries/content";
 import { EBOOK_SLUG, getPlans, getProduct } from "@/server/queries/commerce";
 
 export default async function HomePage() {
-  const [indices, quotes, source, quote, plans, ebook] = await Promise.all([
+  const [indices, quotes, source, quote, plans, ebook, session] = await Promise.all([
     getIndices(),
     getLatestQuotes(),
     getMarketSourceStatus(),
     getQuoteOfTheDay(),
     getPlans(),
     getProduct(EBOOK_SLUG),
+    getLatestMarketSession(),
   ]);
 
   const videoFor = await resolveVideos([quote?.video_id]);
@@ -32,7 +33,7 @@ export default async function HomePage() {
     <>
       <Hero />
       <BrvmPresentation />
-      <MarketOverview indices={indices} quotes={quotes} lastSyncAt={source?.lastSyncAt ?? null} />
+      <MarketOverview indices={indices} quotes={quotes} lastSyncAt={source?.lastSyncAt ?? null} sourceName={source?.name} session={session} />
       <Features />
       <InspirationTeaser quote={quote} video={quote ? videoFor(quote.video_id, { fallback: true }) : null} />
       <AcademyTeaser />
