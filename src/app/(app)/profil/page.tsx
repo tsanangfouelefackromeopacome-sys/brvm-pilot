@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SectionCard } from "@/components/common/section-card";
+import { PushToggle } from "@/components/notifications/push-toggle";
 import { DeleteAccountForm, PasswordForm, PreferencesForm, ProfileForm } from "@/components/profile/profile-forms";
 import { requireUser } from "@/lib/auth/session";
 import { COUNTRIES, parseNotificationPreferences } from "@/lib/validation/profile";
@@ -18,7 +19,10 @@ export default async function ProfilPage() {
         <ProfileForm email={profile.email} defaults={{ fullName: profile.full_name ?? "", country, investorLevel: level }} />
       </SectionCard>
       <SectionCard title="Préférences" description="Notifications, assistant et apparence.">
-        <PreferencesForm notifications={parseNotificationPreferences(profile.notification_preferences)} aiPortfolioAccess={profile.ai_portfolio_access} theme={theme} />
+        <div className="space-y-4">
+          <PushToggle />
+          <PreferencesForm notifications={parseNotificationPreferences(profile.notification_preferences)} aiPortfolioAccess={profile.ai_portfolio_access} theme={theme} />
+        </div>
       </SectionCard>
       <SectionCard title="Sécurité">
         <PasswordForm />

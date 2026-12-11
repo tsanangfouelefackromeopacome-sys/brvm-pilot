@@ -164,4 +164,35 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
       await service.from("social_videos").delete().eq("id", hidden!.id);
     }
   });
+
+  it("les appareils de notification : chacun ne voit que les siens, ajout uniquement par la fonction dédiée", async () => {
+    const [a, b] = users;
+    const keys = { p_p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", p_auth: "tBHItJI5svbpez7KI4CCXg" };
+    const endpoint = `https://fcm.googleapis.com/fcm/send/rls-${suffix}`;
+
+    // Insertion directe refusée (même pour soi)
+    const direct = await a.client.from("push_subscriptions").insert({ user_id: a.id, endpoint, p256dh: keys.p_p256dh, auth: keys.p_auth });
+    expect(direct.error?.code).toBe("42501");
+    // Le visiteur anonyme ne peut pas enregistrer d'appareil
+    expect((await anon.rpc("register_push_subscription", { p_endpoint: endpoint, ...keys })).error).not.toBeNull();
+    // Adresse hors des services de notification refusée en base
+    expect((await a.client.rpc("register_push_subscription", { p_endpoint: "https://exemple.com/push", ...keys })).error?.code).toBe("23514");
+
+    expect((await a.client.rpc("register_push_subscription", { p_endpoint: endpoint, ...keys })).error).toBeNull();
+    expect((await a.client.from("push_subscriptions").select("endpoint")).data).toEqual([{ endpoint }]);
+    // B ne voit ni ne supprime l'appareil de A
+    expect((await b.client.from("push_subscriptions").select("id")).data).toEqual([]);
+    const del = await b.client.from("push_subscriptions").delete({ count: "exact" }).eq("endpoint", endpoint);
+    expect(del.count ?? 0).toBe(0);
+    expect((await anon.from("push_subscriptions").select("id")).data).toEqual([]);
+
+    // Navigateur partagé : B se connecte sur le même appareil et l'active, l'appareil passe à B
+    expect((await b.client.rpc("register_push_subscription", { p_endpoint: endpoint, ...keys })).error).toBeNull();
+    expect((await a.client.from("push_subscriptions").select("id")).data).toEqual([]);
+    expect((await b.client.from("push_subscriptions").select("endpoint")).data).toEqual([{ endpoint }]);
+
+    // Suppression de son propre appareil
+    const own = await b.client.from("push_subscriptions").delete({ count: "exact" }).eq("endpoint", endpoint);
+    expect(own.count).toBe(1);
+  });
 });

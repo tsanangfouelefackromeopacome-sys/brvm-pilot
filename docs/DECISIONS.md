@@ -103,6 +103,20 @@ signés (voir INTEGRATIONS.md).
 - Français uniquement, montants en FCFA (`Intl`, locale `fr-FR`), dates au format français, fuseau
   d'Abidjan (UTC).
 
+## Bilan du soir : tout dans l'application
+
+Décision du fondateur (décembre 2026) : ne garder que ce qui est automatique, gratuit et léger.
+
+- **Retenu** : le bilan de la séance sur le tableau de bord (`#bilan`) et une notification après
+  chaque séance réelle, dans l'application et sur les appareils autorisés (Web Push, gratuit).
+  Le texte de la notification est le même pour tous ; le détail personnel se lit dans l'application.
+- **Abandonné** : bilan par e-mail (coût d'envoi), publication automatique sur WhatsApp (pas d'outil
+  officiel pour les chaînes), TikTok, YouTube et Facebook (validation des plateformes requise),
+  vidéo quotidienne générée.
+- **Telegram** : gratuit et automatisable, mais reporté. Il n'aurait rien à publier tant que les cours
+  réels manquent, et la rediffusion publique dépend des termes de la licence BRVM.
+- Aucune notification n'est envoyée avec des données de démonstration.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

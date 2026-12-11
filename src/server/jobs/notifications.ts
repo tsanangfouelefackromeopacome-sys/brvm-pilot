@@ -9,7 +9,7 @@ import { dayNumber } from "@/server/queries/content";
 type Service = SupabaseClient<Database>;
 
 /** Destinataires actifs ayant activé une préférence (activée par défaut si absente). */
-async function recipients(db: Service, pref: keyof NotificationPreferences) {
+export async function recipients(db: Service, pref: keyof NotificationPreferences) {
   const ids: string[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from("profiles").select("id, notification_preferences").eq("suspended", false).range(from, from + 999);
@@ -20,7 +20,7 @@ async function recipients(db: Service, pref: keyof NotificationPreferences) {
   return ids;
 }
 
-async function insertInChunks(db: Service, rows: Database["public"]["Tables"]["notifications"]["Insert"][]) {
+export async function insertInChunks(db: Service, rows: Database["public"]["Tables"]["notifications"]["Insert"][]) {
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await db.from("notifications").insert(rows.slice(i, i + 500));
     if (error) throw new Error(`notifications : ${error.message}`);

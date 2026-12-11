@@ -20,6 +20,7 @@ export const INVESTOR_LEVELS = [
 ] as const;
 
 export const NOTIFICATION_KEYS = [
+  { key: "bilan_du_soir", label: "Bilan du soir", description: "Après chaque séance de bourse, le bilan du jour et l'effet sur votre portefeuille." },
   { key: "citation_du_jour", label: "Citation du jour", description: "Un message d'inspiration chaque matin." },
   { key: "alertes_dividendes", label: "Alertes dividendes", description: "Dates de détachement et de paiement des titres que vous détenez." },
   { key: "actualites", label: "Actualités", description: "Les nouvelles publications importantes." },
@@ -27,6 +28,7 @@ export const NOTIFICATION_KEYS = [
 ] as const;
 
 export const notificationPreferencesSchema = z.object({
+  bilan_du_soir: z.boolean(),
   citation_du_jour: z.boolean(),
   alertes_dividendes: z.boolean(),
   actualites: z.boolean(),
@@ -35,6 +37,7 @@ export const notificationPreferencesSchema = z.object({
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  bilan_du_soir: true,
   citation_du_jour: true,
   alertes_dividendes: true,
   actualites: true,

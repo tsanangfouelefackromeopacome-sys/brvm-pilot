@@ -8,6 +8,30 @@ test.describe("Membre", () => {
     await expect(page.getByText(/démonstration/i).first()).toBeVisible();
   });
 
+  test("le bilan de la séance s'affiche sur le tableau de bord, les notifications du soir se règlent dans le profil", async ({ page }) => {
+    await page.goto("/tableau-de-bord#bilan");
+    const bilan = page.locator("#bilan");
+    await expect(bilan.getByRole("heading", { name: "Bilan de la séance" })).toBeVisible();
+    await expect(bilan.getByText("Cours fictifs")).toBeVisible();
+    await expect(bilan.getByText(/en hausse/)).toBeVisible();
+    await expect(bilan.getByText("Votre portefeuille sur la séance")).toBeVisible();
+
+    await page.goto("/profil");
+    await expect(page.getByTestId("notif-bilan_du_soir")).toBeVisible();
+    const toggle = page.getByTestId("push-toggle");
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toHaveAttribute("data-state", "chargement");
+  });
+
+  test("le fichier d'installation et le récepteur de notifications sont publics", async ({ request }) => {
+    const manifest = await request.get("/manifest.webmanifest");
+    expect(manifest.ok()).toBe(true);
+    expect((await manifest.json()).start_url).toBe("/tableau-de-bord");
+    const sw = await request.get("/sw.js");
+    expect(sw.ok()).toBe(true);
+    expect(await sw.text()).toContain("notificationclick");
+  });
+
   test("ajouter puis supprimer une transaction dans son portefeuille", async ({ page }) => {
     const note = `Test E2E ${Date.now()}`;
     await page.goto("/portefeuille");

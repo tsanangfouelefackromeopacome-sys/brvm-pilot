@@ -78,6 +78,7 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 | `MARKET_DATA_PROVIDER` | `demo` tant qu'aucun flux licencié n'est contractualisé |
 | `PAYMENT_INSTRUCTIONS` | Instructions Mobile Money (facultatif) |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | E-mails applicatifs (facultatif) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (sensible), `VAPID_SUBJECT` | Notifications sur téléphone et ordinateur (Web Push, gratuit). Clés : `npx web-push generate-vapid-keys` ; sujet : l'adresse https du site |
 | `LEGAL_PUBLISHER_NAME`, `LEGAL_PUBLISHER_DETAILS`, `LEGAL_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_HOSTING` | Identité réelle de l'éditeur : **jamais inventée** |
 
 3. Déployez, puis rattachez votre nom de domaine (Settings > Domains). HTTPS est fourni par Vercel ;
@@ -90,7 +91,7 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 | Route | Horaire | Rôle |
 |---|---|---|
 | `/api/cron/matin` | 06:17 tous les jours | Citation du jour, alertes dividendes, expiration des abonnements |
-| `/api/cron/sync-marche` | 17:43 du lundi au vendredi | Synchronisation du flux de marché licencié (si configuré) et import RSS en brouillon |
+| `/api/cron/sync-marche` | 17:43 du lundi au vendredi | Synchronisation du flux de marché licencié (si configuré), import RSS en brouillon, puis notification « Bilan de la séance » (une seule par séance réelle, jamais avec les données de démonstration) |
 
 Vercel envoie automatiquement l'en-tête `Authorization: Bearer <CRON_SECRET>` quand la variable
 `CRON_SECRET` est définie. Sans elle, les routes répondent 503 ; avec un mauvais secret, 401.

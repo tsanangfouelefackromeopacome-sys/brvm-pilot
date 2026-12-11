@@ -10,16 +10,21 @@ import { Trend } from "@/components/common/trend";
 import { AiQuickAccess } from "@/components/dashboard/ai-quick-access";
 import { KpiGrid } from "@/components/dashboard/kpi-grid";
 import { MarketMovers } from "@/components/dashboard/market-movers";
+import { SessionRecapCard } from "@/components/dashboard/session-recap-card";
 import { VideoLink } from "@/components/inspiration/video-link";
+import { PushToggle } from "@/components/notifications/push-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth/session";
 import { displayAuthor, NEWS_CATEGORY_LABEL, PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { estimateDividendIncome } from "@/lib/finance/dividends";
 import { quantityHeldBefore } from "@/lib/finance/portfolio";
+import { buildSessionRecap } from "@/lib/market/session-recap";
 import { formatDate, formatDateLong, formatFCFA, formatNumber, todayISO } from "@/lib/format";
 import {
+  dayNumber,
   getAcademyProgress,
+  getGlossary,
   getLatestNews,
   getLatestPublications,
   getQuoteOfTheDay,
@@ -27,7 +32,7 @@ import {
   resolveVideos,
 } from "@/server/queries/content";
 import { getDividendAnnouncements } from "@/server/queries/dividends";
-import { getIndices, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
+import { getIndices, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, toTrades } from "@/server/queries/portfolio";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -37,7 +42,7 @@ export default async function DashboardPage() {
   if (!profile.onboarding_completed) redirect("/bienvenue");
 
   const today = todayISO();
-  const [overview, quotes, indices, source, quote, tip, news, publications, progress, dividends, payments] = await Promise.all([
+  const [overview, quotes, indices, source, quote, tip, news, publications, progress, dividends, payments, watchlist, glossary] = await Promise.all([
     getPortfolioOverview(),
     getLatestQuotes(),
     getIndices(),
@@ -49,6 +54,8 @@ export default async function DashboardPage() {
     getAcademyProgress(),
     getDividendAnnouncements(),
     getDividendPayments(),
+    getWatchlist(),
+    getGlossary(),
   ]);
 
   const videoFor = await resolveVideos([quote?.video_id, tip?.video_id]);
@@ -62,6 +69,11 @@ export default async function DashboardPage() {
   const losers = [...priced].filter((q) => q.changePct! < 0).sort((a, b) => a.changePct! - b.changePct!).slice(0, 5).map(toRow);
   const mostTraded = [...quotes].sort((a, b) => (b.tradedValue ?? 0) - (a.tradedValue ?? 0)).slice(0, 5).map(toRow);
   const isDemo = quotes.some((q) => q.isDemo);
+
+  // Bilan de la dernière séance (cible de la notification du soir)
+  const holdings = summary.positions.filter((p) => p.quantity > 0);
+  const recap = buildSessionRecap(quotes, holdings, watchlist.securityIds);
+  const term = glossary.length ? glossary[dayNumber(today) % glossary.length] : null;
 
   // Prochain dividende concernant un titre détenu (sinon prochain du marché)
   const trades = toTrades(transactions);
@@ -111,6 +123,8 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
+          <SessionRecapCard recap={recap} hasHoldings={holdings.length > 0} term={term} footer={<PushToggle variant="compact" />} />
+
           <div className="grid gap-3 sm:grid-cols-3">
             {indices.map((i) => (
               <div key={i.id} className="rounded-xl border bg-card p-4">
