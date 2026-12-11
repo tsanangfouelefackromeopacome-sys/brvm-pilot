@@ -27,6 +27,9 @@ const serverSchema = z.object({
   EMAIL_FROM: z.string().default("BRVM PILOT <no-reply@example.com>"),
   RESEND_API_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
+  // « desactives » : aucun e-mail d'authentification (inscription sans confirmation,
+  // pas de réinitialisation par e-mail). À aligner avec Supabase (Confirm email).
+  AUTH_EMAILS: z.enum(["actifs", "desactives"]).default("actifs"),
   /** Identité de l'éditeur (mentions légales) — jamais inventée : vide = « à compléter » */
   LEGAL_PUBLISHER_NAME: z.string().max(200).optional(),
   LEGAL_PUBLISHER_DETAILS: z.string().max(300).optional(),

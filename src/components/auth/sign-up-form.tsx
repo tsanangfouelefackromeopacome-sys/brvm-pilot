@@ -41,7 +41,7 @@ export function SignUpForm() {
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-positive-soft">
           <MailCheck className="size-5 text-positive" />
         </div>
-        <h2 className="text-lg font-semibold">Vérifiez votre boîte de réception</h2>
+        <h2 className="text-lg font-semibold">Compte créé</h2>
         <p className="text-sm text-muted-foreground">{success}</p>
         <Link href="/connexion" className="inline-block text-sm text-gold-text hover:underline">
           Aller à la page de connexion

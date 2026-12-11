@@ -53,7 +53,7 @@ for f in 01_referentiel_marche 02_inspiration_lexique 03_academie 04_offres_actu
 |---|---|
 | Site URL | `https://votre-domaine` (identique à `NEXT_PUBLIC_SITE_URL`) |
 | Redirect URLs | `https://votre-domaine/**` (ajoutez l'URL Vercel de prévisualisation si besoin) |
-| Confirm email | Activé |
+| Confirm email | **Désactivé pendant la phase de test** (avec `AUTH_EMAILS=desactives`). À réactiver avec `AUTH_EMAILS=actifs` une fois un SMTP dédié configuré |
 | Mot de passe | 8 caractères minimum, lettres et chiffres (aligné sur le formulaire d'inscription) |
 | Modèles d'e-mails | Copiez sujet et contenu de `supabase/templates/confirmation.html`, `recovery.html`, `email_change.html` (sujets dans `supabase/config.jsonc`) |
 | SMTP | Configurez un SMTP dédié (par exemple Resend) : le SMTP par défaut de Supabase est réservé aux essais et fortement limité |
@@ -78,6 +78,7 @@ avec restauration à un instant donné (PITR), et MFA sur le compte propriétair
 | `MARKET_DATA_PROVIDER` | `demo` tant qu'aucun flux licencié n'est contractualisé |
 | `PAYMENT_INSTRUCTIONS` | Instructions Mobile Money (facultatif) |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | E-mails applicatifs (facultatif) |
+| `AUTH_EMAILS` | `desactives` : inscription sans confirmation, mot de passe oublié traité par un administrateur (mot de passe temporaire). `actifs` : confirmation et réinitialisation par e-mail (SMTP requis). Doit correspondre au réglage « Confirm email » de Supabase |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (sensible), `VAPID_SUBJECT` | Notifications sur téléphone et ordinateur (Web Push, gratuit). Clés : `npx web-push generate-vapid-keys` ; sujet : l'adresse https du site |
 | `LEGAL_PUBLISHER_NAME`, `LEGAL_PUBLISHER_DETAILS`, `LEGAL_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_HOSTING` | Identité réelle de l'éditeur : **jamais inventée** |
 
@@ -118,7 +119,7 @@ Un membre ne peut jamais modifier son propre rôle : la colonne n'est pas modifi
 
 ## 4. Vérifications après la mise en ligne
 
-- [ ] Inscription, e-mail de confirmation, connexion, mot de passe oublié
+- [ ] Inscription (accès immédiat si `AUTH_EMAILS=desactives`, sinon e-mail de confirmation), connexion, mot de passe oublié
 - [ ] `/mentions-legales` et `/confidentialite` sans mention « à compléter »
 - [ ] En-têtes de sécurité : `curl -sI https://votre-domaine | grep -i -E "content-security|strict-transport|x-frame"`
 - [ ] Tâches planifiées : déclenchement manuel (réponse 200) ; Admin > Sources pour l'état des synchronisations

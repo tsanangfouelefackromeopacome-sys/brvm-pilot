@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { MEMBRE } from "./comptes";
+import { inscrire, seConnecter } from "./inscription";
 
 test.describe("Administrateur", () => {
   test("la vue d'ensemble et la liste des comptes s'affichent", async ({ page }) => {
@@ -93,5 +94,49 @@ test.describe("Suspension de compte", () => {
     const { context, page: membre } = await connexionMembre(browser);
     await expect(membre).toHaveURL(/\/tableau-de-bord/);
     await context.close();
+  });
+});
+
+test.describe("Mot de passe oublié (sans e-mail)", () => {
+  test("un mot de passe temporaire permet à un membre de se reconnecter", async ({ page, browser }, testInfo) => {
+    const email = `oubli-${Date.now()}@exemple.test`;
+    const baseURL = testInfo.project.use.baseURL;
+    const visiteur = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+    try {
+      const membre = await visiteur.newPage();
+      await inscrire(membre, email, "Ancien2026pass");
+      await expect(membre).toHaveURL(/\/bienvenue/);
+      await visiteur.clearCookies();
+
+      await page.goto(`/admin/utilisateurs?q=${encodeURIComponent(email)}`);
+      const ligne = page.getByRole("listitem").filter({ hasText: email });
+      await ligne.getByRole("button", { name: "Mot de passe temporaire" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Générer" }).click();
+      const code = page.getByTestId("mot-de-passe-temporaire");
+      await expect(code).toHaveText(/^[A-Za-z2-9]{12}$/);
+      const temporaire = (await code.textContent())!.trim();
+      await page.getByRole("dialog").getByRole("button", { name: "Terminé" }).click();
+      await expect(code).toHaveCount(0);
+
+      // L'ancien mot de passe ne fonctionne plus, le temporaire oui.
+      await seConnecter(membre, email, "Ancien2026pass");
+      await expect(membre.getByText(/Adresse e-mail ou mot de passe incorrect\./)).toBeVisible();
+      await seConnecter(membre, email, temporaire);
+      await expect(membre).toHaveURL(/\/(bienvenue|tableau-de-bord)/);
+
+      // Journalisé sans le mot de passe
+      await page.goto("/admin/journal");
+      await expect(page.getByText("Mot de passe temporaire attribué").first()).toBeVisible();
+      await expect(page.getByText(temporaire)).toHaveCount(0);
+    } finally {
+      await visiteur.close();
+    }
+  });
+
+  test("pas de mot de passe temporaire pour son propre compte", async ({ page }) => {
+    await page.goto("/admin/utilisateurs?q=admin%40brvmpilot.local");
+    const ligne = page.getByRole("listitem").filter({ hasText: "admin@brvmpilot.local" });
+    await expect(ligne).toBeVisible();
+    await expect(ligne.getByRole("button", { name: "Mot de passe temporaire" })).toHaveCount(0);
   });
 });

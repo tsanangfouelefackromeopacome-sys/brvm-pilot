@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Search } from "lucide-react";
+import { TemporaryPasswordButton } from "@/components/admin/temporary-password-button";
 import { UserRoleControl } from "@/components/admin/user-role-control";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { Pagination } from "@/components/common/pagination";
@@ -100,6 +101,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <UserRoleControl userId={u.id} role={u.role} email={u.email} isSelf={isSelf} />
+                      {!isSelf && u.role !== "administrateur" && <TemporaryPasswordButton userId={u.id} email={u.email} />}
                       {!isSelf && (
                         <ConfirmActionButton
                           action={setUserSuspendedAction.bind(null, u.id, !u.suspended)}

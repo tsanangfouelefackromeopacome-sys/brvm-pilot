@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { inscrire } from "./inscription";
 
 test.describe("Visiteur", () => {
   test("la page d'accueil présente la promesse et l'avertissement réglementaire", async ({ page }) => {
@@ -57,5 +58,24 @@ test.describe("Visiteur", () => {
     await page.goto("/contact");
     await page.getByRole("button", { name: /Envoyer/ }).click();
     await expect(page.getByRole("alert").first()).toBeVisible();
+  });
+
+  test("l'inscription donne un accès immédiat, sans e-mail de confirmation", async ({ page }) => {
+    const email = `inscription-${Date.now()}@exemple.test`;
+    await inscrire(page, email, "Inscription2026");
+    await expect(page).toHaveURL(/\/bienvenue/);
+    await expect(page.getByRole("heading", { name: "Bienvenue sur BRVM PILOT" })).toBeVisible();
+
+    // Même adresse une seconde fois : message clair, pas de faux « e-mail envoyé »
+    await page.context().clearCookies();
+    await inscrire(page, email, "Inscription2026");
+    await expect(page.getByText(/Un compte existe déjà avec cette adresse/)).toBeVisible();
+  });
+
+  test("mot de passe oublié : pas de promesse d'e-mail pendant la phase de test", async ({ page }) => {
+    await page.goto("/mot-de-passe-oublie");
+    await expect(page.getByText(/n'envoie pas d'e-mails/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Écrire depuis la page Contact" })).toHaveAttribute("href", "/contact");
+    await expect(page.getByLabel("Adresse e-mail")).toHaveCount(0);
   });
 });

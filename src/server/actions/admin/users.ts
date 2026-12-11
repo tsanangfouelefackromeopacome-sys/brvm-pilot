@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
 import { BROADCAST_AUDIENCES, USER_ROLES, broadcastSchema, type BroadcastInput } from "@/lib/validation/admin";
-import { getAdminContext } from "@/server/admin/guard";
+import { generateTemporaryPassword } from "@/lib/auth/temporary-password";
+import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { zodFieldErrors, type ActionResult } from "../types";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -51,6 +52,43 @@ export async function setUserSuspendedAction(userId: string, suspended: boolean)
     };
   }
   return { ok: true, message: authBlocked ? "Compte réactivé." : "Compte réactivé dans l'application (vérifiez la connexion : clé serveur Supabase absente)." };
+}
+
+/**
+ * Mot de passe temporaire pour un membre qui a oublié le sien (aucun e-mail n'est envoyé
+ * pendant la phase de test). Jamais pour soi-même ni pour un autre administrateur.
+ * Le mot de passe est renvoyé une seule fois à l'administrateur et n'est ni stocké ni journalisé.
+ */
+export async function setTemporaryPasswordAction(userId: string): Promise<ActionResult<{ password: string }>> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(userId).success) return { ok: false, error: "Requête invalide." };
+  if (userId === ctx.userId) return { ok: false, error: "Changez votre propre mot de passe depuis Profil → Sécurité." };
+  const limit = rateLimit(`temp-password:${ctx.userId}`, 10, 60 * 60_000);
+  if (!limit.ok) return { ok: false, error: "Trop de mots de passe temporaires en peu de temps. Réessayez plus tard." };
+
+  let service;
+  try {
+    service = createServiceClient();
+  } catch {
+    return { ok: false, error: "Clé serveur Supabase absente : opération impossible." };
+  }
+  const { data: target, error: readError } = await service.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (readError) return { ok: false, error: "Lecture du compte impossible." };
+  if (!target) return { ok: false, error: "Compte introuvable." };
+  if (target.role === "administrateur") {
+    return { ok: false, error: "Impossible pour un compte administrateur : il doit changer son mot de passe lui-même." };
+  }
+
+  const password = generateTemporaryPassword();
+  const { error } = await service.auth.admin.updateUserById(userId, { password });
+  if (error) {
+    console.error("[admin] mot de passe temporaire impossible", error.code ?? error.status);
+    return { ok: false, error: "Modification du mot de passe impossible pour le moment." };
+  }
+  // Journal : qui, pour quel compte, quand. Jamais le mot de passe.
+  await logAdminAction(ctx, "mot_de_passe_temporaire", "profile", userId);
+  return { ok: true, message: "Mot de passe temporaire créé.", data: { password } };
 }
 
 // -----------------------------------------------------------------------------

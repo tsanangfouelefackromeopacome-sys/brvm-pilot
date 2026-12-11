@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { clientKey, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { safeRedirectPath } from "@/lib/auth/routes";
+import { authEmailsEnabled } from "@/lib/auth/emails";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -50,7 +51,7 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
   }
   const { email, password, fullName } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -58,13 +59,29 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
       emailRedirectTo: `${siteUrl()}/auth/confirm?next=/bienvenue`,
     },
   });
-  if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
+  const alreadyExists = error?.code === "user_already_exists" || error?.code === "email_exists";
+  if (error && !alreadyExists) {
     return { ok: false, error: authErrorMessage(error.code, "Inscription impossible pour le moment. Réessayez plus tard.") };
   }
+
+  if (!authEmailsEnabled()) {
+    // Sans e-mail de confirmation, Supabase ouvre la session tout de suite.
+    if (data.session) redirect("/bienvenue");
+    if (alreadyExists) {
+      return {
+        ok: false,
+        error:
+          "Un compte existe déjà avec cette adresse. Connectez-vous ; en cas d'oubli du mot de passe, écrivez-nous depuis la page Contact.",
+      };
+    }
+    // Configuration Supabase encore en mode « confirmation » : ne rien promettre de faux.
+    return { ok: true, message: "Vous pouvez maintenant vous connecter." };
+  }
+
   // Message identique que l'adresse existe ou non (pas d'énumération des comptes).
   return {
     ok: true,
-    message: "Compte créé. Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien pour activer votre compte.",
+    message: "Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien pour activer votre compte.",
   };
 }
 
@@ -100,10 +117,16 @@ export async function signOutAction() {
   redirect("/connexion?deconnecte=1");
 }
 
+const RESET_BY_EMAIL_UNAVAILABLE =
+  "La réinitialisation par e-mail n'est pas disponible pendant la phase de test. Écrivez-nous depuis la page Contact : un administrateur vous donnera un mot de passe temporaire.";
+
 export async function forgotPasswordAction(input: unknown): Promise<ActionResult> {
   const limit = rateLimit(await clientKey("forgot"), 5, 15 * 60_000);
   if (!limit.ok) return { ok: false, error: "Trop de demandes. Réessayez dans quelques minutes." };
 
+  if (!authEmailsEnabled()) {
+    return { ok: false, error: RESET_BY_EMAIL_UNAVAILABLE };
+  }
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Adresse e-mail invalide.", fieldErrors: zodFieldErrors(parsed.error.issues) };

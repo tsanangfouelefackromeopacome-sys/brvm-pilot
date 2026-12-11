@@ -68,6 +68,7 @@ jobs:
             echo "AI_PROVIDER=aucun"
             echo "MARKET_DATA_PROVIDER=demo"
             echo "EMAIL_PROVIDER=console"
+            echo "AUTH_EMAILS=desactives"
             echo "CRON_SECRET=$(openssl rand -hex 24)"
           } > .env.local
 

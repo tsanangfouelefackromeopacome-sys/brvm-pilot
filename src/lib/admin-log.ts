@@ -29,6 +29,7 @@ const ACTIONS: Record<string, string> = {
   diffusion_notification: "Diffusion de notification",
   alerte_dividende: "Alerte dividende",
   publication_statut: "Statut de publication modifié",
+  mot_de_passe_temporaire: "Mot de passe temporaire attribué",
 };
 
 export function adminActionLabel(action: string): string {

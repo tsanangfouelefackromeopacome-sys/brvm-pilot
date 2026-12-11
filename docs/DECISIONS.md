@@ -117,6 +117,18 @@ Décision du fondateur (décembre 2026) : ne garder que ce qui est automatique, 
   réels manquent, et la rediffusion publique dépend des termes de la licence BRVM.
 - Aucune notification n'est envoyée avec des données de démonstration.
 
+## Inscription sans confirmation par e-mail (phase de test)
+
+Décision du fondateur (décembre 2026) : ne pas imposer d'étape d'e-mail tant que l'application est
+gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
+
+- Supabase : « Confirm email » désactivé ; application : `AUTH_EMAILS=desactives`.
+- L'inscription ouvre directement l'espace membre (`/bienvenue`).
+- Mot de passe oublié : la page l'explique honnêtement et renvoie vers Contact ou le groupe WhatsApp ;
+  un administrateur donne un mot de passe temporaire depuis Admin > Utilisateurs.
+- À revoir dès qu'un domaine et un service d'e-mail (par exemple Resend) sont en place : réactiver
+  « Confirm email » et passer `AUTH_EMAILS=actifs`.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

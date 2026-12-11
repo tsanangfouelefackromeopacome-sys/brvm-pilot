@@ -48,10 +48,16 @@ la session en cours expire avec son jeton d'accès (une heure au plus).
 
 ## Authentification
 
-- Supabase Auth : mots de passe de 8 caractères minimum avec lettres et chiffres, e-mail confirmé
-  obligatoire, liens à usage unique (`token_hash`) traités par `/auth/confirm`.
-- Messages d'erreur génériques : une connexion échouée ne révèle pas si le compte existe, et
-  l'inscription répond de la même façon pour une adresse déjà utilisée.
+- Supabase Auth : mots de passe de 8 caractères minimum avec lettres et chiffres ; liens à usage
+  unique (`token_hash`) traités par `/auth/confirm` quand les e-mails sont actifs.
+- **Phase de test (`AUTH_EMAILS=desactives`)** : pas de confirmation de l'adresse e-mail. Conséquences
+  assumées : une adresse peut être saisie par quelqu'un d'autre que son propriétaire, et l'inscription
+  indique qu'une adresse est déjà utilisée (Supabase renvoie une erreur explicite). La limitation de
+  débit sur l'inscription reste active. Mot de passe oublié : un administrateur génère un mot de passe
+  temporaire (12 caractères, `crypto.randomInt`), affiché une seule fois, jamais stocké ni journalisé ;
+  l'action est journalisée (`mot_de_passe_temporaire`) et refusée pour soi-même et pour un administrateur.
+- Messages d'erreur génériques : une connexion échouée ne révèle pas si le compte existe. Avec les
+  e-mails actifs, l'inscription répond de la même façon pour une adresse déjà utilisée.
 - Redirections après connexion limitées aux chemins internes (`safeRedirectPath`).
 - Le proxy rafraîchit la session (cookies `httpOnly` gérés par `@supabase/ssr`) ; l'autorisation est
   toujours refaite côté serveur avec `getUser()`.
