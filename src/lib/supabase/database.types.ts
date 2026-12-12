@@ -821,14 +821,14 @@ isOneToOne: false
                   ]
                 },"quotes": {
                   Row: {
-                    "author_name": string | null,"author_verified": boolean,"category": string,"created_at": string,"created_by": string | null,"id": string,"is_published": boolean,"scheduled_for": string | null,"source_label": string,"source_url": string | null,"text": string,"video_id": string | null
+                    "author_name": string | null,"author_verified": boolean,"category": string,"created_at": string,"created_by": string | null,"id": string,"is_published": boolean,"scheduled_for": string | null,"source_label": string,"source_url": string | null,"text": string,"updated_at": string,"video_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text": string,"video_id"?: string | null
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text": string,"updated_at"?: string,"video_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text"?: string,"video_id"?: string | null
+                    "author_name"?: string | null,"author_verified"?: boolean,"category"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_published"?: boolean,"scheduled_for"?: string | null,"source_label"?: string,"source_url"?: string | null,"text"?: string,"updated_at"?: string,"video_id"?: string | null
                   }
                   Relationships: [
                     {

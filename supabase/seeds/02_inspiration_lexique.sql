@@ -67,16 +67,16 @@ where code = 'conseil_opulence';
 
 -- Citations originales (aucune attribution à une personnalité) ----------------------------
 insert into public.quotes (text, author_name, author_verified, source_label, category) values
-  ('Investir, c''est d''abord apprendre. Le capital le plus rentable reste la connaissance.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'education'),
-  ('La patience transforme de petites sommes régulières en un patrimoine solide.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'patience'),
-  ('Un bon investisseur sait ce qu''il achète, pourquoi il l''achète et combien de temps il compte le garder.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'discipline'),
-  ('Épargner, c''est se payer soi-même en premier.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'epargne'),
-  ('Le marché récompense la discipline bien plus souvent que la précipitation.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'discipline'),
-  ('Comprendre une entreprise avant d''en devenir actionnaire : voilà la première règle.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'investissement'),
-  ('Chaque franc investi avec méthode est un pas de plus vers la liberté financière.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'motivation'),
-  ('La diversification ne garantit pas le gain, mais elle protège contre l''erreur unique.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'investissement'),
-  ('Votre meilleur allié en bourse s''appelle le temps.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'patience'),
-  ('Ne laissez pas l''émotion du jour décider de la stratégie de dix ans.', 'Équipe BRVM PILOT', true, 'Contenu original BRVM PILOT', 'discipline');
+  ('Investir, c''est d''abord apprendre. Le capital le plus rentable reste la connaissance.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'education'),
+  ('La patience transforme de petites sommes régulières en un patrimoine solide.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'patience'),
+  ('Un bon investisseur sait ce qu''il achète, pourquoi il l''achète et combien de temps il compte le garder.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'discipline'),
+  ('Épargner, c''est se payer soi-même en premier.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'epargne'),
+  ('Le marché récompense la discipline bien plus souvent que la précipitation.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'discipline'),
+  ('Comprendre une entreprise avant d''en devenir actionnaire : voilà la première règle.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'investissement'),
+  ('Chaque franc investi avec méthode est un pas de plus vers la liberté financière.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'motivation'),
+  ('La diversification ne garantit pas le gain, mais elle protège contre l''erreur unique.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'investissement'),
+  ('Votre meilleur allié en bourse s''appelle le temps.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'patience'),
+  ('Ne laissez pas l''émotion du jour décider de la stratégie de dix ans.', 'Roméo Pacôme Tsanang', true, 'Citation originale de Roméo Pacôme Tsanang', 'discipline');
 
 -- Lexique ---------------------------------------------------------------------------------
 insert into public.glossary_terms (term, slug, simple_definition, detailed_explanation, example, brvm_application, related_terms, show_ebook_promo) values

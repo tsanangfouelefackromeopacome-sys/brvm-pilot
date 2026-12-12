@@ -13,7 +13,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux PDF** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Rédiger les modules de l'Académie | Joindre les PDF à la conversation, ou partager le dossier par Remote Control |
-| 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
+| 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un achat Chariow** | Vérifier l'activation automatique | Chariow > Pulses > Deliveries : rejouer une vente, ou faire un achat test |
 
 ## À faire par Claude (prochaines étapes)

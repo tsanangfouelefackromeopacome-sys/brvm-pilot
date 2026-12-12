@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { QUOTE_CATEGORY_LABEL } from "@/lib/content/constants";
+import { FOUNDER, isFounderQuote } from "@/lib/content/founder";
 import { videoOptionLabel, type VideoOption } from "@/lib/content/videos";
 import { QUOTE_CATEGORIES, quoteSchema, type QuoteInput, type QuoteValues } from "@/lib/validation/cms";
 import { saveQuoteAction } from "@/server/actions/admin/cms";
@@ -30,16 +31,25 @@ export interface EditableQuote {
   video_id: string | null;
 }
 
+type Signature = "fondateur" | "auteur" | "aucune";
+
+function initialSignature(quote?: EditableQuote): Signature {
+  if (!quote || isFounderQuote(quote)) return "fondateur";
+  return quote.author_name ? "auteur" : "aucune";
+}
+
 function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: VideoOption[]; onDone: () => void }) {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [signature, setSignature] = useState<Signature>(() => initialSignature(quote));
   const [pending, startTransition] = useTransition();
   const form = useForm<QuoteInput, unknown, QuoteValues>({
     resolver: zodResolver(quoteSchema),
     defaultValues: {
       text: quote?.text ?? "",
-      authorName: quote?.author_name ?? "",
-      authorVerified: quote?.author_verified ?? false,
-      sourceLabel: quote?.source_label ?? "",
+      // Nouvelle citation : signée par le fondateur
+      authorName: quote ? (quote.author_name ?? "") : FOUNDER.name,
+      authorVerified: quote ? quote.author_verified : true,
+      sourceLabel: quote ? quote.source_label : FOUNDER.sourceLabel,
       sourceUrl: quote?.source_url ?? "",
       category: (quote?.category as QuoteInput["category"]) ?? "investissement",
       scheduledFor: quote?.scheduled_for ?? "",
@@ -48,6 +58,20 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
     },
   });
   const { errors } = form.formState;
+
+  const chooseSignature = (next: Signature) => {
+    setSignature(next);
+    const set = (authorName: string, authorVerified: boolean, sourceLabel: string) => {
+      form.setValue("authorName", authorName);
+      form.setValue("authorVerified", authorVerified);
+      form.setValue("sourceLabel", sourceLabel);
+      form.setValue("sourceUrl", "");
+      form.clearErrors(["authorName", "authorVerified", "sourceLabel", "sourceUrl"]);
+    };
+    if (next === "fondateur") set(FOUNDER.name, true, FOUNDER.sourceLabel);
+    else if (next === "aucune") set("", false, "");
+    else if (signature !== "auteur") set("", false, "");
+  };
 
   const onSubmit = form.handleSubmit((values) => {
     setServerError(null);
@@ -70,15 +94,37 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
         <Field id="text" label="Citation" error={errors.text?.message} className="sm:col-span-2">
           <Textarea id="text" rows={4} {...form.register("text")} />
         </Field>
-        <Field id="authorName" label="Auteur" optional error={errors.authorName?.message} hint="Laissez vide si l'attribution n'est pas vérifiée : la citation sera affichée sans auteur.">
-          <Input id="authorName" className="h-10" {...form.register("authorName")} />
+        <Field
+          id="signature"
+          label="Signature"
+          className="sm:col-span-2"
+          hint={
+            signature === "fondateur"
+              ? `Signée ${FOUNDER.name} (${FOUNDER.handle}) : votre photo et votre nom figurent sur l'image à partager.`
+              : signature === "auteur"
+                ? "Citation d'une autre personne : indiquez une source qui permet de vérifier qu'elle l'a bien dite."
+                : "Affichée sans nom d'auteur (votre en-tête reste sur l'image)."
+          }
+        >
+          <NativeSelect id="signature" value={signature} onChange={(e) => chooseSignature(e.target.value as Signature)}>
+            <option value="fondateur">Ma citation : signée {FOUNDER.name}</option>
+            <option value="auteur">Citation d&apos;un autre auteur (source vérifiée)</option>
+            <option value="aucune">Sans auteur</option>
+          </NativeSelect>
         </Field>
-        <Field id="sourceLabel" label="Source vérifiable" optional error={errors.sourceLabel?.message}>
-          <Input id="sourceLabel" className="h-10" placeholder="Ex. : titre du livre, année" {...form.register("sourceLabel")} />
-        </Field>
-        <Field id="sourceUrl" label="Lien de la source" optional error={errors.sourceUrl?.message}>
-          <Input id="sourceUrl" type="url" className="h-10" {...form.register("sourceUrl")} />
-        </Field>
+        {signature === "auteur" && (
+          <>
+            <Field id="authorName" label="Auteur" error={errors.authorName?.message} hint="Uniquement si l'attribution est vérifiée.">
+              <Input id="authorName" className="h-10" {...form.register("authorName")} />
+            </Field>
+            <Field id="sourceLabel" label="Source vérifiable" error={errors.sourceLabel?.message}>
+              <Input id="sourceLabel" className="h-10" placeholder="Ex. : titre du livre, année" {...form.register("sourceLabel")} />
+            </Field>
+            <Field id="sourceUrl" label="Lien de la source" optional error={errors.sourceUrl?.message}>
+              <Input id="sourceUrl" type="url" className="h-10" {...form.register("sourceUrl")} />
+            </Field>
+          </>
+        )}
         <Field id="category" label="Thème" error={errors.category?.message}>
           <NativeSelect id="category" {...form.register("category")}>
             {QUOTE_CATEGORIES.map((c) => (
@@ -91,7 +137,7 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
         <Field id="scheduledFor" label="Citation du jour le" optional error={errors.scheduledFor?.message} hint="Sinon, rotation automatique.">
           <Input id="scheduledFor" type="date" className="h-10" {...form.register("scheduledFor")} />
         </Field>
-        <Field id="videoId" label="Vidéo à regarder" optional error={errors.videoId?.message} hint="Bouton « Voir la vidéo » sous la citation et dans la notification du matin." className="sm:col-span-2">
+        <Field id="videoId" label="Vidéo à regarder" optional error={errors.videoId?.message} hint="Bouton « Voir la vidéo » sous l'image de la citation et dans la notification du matin." className="sm:col-span-2">
           <NativeSelect id="videoId" {...form.register("videoId")}>
             <option value="">Automatique : la vidéo la plus récente</option>
             {videos.map((v) => (
@@ -102,7 +148,7 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
           </NativeSelect>
         </Field>
         <div className="space-y-3 self-end">
-          <Checkbox id="authorVerified" label="Attribution vérifiée" {...form.register("authorVerified")} />
+          {signature === "auteur" && <Checkbox id="authorVerified" label="Attribution vérifiée" {...form.register("authorVerified")} />}
           {errors.authorVerified && <p className="text-xs text-negative">{errors.authorVerified.message}</p>}
           <Checkbox id="isPublished" label="Publiée" {...form.register("isPublished")} />
         </div>

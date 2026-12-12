@@ -1,4 +1,4 @@
-/* BRVM PILOT : réception des notifications (bilan du soir). Aucun cache, aucune requête réseau. */
+/* BRVM PILOT : réception des notifications (bilan du soir, citation du jour). Aucun cache. */
 "use strict";
 
 const FALLBACK = "/tableau-de-bord";
@@ -18,9 +18,11 @@ self.addEventListener("push", (event) => {
   const body = typeof data.body === "string" ? data.body.slice(0, 300) : "";
   const url = typeof data.url === "string" && SAFE_PATH.test(data.url) ? data.url : FALLBACK;
   const tag = typeof data.tag === "string" ? data.tag.slice(0, 32) : "brvm-pilot";
-  event.waitUntil(
-    self.registration.showNotification(title, { body, tag, lang: "fr", icon: "/icon-192.png", badge: "/icon-192.png", data: { url } }),
-  );
+  // Images : uniquement des chemins internes au site (jamais une adresse extérieure)
+  const icon = typeof data.icon === "string" && SAFE_PATH.test(data.icon) ? data.icon : "/icon-192.png";
+  const options = { body, tag, lang: "fr", icon, badge: "/icon-192.png", data: { url } };
+  if (typeof data.image === "string" && SAFE_PATH.test(data.image)) options.image = data.image;
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {

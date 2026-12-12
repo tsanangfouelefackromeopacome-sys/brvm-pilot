@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { BookA, Brain, Crown, Lightbulb, Quote as QuoteIcon, Sparkles } from "lucide-react";
+import { BookA, Brain, Crown, Image as ImageIcon, Lightbulb, Quote as QuoteIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Markdown } from "@/components/common/markdown";
 import { EbookPromo } from "@/components/commerce/ebook-promo";
 import { ContentActions } from "@/components/inspiration/content-actions";
 import { PreferenceSwitch } from "@/components/inspiration/preference-switch";
+import { QuoteSignature } from "@/components/inspiration/quote-signature";
 import { VideoLink } from "@/components/inspiration/video-link";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { WEEKLY_CALENDAR, displayAuthor } from "@/lib/content/constants";
+import { quotePagePath } from "@/lib/content/founder";
 import { formatDateLong, todayISO } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -56,13 +59,17 @@ export default async function InspirationPage() {
             </p>
             {quote ? (
               <>
-                <blockquote className="mt-5 text-2xl leading-snug font-semibold tracking-tight sm:text-[28px]">« {quote.text} »</blockquote>
-                <p className="mt-4 text-sm text-muted-foreground">
-                  — {author ?? "Auteur non attribué"}
-                  {author && quote.source_label && <span className="block text-xs">Source : {quote.source_label}</span>}
-                </p>
+                <blockquote className="mt-5 text-2xl leading-snug font-semibold tracking-tight sm:text-[28px]">
+                  <Link href={quotePagePath(quote.id)} className="hover:text-gold-text">
+                    « {quote.text} »
+                  </Link>
+                </blockquote>
+                <QuoteSignature quote={quote} className="mt-4" />
+                <Link href={quotePagePath(quote.id)} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-5" })}>
+                  <ImageIcon aria-hidden /> Voir l&apos;image à partager
+                </Link>
                 <ContentActions
-                  className="mt-6"
+                  className="mt-4"
                   entityType="quote"
                   entityId={quote.id}
                   text={`« ${quote.text} »${author ? ` — ${author}` : ""}`}

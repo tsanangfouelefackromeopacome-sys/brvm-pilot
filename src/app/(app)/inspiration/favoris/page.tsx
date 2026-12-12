@@ -4,9 +4,11 @@ import Link from "next/link";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionCard } from "@/components/common/section-card";
 import { ContentActions } from "@/components/inspiration/content-actions";
+import { QuoteSignature } from "@/components/inspiration/quote-signature";
 import { PostCard } from "@/components/inspiration/post-card";
 import { NewsCard } from "@/components/news/news-card";
 import { displayAuthor } from "@/lib/content/constants";
+import { quotePagePath } from "@/lib/content/founder";
 import { siteUrl } from "@/lib/site";
 import { getFavoriteContents } from "@/server/queries/content";
 
@@ -32,8 +34,12 @@ export default async function FavoritesPage() {
               const author = displayAuthor(q);
               return (
                 <li key={q.id}>
-                  <blockquote className="text-[15px] font-medium">« {q.text} »</blockquote>
-                  <p className="mt-1 text-xs text-muted-foreground">— {author ?? "Auteur non attribué"}</p>
+                  <blockquote className="text-[15px] font-medium">
+                    <Link href={quotePagePath(q.id)} className="hover:text-gold-text">
+                      « {q.text} »
+                    </Link>
+                  </blockquote>
+                  <QuoteSignature quote={q} size="sm" className="mt-2" />
                   <ContentActions className="mt-3" entityType="quote" entityId={q.id} text={`« ${q.text} »${author ? ` — ${author}` : ""}`} shareUrl={siteUrl(`/partage/citation/${q.id}`)} isFavorite />
                 </li>
               );

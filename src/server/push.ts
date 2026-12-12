@@ -20,6 +20,10 @@ export interface PushPayload {
   url: string;
   /** Regroupe les notifications du même sujet (la plus récente remplace l'ancienne) */
   tag: string;
+  /** Petite image ronde dans le coin (chemin interne), sinon l'icône de l'application */
+  icon?: string;
+  /** Grande image sous le texte (chemin interne ; affichée par Android, ignorée par iPhone) */
+  image?: string;
 }
 
 export interface PushResult {

@@ -162,6 +162,13 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Le numéro WhatsApp du fondateur, visible sur la page de vente, n'est pas repris dans l'application :
   le contact passe par la page Contact.
 
+## Citations signées par le fondateur et image à partager
+
+- À la demande de Roméo Pacôme Tsanang, les citations originales de la plateforme portent sa signature (photo, nom, pseudonyme « @mrl’opulence ») au lieu de « Équipe BRVM PILOT ». Les citations d'une autre personne restent soumises à la vérification de la source ; sans vérification, elles sont affichées sans auteur.
+- Chaque citation a une image carrée 1080 × 1080 générée par le serveur (`/api/citations/[id]/carte.png`) sur son propre modèle visuel : l'en-tête (photo, nom, badge, pseudonyme) est repris de son modèle, la flèche du bas est retirée, le texte s'adapte à la longueur. Police IBM Plex Sans (licence OFL, fichier joint dans `src/assets/citation`).
+- L'image d'une citation publiée est lisible sans compte (aperçu des liens WhatsApp/Facebook, notification) et mise en cache ; le paramètre `v` (date de modification) la renouvelle dès que la citation change. Une citation masquée n'est visible que par l'administrateur, sans cache.
+- La notification du matin ouvre la page de la citation (texte, image à télécharger ou partager, vidéo). Sur téléphone : photo du fondateur dans le coin ; grande image sous le texte sur Android (l'iPhone n'affiche pas cette image). Un « widget » sur l'écran d'accueil n'est pas possible pour un site web : il faudrait une application native (Play Store / App Store).
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

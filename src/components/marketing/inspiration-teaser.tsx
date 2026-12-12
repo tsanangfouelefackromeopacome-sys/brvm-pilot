@@ -1,6 +1,7 @@
 import { Quote as QuoteIcon } from "lucide-react";
 import { VideoLink } from "@/components/inspiration/video-link";
-import { WEEKLY_CALENDAR, displayAuthor } from "@/lib/content/constants";
+import { QuoteSignature } from "@/components/inspiration/quote-signature";
+import { WEEKLY_CALENDAR } from "@/lib/content/constants";
 import type { VideoLinkData } from "@/lib/content/videos";
 import { SectionHeading } from "./section-heading";
 
@@ -8,7 +9,7 @@ export function InspirationTeaser({
   quote,
   video,
 }: {
-  quote: { text: string; author_name: string | null; author_verified: boolean } | null;
+  quote: { text: string; author_name: string | null; author_verified: boolean; source_label: string } | null;
   video?: VideoLinkData | null;
 }) {
   return (
@@ -37,8 +38,8 @@ export function InspirationTeaser({
             {quote ? `« ${quote.text} »` : "La citation du jour sera bientôt disponible."}
           </blockquote>
           {quote && (
-            <figcaption className="mt-6 text-sm text-muted-foreground">
-              — {displayAuthor(quote) ?? "Auteur non attribué"}
+            <figcaption className="mt-6">
+              <QuoteSignature quote={quote} />
             </figcaption>
           )}
           <VideoLink video={video} className="mt-6 sm:max-w-md" />

@@ -32,6 +32,33 @@ test.describe("Membre", () => {
     expect(await sw.text()).toContain("notificationclick");
   });
 
+  test("la citation du jour s'ouvre avec la signature du fondateur, l'image à télécharger et la vidéo", async ({ page, request, playwright, baseURL }) => {
+    await page.goto("/inspiration");
+    await expect(page.getByText("Roméo Pacôme Tsanang").first()).toBeVisible();
+    await page.getByRole("link", { name: "Voir l'image à partager" }).click();
+    await expect(page).toHaveURL(/\/inspiration\/citations\/[0-9a-f-]{36}$/);
+    const img = page.getByRole("img", { name: /^Image de la citation/ });
+    await expect(img).toBeVisible();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1080);
+    await expect(page.getByText("@mrl’opulence").first()).toBeVisible();
+
+    const href = await page.getByRole("link", { name: "Télécharger l'image" }).getAttribute("href");
+    expect(href).toMatch(/\/carte\.png\?v=\d+&telecharger=1$/);
+    const file = await request.get(href!);
+    expect(file.headers()["content-type"]).toBe("image/png");
+    expect(file.headers()["content-disposition"]).toMatch(/^attachment; filename="citation-[a-z0-9-]+\.png"$/);
+
+    // L'image d'une citation publiée est lisible sans compte (statuts, aperçu des liens), mise en cache
+    const anon = await playwright.request.newContext({ baseURL });
+    const card = await anon.get(href!.replace("&telecharger=1", ""));
+    expect(card.status()).toBe(200);
+    expect(card.headers()["cache-control"]).toContain("immutable");
+    const stale = await anon.get(href!.replace(/v=\d+/, "v=1"), { maxRedirects: 0 });
+    expect(stale.status()).toBe(307);
+    expect((await anon.get("/api/citations/00000000-0000-4000-8000-000000000000/carte.png")).status()).toBe(404);
+    await anon.dispose();
+  });
+
   test("ajouter puis supprimer une transaction dans son portefeuille", async ({ page }) => {
     const note = `Test E2E ${Date.now()}`;
     await page.goto("/portefeuille");

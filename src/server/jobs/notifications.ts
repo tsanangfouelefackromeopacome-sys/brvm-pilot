@@ -3,8 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { parseNotificationPreferences, type NotificationPreferences } from "@/lib/validation/profile";
 import { displayAuthor } from "@/lib/content/constants";
+import { FOUNDER, isFounderQuote, quoteCardPath, quotePagePath } from "@/lib/content/founder";
 import { videoPlatformLabel } from "@/lib/content/videos";
 import { dayNumber } from "@/server/queries/content";
+import { deliverPush, type PushTarget } from "@/server/push";
 
 type Service = SupabaseClient<Database>;
 
@@ -25,6 +27,17 @@ export async function insertInChunks(db: Service, rows: Database["public"]["Tabl
     const { error } = await db.from("notifications").insert(rows.slice(i, i + 500));
     if (error) throw new Error(`notifications : ${error.message}`);
   }
+}
+
+/** Appareils (Web Push) des membres indiqués */
+export async function subscriptionsOf(db: Service, userIds: string[]) {
+  const out: PushTarget[] = [];
+  for (let i = 0; i < userIds.length; i += 200) {
+    const { data, error } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds.slice(i, i + 200));
+    if (error) throw new Error(`appareils : ${error.message}`);
+    out.push(...(data ?? []));
+  }
+  return out;
 }
 
 /** Vidéo active associée, sinon la vidéo active la plus récente (ou null). */
@@ -66,10 +79,22 @@ export async function sendDailyQuote(db: Service, today: string) {
   const video = await pickVideo(db, quote.video_id);
   const videoLine = video ? ` · À regarder : « ${video.title} » sur ${videoPlatformLabel(video.platform)}.` : "";
   const body = `« ${quote.text} »${author ? ` — ${author}` : ""}`.slice(0, 1000 - videoLine.length) + videoLine;
-  const link = video ? `/videos/${video.id}` : "/inspiration";
+  // La page de la citation réunit le texte, l'image à partager et la vidéo
+  const link = quotePagePath(quote.id);
   const ids = await recipients(db, "citation_du_jour");
   await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "citation_du_jour", title: "Votre citation du jour", body, link })));
-  return { sent: ids.length };
+
+  // Sur les appareils autorisés : photo du fondateur dans le coin, image de la citation (Android)
+  const push = await deliverPush(await subscriptionsOf(db, ids), {
+    title: isFounderQuote(quote) ? `Citation du jour · ${FOUNDER.name}` : "Votre citation du jour",
+    body: `« ${quote.text} »${author && !isFounderQuote(quote) ? ` — ${author}` : ""}`.slice(0, 280),
+    url: link,
+    tag: "citation-du-jour",
+    icon: isFounderQuote(quote) ? FOUNDER.icon : undefined,
+    image: quoteCardPath(quote),
+  });
+  if (push.gone.length) await db.from("push_subscriptions").delete().in("id", push.gone);
+  return { sent: ids.length, push: { sent: push.sent, failed: push.failed, configured: push.configured } };
 }
 
 /**

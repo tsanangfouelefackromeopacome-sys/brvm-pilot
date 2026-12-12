@@ -4,8 +4,8 @@ import { formatDateLong, todayISO } from "@/lib/format";
 import { buildSessionRecap, recapNotificationBody } from "@/lib/market/session-recap";
 import type { Database } from "@/lib/supabase/database.types";
 import { dayNumber } from "@/server/queries/content";
-import { deliverPush, type PushTarget } from "@/server/push";
-import { insertInChunks, recipients } from "./notifications";
+import { deliverPush } from "@/server/push";
+import { insertInChunks, recipients, subscriptionsOf } from "./notifications";
 
 type Service = SupabaseClient<Database>;
 
@@ -31,15 +31,6 @@ async function leadIndex(db: Service, sessionDate: string) {
   return { name: index.name, changePct: Math.round(((last.value - prev.value) / prev.value) * 10000) / 100 };
 }
 
-export async function subscriptionsOf(db: Service, userIds: string[]) {
-  const out: PushTarget[] = [];
-  for (let i = 0; i < userIds.length; i += 200) {
-    const { data, error } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds.slice(i, i + 200));
-    if (error) throw new Error(`appareils : ${error.message}`);
-    out.push(...(data ?? []));
-  }
-  return out;
-}
 
 /**
  * Notification du soir : une seule par séance, uniquement pour des cotations réelles

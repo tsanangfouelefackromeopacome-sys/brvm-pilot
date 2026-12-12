@@ -9,8 +9,7 @@ import type { BocData } from "@/lib/market/boc/types";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
-import { insertInChunks } from "./notifications";
-import { subscriptionsOf } from "./session-recap";
+import { insertInChunks, subscriptionsOf } from "./notifications";
 
 type Service = SupabaseClient<Database>;
 type Trigger = "planifie" | "administrateur";

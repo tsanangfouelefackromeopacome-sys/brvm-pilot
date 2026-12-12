@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { Image as ImageIcon } from "lucide-react";
+import Link from "next/link";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { QuoteEditorDialog } from "@/components/admin/quote-editor";
+import { QuoteSignature } from "@/components/inspiration/quote-signature";
 import { Badge } from "@/components/ui/badge";
-import { displayAuthor, QUOTE_CATEGORY_LABEL } from "@/lib/content/constants";
+import { buttonVariants } from "@/components/ui/button";
+import { QUOTE_CATEGORY_LABEL } from "@/lib/content/constants";
+import { quotePagePath } from "@/lib/content/founder";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { deleteQuoteAction } from "@/server/actions/admin/cms";
@@ -26,14 +31,13 @@ export default async function AdminQuotesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Les citations sans attribution vérifiée sont affichées sans nom d'auteur. {quotes?.length ?? 0} citation{(quotes?.length ?? 0) > 1 ? "s" : ""}.
+          Vos citations portent votre signature ; celles d'un autre auteur ne sont signées qu'après vérification de la source. {quotes?.length ?? 0} citation{(quotes?.length ?? 0) > 1 ? "s" : ""}.
         </p>
         <QuoteEditorDialog videos={videos} />
       </div>
       {quotes?.length ? (
         <ul className="divide-y rounded-xl border bg-card">
           {quotes.map((q) => {
-            const author = displayAuthor(q);
             return (
               <li key={q.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
                 <div className="min-w-0 flex-1">
@@ -45,9 +49,12 @@ export default async function AdminQuotesPage() {
                     {q.scheduled_for && <span>· citation du jour le {formatDate(q.scheduled_for)}</span>}
                   </div>
                   <p className="mt-1.5 line-clamp-2 text-sm">« {q.text} »</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">— {author ?? "Sans attribution"}</p>
+                  <QuoteSignature quote={q} size="sm" className="mt-1.5" emptyLabel="Sans attribution" />
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Link href={quotePagePath(q.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <ImageIcon aria-hidden /> Image
+                  </Link>
                   <QuoteEditorDialog quote={q} videos={videos} />
                   <ConfirmActionButton action={deleteQuoteAction.bind(null, q.id)} label="Supprimer" destructive confirmTitle="Supprimer cette citation ?" confirmText="Elle disparaîtra de BRVM Inspiration et des favoris." />
                 </div>
