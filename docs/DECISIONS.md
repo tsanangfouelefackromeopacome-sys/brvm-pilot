@@ -146,17 +146,28 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 
 ## Offres et activation des achats
 
-- Trois offres : Gratuit ; « Premium + e-book » (5 000 FCFA) ; « Accompagnement » (30 000 FCFA). Ce
-  sont des achats uniques sur la boutique Chariow, donc un accès sans date de fin. Le plan à 2 500 FCFA
-  par mois est supprimé.
+- Trois offres : Gratuit ; « Premium + e-book » (5 000 FCFA) ; « Accompagnement » (30 000 FCFA). Le plan
+  à 2 500 FCFA par mois est supprimé.
+- Décision du fondateur (12 décembre 2026) : plus d'accès sans date de fin. Chaque achat donne 12 mois
+  d'accès ; un nouvel achat s'ajoute à la durée restante. L'administrateur accorde de 1 à 12 mois.
+  Rappels à 30, 7 et 1 jour de l'échéance, puis avis d'expiration (application et téléphone), avec un
+  lien vers la page Abonnement pour renouveler.
 - Activation automatique, mais jamais sur simple déclaration : soit la boutique notifie la vente
   (signature vérifiée), soit le serveur vérifie le numéro de commande auprès de l'API de la boutique.
   La demande vérifiée par l'équipe reste disponible en secours.
 - Correspondance par adresse e-mail pour que le cas le plus courant (compte existant, même adresse sur
   la boutique) ne demande aucune action. Tant que les adresses ne sont pas confirmées par e-mail, elle
-  ne vaut que pour un compte créé avant l'achat ; sinon le numéro de commande `sal_…` (unique, reçu par
-  l'acheteur seul) est la preuve d'achat. Les numéros de transaction ne sont pas acceptés (plus faciles
-  à deviner).
+  ne vaut que pour un compte créé avant l'achat ; sinon le numéro de commande (unique, reçu par
+  l'acheteur seul) est la preuve d'achat. L'API l'écrit `sal_…`, l'e-mail de la boutique l'affiche en
+  majuscules sans séparateur (`SAL…`) : les deux sont comparés par une clé commune (lettres et chiffres
+  en majuscules). Les numéros de transaction ne sont pas acceptés (plus faciles à deviner).
+- Un numéro saisi avant la confirmation de la boutique est enregistré « en attente » : l'accès s'active
+  seul dès la notification signée de la vente ; le fondateur peut aussi valider lui-même en comparant
+  avec l'e-mail de vente de la boutique. Un numéro n'active qu'un compte, quel que soit le chemin
+  (contrôle en base, y compris pour la validation par l'administrateur).
+- Notifications de la boutique lues de façon tolérante (vente dans `data`, produits en liste, montant
+  en texte…). Un contenu non reconnu est noté avec sa forme (noms des champs et types, jamais les
+  valeurs), visible dans Administration > Paiements, pour adapter la lecture.
 - Une vente n'active qu'un compte. Les liens et identifiants de produits restent en base, modifiables
   sans redéploiement.
 - Le numéro WhatsApp du fondateur, visible sur la page de vente, n'est pas repris dans l'application :

@@ -10,16 +10,35 @@ import { z } from "zod";
 const API_URL = "https://api.chariow.com/v1";
 
 /**
- * Numéro de commande saisi par le membre (sal_…, unique pour chaque achat, reçu
- * par e-mail) : c'est la preuve d'achat. Le préfixe est normalisé (« SAL_ » → « sal_ »).
+ * Clé de comparaison d'un code d'achat : lettres et chiffres en majuscules (identique à
+ * la fonction SQL purchase_code_key). « sal_abc12 », « SALABC12 » et « SAL-ABC12 »
+ * désignent la même commande, quelle que soit la façon dont l'e-mail l'affiche.
+ */
+export function purchaseCodeKey(code: string): string {
+  return code.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+}
+
+/**
+ * Numéro de commande saisi par le membre (unique pour chaque achat, reçu par e-mail) :
+ * c'est la preuve d'achat. L'API l'écrit « sal_… », l'e-mail de la boutique peut
+ * l'afficher en majuscules sans séparateur (« SAL… »). Espaces et tirets sont ignorés.
  */
 export const purchaseCodeSchema = z
   .string()
   .trim()
   .min(1, "Indiquez le numéro de commande reçu après l'achat.")
   .max(80, "Numéro trop long.")
-  .transform((v) => v.replace(/\s+/g, "").replace(/^sal_/i, "sal_"))
-  .pipe(z.string().regex(/^sal_[A-Za-z0-9]{2,60}$/, "Le numéro de commande commence par « sal_ ». Copiez-le tel qu'il apparaît dans l'e-mail de la boutique."));
+  .refine((v) => /^[A-Za-z0-9_\s-]+$/.test(v), "Le numéro de commande ne contient que des lettres et des chiffres. Copiez-le tel qu'il apparaît dans l'e-mail de la boutique.")
+  .transform((v) => v.replace(/[\s-]+/g, ""))
+  .refine((v) => /^SAL/i.test(purchaseCodeKey(v)) && purchaseCodeKey(v).length >= 6 && purchaseCodeKey(v).length <= 64, "Le numéro de commande commence par « SAL » (ou « sal_ »). Copiez-le tel qu'il apparaît dans l'e-mail de la boutique.")
+  .transform((v) => (/^sal_/i.test(v) ? `sal_${v.slice(4)}` : purchaseCodeKey(v)));
+
+/** Identifiants possibles d'une commande pour l'API (« sal_… ») à partir du code saisi */
+export function saleIdCandidates(code: string): string[] {
+  if (/^sal_/i.test(code)) return [`sal_${code.slice(4)}`];
+  const rest = purchaseCodeKey(code).slice(3);
+  return [...new Set([`sal_${rest.toLowerCase()}`, `sal_${rest}`])];
+}
 
 export interface VerifiedSale {
   id: string;
@@ -30,9 +49,12 @@ export interface VerifiedSale {
   soldAt: string | null;
 }
 
+/** Identifiant d'une vente tel que fourni par la boutique */
+const SALE_ID = /^[A-Za-z0-9_-]{4,80}$/;
+
 const money = z.object({ value: z.coerce.number(), currency: z.string() }).partial().nullish();
 const saleSchema = z.object({
-  id: z.string().regex(/^sal_[A-Za-z0-9]{2,60}$/),
+  id: z.string().regex(SALE_ID),
   status: z.string(),
   amount: money,
   product: z.object({ id: z.string() }).nullish(),
@@ -186,13 +208,16 @@ function toVerified(sale: Sale): VerifiedSale {
   };
 }
 
-/** Vérifie auprès de la boutique qu'une commande (sal_…) existe et est payée. */
+/** Vérifie auprès de la boutique qu'une commande existe et est payée. */
 export async function findPaidSale(rawCode: string): Promise<VerifiedSale> {
   const code = purchaseCodeSchema.parse(rawCode);
-  const body = await call(`/sales/${encodeURIComponent(code)}`);
-  const parsed = z.object({ data: saleSchema }).safeParse(body);
-  if (!body || !parsed.success || parsed.data.data.id !== code) throw new ChariowError("Commande introuvable.", "introuvable");
-  return toVerified(parsed.data.data);
+  for (const id of saleIdCandidates(code)) {
+    const body = await call(`/sales/${encodeURIComponent(id)}`);
+    if (!body) continue;
+    const parsed = z.object({ data: saleSchema }).safeParse(body);
+    if (parsed.success && purchaseCodeKey(parsed.data.data.id) === purchaseCodeKey(code)) return toVerified(parsed.data.data);
+  }
+  throw new ChariowError("Commande introuvable.", "introuvable");
 }
 
 /** Signature d'une notification (Pulse) : HMAC-SHA256 du corps brut, comparaison en temps constant. */
@@ -204,9 +229,92 @@ export function verifyPulseSignature(rawBody: string, header: string | null, sec
 }
 
 /** Vente extraite d'une notification « successful.sale » */
-export const pulseSaleSchema = z.object({
-  event: z.string(),
-  sale: z.object({ id: z.string().regex(/^sal_[A-Za-z0-9]{2,60}$/), status: z.string().nullish(), amount: money, completed_at: z.string().nullish(), created_at: z.string().nullish() }),
-  product: z.object({ id: z.string() }),
-  customer: z.object({ email: z.string().nullish() }).partial().nullish(),
-});
+export interface PulseSale {
+  id: string;
+  productId: string | null;
+  email: string | null;
+  amount: number | null;
+  currency: string | null;
+  soldAt: string | null;
+  status: string | null;
+}
+
+type Obj = Record<string, unknown>;
+const asObj = (v: unknown): Obj | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : null);
+const first = (v: unknown): Obj | null => (Array.isArray(v) ? asObj(v[0]) : asObj(v));
+const asText = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);
+
+/** Montant lisible : nombre, ou texte comme « 5 000 » / « 5000.00 » */
+function asAmount(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const text = asText(v);
+  if (!text) return null;
+  const n = Number(text.replace(/[\s\u00a0\u202f]/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Date ISO : texte, nombre (secondes ou millisecondes) ou objet { date } */
+function asDate(v: unknown): string | null {
+  const raw = asObj(v)?.date ?? v;
+  const d = typeof raw === "number" ? new Date(raw < 1e12 ? raw * 1000 : raw) : typeof raw === "string" ? new Date(raw.replace(" ", "T")) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
+}
+
+/**
+ * Lit une notification de vente de façon tolérante : la boutique peut ajouter des champs,
+ * imbriquer la vente dans « data » ou fournir les produits sous forme de liste. Seuls
+ * l'identifiant de la vente et celui du produit sont indispensables.
+ */
+export function extractPulseSale(payload: unknown): PulseSale | null {
+  const root = asObj(payload);
+  if (!root) return null;
+  const data = asObj(root.data);
+  const sale = asObj(root.sale) ?? asObj(data?.sale) ?? (data && asText(data.id)?.toLowerCase().startsWith("sal") ? data : null);
+  if (!sale) return null;
+  const id = asText(sale.id) ?? asText(sale.public_id);
+  if (!id || !SALE_ID.test(id)) return null;
+  const product =
+    asObj(root.product) ?? asObj(data?.product) ?? asObj(sale.product) ?? first(root.products) ?? first(sale.products) ?? asObj(first(sale.items)?.product) ?? first(sale.items);
+  const productId = asText(product?.id) ?? asText(product?.public_id);
+  const customer = asObj(root.customer) ?? asObj(data?.customer) ?? asObj(sale.customer) ?? asObj(root.buyer);
+  const email = asText(customer?.email)?.toLowerCase() ?? null;
+  const amountObj = asObj(sale.amount);
+  const status = asText(sale.status) ?? asText(asObj(sale.status)?.value);
+  return {
+    id,
+    productId: productId && /^[A-Za-z0-9_-]{2,60}$/.test(productId) ? productId : null,
+    email: email && email.length <= 254 && email.includes("@") ? email : null,
+    amount: asAmount(amountObj ? amountObj.value : sale.amount),
+    currency: asText(amountObj?.currency ?? sale.currency)?.toUpperCase().slice(0, 3) ?? null,
+    soldAt: asDate(sale.completed_at) ?? asDate(sale.created_at),
+    status: status?.toLowerCase() ?? null,
+  };
+}
+
+/**
+ * Description du contenu d'une notification non reconnue, pour le journal : noms des
+ * champs et types seulement (« texte », « nombre »…), jamais les valeurs. Seul le
+ * préfixe des identifiants est conservé (« sal_… », « prd_… »).
+ */
+export function payloadShape(payload: unknown, max = 600): string {
+  const walk = (v: unknown, depth: number, key = ""): string => {
+    if (v === null || v === undefined) return "nul";
+    if (Array.isArray(v)) return v.length ? `[${walk(v[0], depth, key)}]×${v.length}` : "[]";
+    if (typeof v === "object") {
+      if (depth >= 3) return "{…}";
+      const entries = Object.entries(v as Obj).slice(0, 20);
+      return `{${entries.map(([k, val]) => `${k.slice(0, 30)}:${walk(val, depth + 1, k)}`).join(",")}}`;
+    }
+    if (typeof v === "string") {
+      if (/^(id|public_id)$/.test(key)) {
+        const prefix = /^([a-z]{2,6})_/i.exec(v)?.[1];
+        return prefix ? `${prefix}_…(${v.length})` : `texte(${v.length})`;
+      }
+      // Valeurs techniques sans donnée personnelle : affichées pour comprendre le format
+      if (/^(event|status|currency|type)$/.test(key) && /^[A-Za-z._ -]{1,30}$/.test(v)) return `"${v}"`;
+      return "texte";
+    }
+    return typeof v === "number" ? "nombre" : typeof v === "boolean" ? "booléen" : typeof v;
+  };
+  return walk(payload, 0).slice(0, max);
+}

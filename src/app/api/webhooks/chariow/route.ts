@@ -1,6 +1,8 @@
 import { createServiceClient } from "@/lib/supabase/admin";
 import { redactErrorMessage } from "@/lib/security/redact";
-import { ChariowError, chariowConfigured, findPaidSale, pulseSaleSchema, verifyPulseSignature } from "@/lib/store/chariow";
+import { subscriptionsOf } from "@/server/jobs/notifications";
+import { deliverPush } from "@/server/push";
+import { ChariowError, chariowConfigured, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, verifyPulseSignature } from "@/lib/store/chariow";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +16,8 @@ type Verification = "api_boutique" | "signature_seule";
  * - La signature HMAC du corps brut est vérifiée avant toute lecture du contenu.
  * - Si la clé API est configurée, la vente est en plus revérifiée auprès de l'API.
  * - L'accès est activé pour le compte de même adresse e-mail s'il existait avant
- *   l'achat ; sinon l'acheteur saisit son numéro de commande (sal_…).
+ *   l'achat, ou celui où l'acheteur a déjà saisi son numéro de commande ; sinon il le saisit
+ *   plus tard (Profil > Abonnement). Chaque achat donne 12 mois d'accès.
  * Chaque notification signée est notée (Admin > Paiements). Les nouvelles tentatives
  * de la boutique sont sans effet : une vente n'est enregistrée qu'une fois.
  */
@@ -37,13 +40,13 @@ export async function POST(request: Request) {
     // Contenu illisible : noté plus bas
   }
   const event = String((payload as { event?: unknown } | null)?.event ?? request.headers.get("x-pulse-event") ?? "inconnu").slice(0, 60);
-  const parsed = pulseSaleSchema.safeParse(payload);
-  const saleId = parsed.success ? parsed.data.sale.id : null;
-  const productId = parsed.success ? parsed.data.product.id : null;
+  const extracted = extractPulseSale(payload);
+  const saleId = extracted?.id ?? null;
+  const productId = extracted?.productId ?? null;
 
   /** Réponse + trace dans le journal (Admin > Paiements). */
-  const done = async (result: string, verification: Verification | null, status = 200) => {
-    await db.from("store_pulse_deliveries").insert({ delivery_id: deliveryId, event, sale_id: saleId?.slice(0, 80) ?? null, product_id: productId?.slice(0, 80) ?? null, result, verification });
+  const done = async (result: string, verification: Verification | null, status = 200, detail: string | null = null) => {
+    await db.from("store_pulse_deliveries").insert({ delivery_id: deliveryId, event, sale_id: saleId?.slice(0, 80) ?? null, product_id: productId?.slice(0, 80) ?? null, result, verification, detail });
     const body = status === 200 ? { ok: true, resultat: result, verification } : { error: result };
     return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
   };
@@ -54,21 +57,22 @@ export async function POST(request: Request) {
   // signature valide, rien à activer
   const rawSaleId = (payload as { sale?: { id?: unknown } } | null)?.sale?.id;
   if (typeof rawSaleId === "string" && rawSaleId.startsWith("test_")) return done("vente_test", null);
-  // Contenu signé mais inattendu : rien n'est activé, inutile de réessayer
-  if (!parsed.success) return done("vente_illisible", null);
+  // Contenu signé mais inattendu : rien n'est activé, inutile de réessayer. La forme du
+  // contenu (noms des champs, sans les valeurs) est notée pour adapter la lecture.
+  if (!extracted || !extracted.productId) return done("vente_illisible", null, 200, payloadShape(payload));
 
   let sale = {
-    id: parsed.data.sale.id,
-    productId: parsed.data.product.id,
-    email: parsed.data.customer?.email ?? null,
-    amount: parsed.data.sale.amount?.value ?? null,
-    currency: parsed.data.sale.amount?.currency ?? null,
-    soldAt: parsed.data.sale.completed_at ?? parsed.data.sale.created_at ?? null,
+    id: extracted.id,
+    productId: extracted.productId,
+    email: extracted.email,
+    amount: extracted.amount,
+    currency: extracted.currency,
+    soldAt: extracted.soldAt,
   };
 
-  const signedStatusPaid = !parsed.data.sale.status || parsed.data.sale.status === "completed" || parsed.data.sale.status === "settled";
+  const signedStatusPaid = !extracted.status || extracted.status === "completed" || extracted.status === "settled";
   let verification: Verification = "signature_seule";
-  if (chariowConfigured()) {
+  if (chariowConfigured() && purchaseCodeSchema.safeParse(sale.id).success) {
     try {
       sale = await findPaidSale(sale.id);
       verification = "api_boutique";
@@ -91,5 +95,21 @@ export async function POST(request: Request) {
     p_sold_at: sale.soldAt ?? undefined,
   });
   if (error) return done(`erreur : ${redactErrorMessage(error.message, 40)}`, verification, 500);
+  if (data === "active" || data === "active_par_code") await notifyActivation(db, sale.id);
   return done(data ?? "inconnu", verification);
+}
+
+/** Accès activé par la notification : prévient le membre sur ses appareils (la notification in-app est créée en base). */
+async function notifyActivation(db: ReturnType<typeof createServiceClient>, saleId: string) {
+  try {
+    const { data: purchase } = await db.from("store_purchases").select("user_id, subscriptions(ends_at, subscription_plans(name))").eq("code_key", purchaseCodeKey(saleId)).maybeSingle();
+    if (!purchase?.user_id) return;
+    const targets = await subscriptionsOf(db, [purchase.user_id]);
+    if (!targets.length) return;
+    const plan = purchase.subscriptions?.subscription_plans?.name ?? "Premium";
+    const res = await deliverPush(targets, { title: `Votre accès ${plan} est actif`, body: "Merci pour votre achat ! Il a été confirmé par la boutique.", url: "/profil/abonnement", tag: "abonnement" });
+    if (res.gone.length) await db.from("push_subscriptions").delete().in("id", res.gone);
+  } catch (e) {
+    console.error("[boutique] notification d'activation", e);
+  }
 }

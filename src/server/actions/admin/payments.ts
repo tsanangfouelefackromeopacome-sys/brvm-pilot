@@ -12,11 +12,11 @@ const DENIED: ActionResult = { ok: false, error: "Accès réservé aux administr
 const reviewSchema = z.object({
   subscriptionId: z.uuid(),
   approve: z.boolean(),
-  months: z.coerce.number().int().min(0).max(24),
+  months: z.coerce.number().int().min(1).max(12),
   note: z.string().trim().max(300).optional(),
 });
 
-const durationText = (months: number) => (months === 0 ? "sans limite de durée" : `pour ${months} mois`);
+const durationText = (months: number) => `pour ${months} mois`;
 
 /**
  * Validation d'une demande d'abonnement APRÈS vérification réelle de la réception
@@ -41,7 +41,11 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
     p_months: months,
     p_note: note || undefined,
   });
-  if (error) return { ok: false, error: error.code === "P0002" ? "Demande introuvable ou déjà traitée." : "Opération impossible." };
+  if (error)
+    return {
+      ok: false,
+      error: error.code === "P0002" ? "Demande introuvable ou déjà traitée." : error.code === "23505" ? "Ce code a déjà activé un autre compte : validation refusée." : "Opération impossible.",
+    };
 
   const email = sub?.profiles?.email;
   if (email) {
@@ -68,7 +72,7 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
 const grantSchema = z.object({
   userId: z.uuid(),
   planCode: z.enum(["premium", "expert"]),
-  months: z.coerce.number().int().min(0).max(24),
+  months: z.coerce.number().int().min(1).max(12),
   note: z.string().trim().max(300).optional(),
 });
 

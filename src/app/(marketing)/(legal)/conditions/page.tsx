@@ -51,7 +51,7 @@ export default function ConditionsPage() {
             <Link href="/tarifs" className="text-gold-text hover:underline">
               Tarifs
             </Link>
-            ; il s&apos;agit d&apos;achats uniques, dont l&apos;accès est sans limite de durée. Les prix peuvent évoluer pour les achats futurs.
+            ; chaque achat donne accès aux fonctionnalités correspondantes pendant 12 mois, renouvelables par un nouvel achat (l&apos;e-book acheté reste acquis). Un numéro de commande n&apos;active qu&apos;un seul compte. Les prix peuvent évoluer pour les achats futurs.
           </li>
           <li>
             Le paiement s&apos;effectue sur la boutique en ligne externe (Chariow). Un accès n&apos;est activé que si l&apos;achat est confirmé : soit

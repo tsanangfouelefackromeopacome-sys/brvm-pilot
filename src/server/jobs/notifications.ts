@@ -139,3 +139,37 @@ export async function sendDividendAlerts(db: Service, today: string) {
   }
   return { sent };
 }
+
+/**
+ * Échéances des accès payants : rappels 30, 7 et 1 jour avant la fin, puis avis
+ * d'expiration (notifications créées en base, une seule fois par étape), envoyés
+ * aussi sur les appareils autorisés.
+ */
+export async function sendSubscriptionReminders(db: Service) {
+  const { data: reminders, error } = await db.rpc("subscription_reminders");
+  if (error) throw new Error(`rappels : ${error.message}`);
+  const { data: expired, error: expireError } = await db.rpc("expire_subscriptions");
+  if (expireError) throw new Error(`expiration : ${expireError.message}`);
+
+  let pushed = 0;
+  const gone: string[] = [];
+  const send = async (userId: string, title: string, body: string) => {
+    const targets = await subscriptionsOf(db, [userId]);
+    if (!targets.length) return;
+    const res = await deliverPush(targets, { title, body, url: "/profil/abonnement", tag: "abonnement" });
+    pushed += res.sent;
+    gone.push(...res.gone);
+  };
+  for (const r of reminders ?? []) {
+    await send(
+      r.user_id,
+      r.stage === 1 ? `Votre accès ${r.plan_name} se termine demain` : `Votre accès ${r.plan_name} se termine dans ${r.stage} jours`,
+      "Renouvelez-le pour garder l'Académie complète et toutes les fonctionnalités Premium.",
+    );
+  }
+  for (const e of expired ?? []) {
+    await send(e.user_id, `Votre accès ${e.plan_name} est arrivé à échéance`, "Renouvelez votre accès pour retrouver l'Académie complète. Vos données restent conservées.");
+  }
+  if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
+  return { reminders: reminders?.length ?? 0, expired: expired?.length ?? 0, push: pushed };
+}

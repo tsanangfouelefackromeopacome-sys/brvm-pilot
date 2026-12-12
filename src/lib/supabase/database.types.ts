@@ -663,14 +663,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_fcfa": number,"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_via": string | null,"created_at": string,"currency": string,"id": string,"metadata": NonNullable<Json>,"provider": string,"provider_reference": string | null,"purpose": string,"status": string,"updated_at": string,"user_id": string | null
+                    "amount_fcfa": number,"code_key": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"confirmed_via": string | null,"created_at": string,"currency": string,"id": string,"metadata": NonNullable<Json>,"provider": string,"provider_reference": string | null,"purpose": string,"status": string,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_fcfa": number,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider": string,"provider_reference"?: string | null,"purpose": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                    "amount_fcfa": number,"code_key"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider": string,"provider_reference"?: string | null,"purpose": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "amount_fcfa"?: number,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider"?: string,"provider_reference"?: string | null,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
+                    "amount_fcfa"?: number,"code_key"?: never,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"confirmed_via"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"provider"?: string,"provider_reference"?: string | null,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -907,28 +907,28 @@ isOneToOne: false
                   ]
                 },"store_pulse_deliveries": {
                   Row: {
-                    "delivery_id": string | null,"event": string,"id": string,"product_id": string | null,"received_at": string,"result": string,"sale_id": string | null,"verification": string | null
+                    "delivery_id": string | null,"detail": string | null,"event": string,"id": string,"product_id": string | null,"received_at": string,"result": string,"sale_id": string | null,"verification": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "delivery_id"?: string | null,"event": string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result": string,"sale_id"?: string | null,"verification"?: string | null
+                    "delivery_id"?: string | null,"detail"?: string | null,"event": string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result": string,"sale_id"?: string | null,"verification"?: string | null
                   }
                   Update: {
-                    "delivery_id"?: string | null,"event"?: string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result"?: string,"sale_id"?: string | null,"verification"?: string | null
+                    "delivery_id"?: string | null,"detail"?: string | null,"event"?: string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result"?: string,"sale_id"?: string | null,"verification"?: string | null
                   }
                   Relationships: [
                     
                   ]
                 },"store_purchases": {
                   Row: {
-                    "amount": number | null,"claimed_at": string | null,"created_at": string,"currency": string | null,"customer_email": string | null,"id": string,"plan_code": string,"provider": string,"sale_id": string,"sold_at": string | null,"source": string,"store_product_id": string,"subscription_id": string | null,"user_id": string | null
+                    "amount": number | null,"claimed_at": string | null,"code_key": string | null,"created_at": string,"currency": string | null,"customer_email": string | null,"id": string,"plan_code": string,"provider": string,"sale_id": string,"sold_at": string | null,"source": string,"store_product_id": string,"subscription_id": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"claimed_at"?: string | null,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code": string,"provider"?: string,"sale_id": string,"sold_at"?: string | null,"source": string,"store_product_id": string,"subscription_id"?: string | null,"user_id"?: string | null
+                    "amount"?: number | null,"claimed_at"?: string | null,"code_key"?: never,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code": string,"provider"?: string,"sale_id": string,"sold_at"?: string | null,"source": string,"store_product_id": string,"subscription_id"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "amount"?: number | null,"claimed_at"?: string | null,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code"?: string,"provider"?: string,"sale_id"?: string,"sold_at"?: string | null,"source"?: string,"store_product_id"?: string,"subscription_id"?: string | null,"user_id"?: string | null
+                    "amount"?: number | null,"claimed_at"?: string | null,"code_key"?: never,"created_at"?: string,"currency"?: string | null,"customer_email"?: string | null,"id"?: string,"plan_code"?: string,"provider"?: string,"sale_id"?: string,"sold_at"?: string | null,"source"?: string,"store_product_id"?: string,"subscription_id"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -961,14 +961,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "created_at": string,"ends_at": string | null,"granted_by": string | null,"id": string,"payment_id": string | null,"plan_id": string,"source": string,"starts_at": string | null,"status": string,"user_id": string
+                    "created_at": string,"ends_at": string | null,"granted_by": string | null,"id": string,"payment_id": string | null,"plan_id": string,"reminder_stage": number | null,"source": string,"starts_at": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id": string,"source": string,"starts_at"?: string | null,"status"?: string,"user_id": string
+                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id": string,"reminder_stage"?: number | null,"source": string,"starts_at"?: string | null,"status"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id"?: string,"source"?: string,"starts_at"?: string | null,"status"?: string,"user_id"?: string
+                    "created_at"?: string,"ends_at"?: string | null,"granted_by"?: string | null,"id"?: string,"payment_id"?: string | null,"plan_id"?: string,"reminder_stage"?: number | null,"source"?: string,"starts_at"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1166,7 +1166,9 @@ isOneToOne: false
 { Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string,"p_user_id": string }; Returns: string
                            },
 "expire_subscriptions":
-{ Args: Record<PropertyKey, never>; Returns: number
+{ Args: Record<PropertyKey, never>; Returns: {
+              "plan_name": string,"user_id": string
+            }[]
                            },
 "get_course_outline":
 { Args: { "p_course_id": string }; Returns: {
@@ -1190,10 +1192,16 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"link_purchase_to_validated_payment":
+{ Args: { "p_purchase_id": string }; Returns: string
+                           },
 "market_source_status":
 { Args: { "p_code": string }; Returns: {
               "code": string,"is_demo": boolean,"last_sync_at": string,"name": string,"provider": string,"status": string
             }[]
+                           },
+"purchase_code_key":
+{ Args: { "p_code": string }; Returns: string
                            },
 "record_store_sale":
 { Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string }; Returns: string
@@ -1206,6 +1214,11 @@ isOneToOne: false
                            },
 "submit_quiz_attempt":
 { Args: { "p_answers": Json,"p_quiz_id": string }; Returns: Json
+                           },
+"subscription_reminders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ends_at": string,"plan_name": string,"stage": number,"user_id": string
+            }[]
                            }
           }
           Enums: {

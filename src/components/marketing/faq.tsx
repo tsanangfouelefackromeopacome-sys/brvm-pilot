@@ -24,7 +24,7 @@ export const LANDING_FAQ = [
   },
   {
     q: "Combien coûte BRVM PILOT ?",
-    a: "Le plan Gratuit permet de découvrir l'essentiel, sans limite de durée. L'achat de l'e-book « La BRVM pour les Nuls » (5 000 FCFA, paiement unique) débloque Premium : toute l'Académie et les fonctionnalités avancées. L'Accompagnement (30 000 FCFA) ajoute un suivi personnalisé avec le fondateur.",
+    a: "Le plan Gratuit permet de découvrir l'essentiel, sans limite de durée. L'achat de l'e-book « La BRVM pour les Nuls » (5 000 FCFA) débloque Premium pendant 12 mois : toute l'Académie et les fonctionnalités avancées. L'Accompagnement (30 000 FCFA) ajoute un suivi personnalisé avec le fondateur. Chaque accès se renouvelle par un nouvel achat, qui s'ajoute à la durée restante.",
   },
 ];
 

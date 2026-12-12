@@ -8,15 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { reviewSubscriptionAction, updatePlanAction } from "@/server/actions/admin/payments";
 
-/** Durées d'accès proposées ; 0 = sans limite de durée */
-export const ACCESS_DURATIONS = [
-  { value: "1", label: "1 mois" },
-  { value: "3", label: "3 mois" },
-  { value: "6", label: "6 mois" },
-  { value: "12", label: "12 mois" },
-  { value: "24", label: "24 mois" },
-  { value: "0", label: "Sans limite" },
-];
+/** Durées d'accès proposées : de 1 à 12 mois (plus d'accès sans limite de durée) */
+export const ACCESS_DURATIONS = Array.from({ length: 12 }, (_, i) => ({ value: String(12 - i), label: `${12 - i} mois` }));
 
 export function ReviewRequestForm({ subscriptionId }: { subscriptionId: string }) {
   const [months, setMonths] = useState("12");

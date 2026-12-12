@@ -13,13 +13,14 @@ export const metadata: Metadata = { title: "Paiements · Administration" };
 
 /** Ce que l'application a fait d'une notification de la boutique */
 const PULSE_RESULT: Record<string, string> = {
-  active: "Accès activé",
+  active: "Accès activé (même adresse e-mail)",
+  active_par_code: "Accès activé : numéro déjà saisi par le membre",
   deja_active: "Déjà activé (nouvelle tentative)",
   en_attente_code: "En attente du numéro de commande",
   produit_ignore: "Produit sans offre BRVM PILOT",
   evenement_ignore: "Événement ignoré",
   vente_test: "Essai envoyé par Chariow : rien à activer",
-  vente_illisible: "Contenu inattendu",
+  vente_illisible: "Contenu non reconnu",
   vente_introuvable: "Vente inconnue de la boutique (test ?)",
   vente_non_payee: "Vente non payée",
   boutique_injoignable: "Boutique injoignable, nouvelle tentative prévue",
@@ -46,7 +47,7 @@ export default async function AdminPaymentsPage() {
       .select("id, sale_id, plan_code, customer_email, amount, currency, sold_at, source, claimed_at, created_at, profiles(email)")
       .order("created_at", { ascending: false })
       .limit(30),
-    supabase.from("store_pulse_deliveries").select("id, event, sale_id, result, verification, received_at").order("received_at", { ascending: false }).limit(15),
+    supabase.from("store_pulse_deliveries").select("id, event, sale_id, result, verification, detail, received_at").order("received_at", { ascending: false }).limit(15),
   ]);
   const shopKey = chariowConfigured();
   const shopPulse = chariowPulseConfigured();
@@ -100,7 +101,7 @@ export default async function AdminPaymentsPage() {
 
       <SectionCard
         title="Boutique Chariow"
-        description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande (sal_…) dans Profil > Abonnement."
+        description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande dans Profil > Abonnement ; un numéro saisi avant la confirmation s'active dès que la boutique la notifie. Chaque achat donne 12 mois d'accès."
       >
         <div className="space-y-6 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -150,6 +151,12 @@ export default async function AdminPaymentsPage() {
                       <span className="block text-xs text-muted-foreground">
                         {d.verification === "api_boutique" ? "Vérifiée auprès de la boutique (clé API valide)" : d.verification === "signature_seule" ? "Signature valide, sans vérification par la clé API" : "Signature valide"}
                       </span>
+                      {d.detail && (
+                        <details className="mt-1 text-xs text-muted-foreground">
+                          <summary className="cursor-pointer">Format reçu (noms des champs, sans les valeurs)</summary>
+                          <code className="mt-1 block font-mono break-all">{d.detail}</code>
+                        </details>
+                      )}
                     </span>
                     <Badge variant="outline">{PULSE_RESULT[d.result] ?? d.result}</Badge>
                   </li>

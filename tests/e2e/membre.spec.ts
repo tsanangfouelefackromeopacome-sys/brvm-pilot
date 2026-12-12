@@ -85,4 +85,25 @@ test.describe("Membre", () => {
     await expect(page.getByText("Espace administrateur")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Utilisateurs" })).toHaveCount(0);
   });
+  test("abonnement : le numéro de commande est enregistré en attente, puis la demande peut être annulée", async ({ page }) => {
+    await page.goto("/profil/abonnement");
+    await expect(page.getByText(/12 mois d'accès/).first()).toBeVisible();
+    // Une demande restée d'un essai précédent est d'abord annulée
+    if (await page.getByRole("button", { name: "Annuler la demande" }).isVisible()) {
+      await page.getByRole("button", { name: "Annuler la demande" }).click();
+      await page.getByRole("button", { name: "Confirmer" }).click();
+      await expect(page.getByText("Demande annulée.")).toBeVisible();
+      await page.reload();
+    }
+    await page.getByLabel("Code reçu après l'achat").fill(`SALTESTE2E${Date.now()}`);
+    await page.getByLabel(/Je confirme avoir acheté cette offre/).check();
+    await page.getByRole("button", { name: "Activer mon accès" }).click();
+    await expect(page.getByText(/Numéro de commande enregistré/).first()).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText(/s'active automatiquement dès que la boutique confirme l'achat/)).toBeVisible();
+    await page.getByRole("button", { name: "Annuler la demande" }).click();
+    await page.getByRole("button", { name: "Confirmer" }).click();
+    await expect(page.getByText("Demande annulée.")).toBeVisible();
+  });
 });

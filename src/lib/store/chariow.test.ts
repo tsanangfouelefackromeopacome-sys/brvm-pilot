@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChariowError, checkChariowKey, findPaidSale, pulseSaleSchema, purchaseCodeSchema, verifyPulseSignature } from "./chariow";
+import { ChariowError, checkChariowKey, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, saleIdCandidates, verifyPulseSignature } from "./chariow";
 
 const SECRET = "whsec_test_secret";
 const sign = (body: string, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body, "utf8").digest("hex")}`;
@@ -29,24 +29,62 @@ describe("purchaseCodeSchema", () => {
     expect(purchaseCodeSchema.parse("sal_ abc 123")).toBe("sal_abc123");
   });
 
+  it("accepte le numéro tel que l'e-mail de la boutique l'affiche (majuscules, sans séparateur)", () => {
+    expect(purchaseCodeSchema.parse("SALEGRBG5BJSCQ")).toBe("SALEGRBG5BJSCQ");
+    expect(purchaseCodeSchema.parse(" sal-egrbg 5bjscq ")).toBe("SALEGRBG5BJSCQ");
+    expect(purchaseCodeKey("sal_egrbg5bjscq")).toBe(purchaseCodeKey("SALEGRBG5BJSCQ"));
+  });
+
   it("refuse tout autre code (numéro de transaction, caractères inattendus)", () => {
     expect(purchaseCodeSchema.safeParse("TX-998877").success).toBe(false);
     expect(purchaseCodeSchema.safeParse("CI241211.1530.A12345").success).toBe(false);
     expect(purchaseCodeSchema.safeParse("sal_<script>").success).toBe(false);
     expect(purchaseCodeSchema.safeParse("sal_").success).toBe(false);
+    expect(purchaseCodeSchema.safeParse("SAL12").success).toBe(false);
+  });
+
+  it("déduit les identifiants possibles pour l'API", () => {
+    expect(saleIdCandidates("sal_AbC123")).toEqual(["sal_AbC123"]);
+    expect(saleIdCandidates("SALEGRBG5BJSCQ")).toEqual(["sal_egrbg5bjscq", "sal_EGRBG5BJSCQ"]);
   });
 });
 
-describe("pulseSaleSchema", () => {
-  it("lit une notification de vente", () => {
-    const parsed = pulseSaleSchema.parse({
+describe("extractPulseSale", () => {
+  it("lit une notification de vente au format documenté", () => {
+    const sale = extractPulseSale({
       event: "successful.sale",
       sale: { id: "sal_xyz789abc", status: "completed", amount: { value: 5000, currency: "XOF", formatted: "5 000 F" }, completed_at: "2026-12-10T10:32:00+00:00" },
       product: { id: "prd_zdl29x", name: "E-book" },
-      customer: { email: "client@exemple.test" },
+      customer: { email: "Client@Exemple.test" },
     });
-    expect(parsed.sale.amount?.value).toBe(5000);
-    expect(parsed.product.id).toBe("prd_zdl29x");
+    expect(sale).toEqual({ id: "sal_xyz789abc", productId: "prd_zdl29x", email: "client@exemple.test", amount: 5000, currency: "XOF", soldAt: "2026-12-10T10:32:00.000Z", status: "completed" });
+  });
+
+  it("tolère les variantes : vente dans « data », produits en liste, montant en texte, date en objet", () => {
+    const sale = extractPulseSale({
+      event: "successful.sale",
+      data: { sale: { id: "sal_AbC-123_x", status: { value: "Completed" }, amount: { value: "5 000", currency: "xof" }, created_at: { date: "2026-12-10 10:32:00" }, items: [{ product: { id: "prd_m9s4lf" } }] } },
+      customer: null,
+    });
+    expect(sale).toMatchObject({ id: "sal_AbC-123_x", productId: "prd_m9s4lf", email: null, amount: 5000, currency: "XOF", status: "completed" });
+    expect(sale?.soldAt).toMatch(/^2026-12-10T/);
+  });
+
+  it("ne reconnaît pas un contenu sans vente", () => {
+    expect(extractPulseSale(null)).toBeNull();
+    expect(extractPulseSale({ event: "successful.sale" })).toBeNull();
+    expect(extractPulseSale({ sale: { id: "<script>" }, product: { id: "prd_x1" } })).toBeNull();
+    expect(extractPulseSale({ sale: { id: "sal_abc" } })?.productId).toBeNull();
+  });
+
+  it("décrit un contenu non reconnu sans aucune valeur personnelle", () => {
+    const shape = payloadShape({ event: "successful.sale", sale: { id: "sal_secret123", amount: { value: 5000 } }, customer: { email: "client@exemple.test", name: "Awa" }, items: [{ id: "prd_x" }] });
+    expect(shape).toContain('event:"successful.sale"');
+    expect(shape).toContain("id:sal_…(13)");
+    expect(shape).toContain("email:texte");
+    expect(shape).not.toContain("client@");
+    expect(shape).not.toContain("Awa");
+    expect(shape).not.toContain("secret123");
   });
 });
 
@@ -79,6 +117,12 @@ describe("findPaidSale", () => {
     const [calledUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(calledUrl).toBe("https://api.chariow.com/v1/sales/sal_abc123");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk_test_cle_factice");
+  });
+
+  it("retrouve une vente saisie au format de l'e-mail (SAL… en majuscules)", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: sale({ id: "sal_abc123" }) }));
+    expect((await findPaidSale("SALABC123")).id).toBe("sal_abc123");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.chariow.com/v1/sales/sal_abc123");
   });
 
   it("refuse une commande introuvable ou non payée", async () => {
