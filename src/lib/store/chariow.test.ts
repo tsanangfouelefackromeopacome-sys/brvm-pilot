@@ -120,9 +120,19 @@ describe("findPaidSale", () => {
       refusal: { missingScopes: ["sales.read"], message: "This credential is missing the required scope: sales.read." },
     });
     // 403 sans explication lisible
-    fetchMock.mockResolvedValueOnce(new Response("<html>Forbidden</html>", { status: 403 }));
+    // 403 d'un pare-feu (page HTML) : détail technique lisible, sans balises ni clé
+    fetchMock.mockResolvedValueOnce(
+      new Response("<html><head><style>p{}</style></head><body><h1>Sorry, you have been blocked</h1> sk_secret123</body></html>", {
+        status: 403,
+        headers: { "content-type": "text/html; charset=UTF-8", server: "cloudflare" },
+      }),
+    );
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    expect(await checkChariowKey()).toEqual({ status: "sans_permission", refusal: { missingScopes: [], message: null } });
+    expect(await checkChariowKey()).toEqual({
+      status: "sans_permission",
+      refusal: { missingScopes: [], message: null, detail: "HTTP 403 · text/html · serveur cloudflare · Sorry, you have been blocked sk_…" },
+    });
+    expect(fetchMock.mock.lastCall?.[1]?.headers).toMatchObject({ "User-Agent": expect.stringContaining("BRVM-PILOT") });
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect(await checkChariowKey()).toEqual({ status: "injoignable" });
     vi.stubEnv("CHARIOW_API_KEY", "");

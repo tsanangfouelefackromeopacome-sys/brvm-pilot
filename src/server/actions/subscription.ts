@@ -60,17 +60,35 @@ export async function claimStorePurchaseAction(code: string): Promise<ActionResu
   if (!user) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
   if (!rateLimit(`code-achat:${user.id}`, 8, 60 * 60 * 1000).ok) return { ok: false, error: "Trop d'essais. Réessayez dans une heure ou contactez le fondateur." };
 
-  let sale;
+  let sale: { id: string; productId: string; email: string | null; amount: number | null; currency: string | null; soldAt: string | null };
   try {
     sale = await findPaidSale(parsed.data);
   } catch (e) {
-    if (e instanceof ChariowError) {
-      if (e.kind === "introuvable") return { ok: false, error: "Commande introuvable. Vérifiez le numéro de commande (sal_…) dans l'e-mail de confirmation de la boutique." };
-      if (e.kind === "non_payee") return { ok: false, error: "Cette commande n'est pas encore confirmée comme payée par la boutique. Réessayez dans quelques minutes." };
-      if (e.kind === "non_configure") return { ok: false, error: "La vérification automatique est momentanément indisponible. Utilisez « Autre moyen : demande vérifiée par l'équipe » ci-dessous, ou contactez le fondateur." };
-      return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
+    if (e instanceof ChariowError && e.kind === "introuvable") return { ok: false, error: "Commande introuvable. Vérifiez le numéro de commande (sal_…) dans l'e-mail de confirmation de la boutique." };
+    if (e instanceof ChariowError && e.kind === "non_payee") return { ok: false, error: "Cette commande n'est pas encore confirmée comme payée par la boutique. Réessayez dans quelques minutes." };
+    // Lecture directe impossible (clé refusée, boutique injoignable) : la commande est-elle déjà
+    // enregistrée (notification signée d'une vente payée, ou vérification antérieure par l'API) ?
+    // Le numéro reçu par e-mail par l'acheteur en est la preuve.
+    const { data: notified } = await createServiceClient()
+      .from("store_purchases")
+      .select("sale_id, store_product_id, customer_email, amount, currency, sold_at")
+      .eq("sale_id", parsed.data)
+      .maybeSingle();
+    if (!notified) {
+      return {
+        ok: false,
+        error:
+          "La boutique n'a pas encore confirmé cette commande. Réessayez dans quelques minutes ; si le problème persiste, utilisez « Autre moyen : demande vérifiée par l'équipe » ci-dessous, ou contactez le fondateur.",
+      };
     }
-    return { ok: false, error: "Vérification impossible pour le moment." };
+    sale = {
+      id: notified.sale_id,
+      productId: notified.store_product_id,
+      email: notified.customer_email,
+      amount: notified.amount,
+      currency: notified.currency,
+      soldAt: notified.sold_at,
+    };
   }
 
   const { error } = await createServiceClient().rpc("claim_store_sale", {

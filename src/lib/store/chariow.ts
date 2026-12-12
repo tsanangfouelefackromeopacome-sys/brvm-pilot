@@ -63,28 +63,57 @@ export interface KeyRefusal {
   missingScopes: string[];
   /** Message de la boutique, nettoyé et raccourci */
   message: string | null;
+  /** Détail technique quand la réponse n'est pas celle de l'API (pare-feu, page HTML…) */
+  detail?: string;
 }
 
 const refusalSchema = z
   .object({
     message: z.string().nullish(),
+    error: z.string().nullish(),
     errors: z.union([z.object({ scopes: z.array(z.string()).nullish() }).partial(), z.array(z.unknown())]).nullish(),
   })
   .partial();
 
+/** Texte lisible et sans risque : balises HTML retirées, une éventuelle clé masquée, raccourci. */
+function cleanText(raw: string, max: number) {
+  return raw
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/sk_[A-Za-z0-9_-]+/g, "sk_…")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 async function readRefusal(res: Response): Promise<KeyRefusal> {
+  const text = await res.text().catch(() => "");
   let body: unknown = null;
   try {
-    body = JSON.parse((await res.text()).slice(0, 4000));
+    body = JSON.parse(text);
   } catch {
     body = null;
   }
   const parsed = refusalSchema.safeParse(body);
-  if (!parsed.success) return { missingScopes: [], message: null };
-  const errors = parsed.data.errors;
+  const errors = parsed.success ? parsed.data.errors : null;
   const scopes = errors && !Array.isArray(errors) ? (errors.scopes ?? []) : [];
-  const message = parsed.data.message?.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 240) || null;
-  return { missingScopes: scopes.filter((s) => /^[a-z]+(\.[a-z]+){1,2}$/.test(s)).slice(0, 10), message };
+  const said = parsed.success ? (parsed.data.message ?? parsed.data.error) : null;
+  const message = said ? cleanText(said, 240) || null : null;
+  const refusal: KeyRefusal = { missingScopes: scopes.filter((s) => /^[a-z]+(\.[a-z]+){1,2}$/.test(s)).slice(0, 10), message };
+  if (!message && !refusal.missingScopes.length) {
+    // Réponse inattendue : souvent un pare-feu devant l'API (Cloudflare) qui bloque la requête
+    const parts = [
+      `HTTP ${res.status}`,
+      res.headers.get("content-type")?.split(";")[0],
+      res.headers.get("server") && `serveur ${res.headers.get("server")}`,
+      res.headers.get("cf-mitigated") && `blocage ${res.headers.get("cf-mitigated")}`,
+      cleanText(text, 160) || "réponse vide",
+    ];
+    refusal.detail = parts.filter(Boolean).join(" · ");
+  }
+  return refusal;
 }
 
 export function chariowConfigured() {
@@ -102,7 +131,7 @@ async function call(path: string): Promise<unknown | null> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
-      headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/json", "User-Agent": "BRVM-PILOT/1.0 (verification des achats)" },
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
@@ -114,7 +143,7 @@ async function call(path: string): Promise<unknown | null> {
   if (res.status === 401 || res.status === 403) {
     const refusal = await readRefusal(res);
     console.error(
-      `[chariow] Clé API refusée par la boutique (HTTP ${res.status})${refusal.missingScopes.length ? `, permissions manquantes : ${refusal.missingScopes.join(", ")}` : ""}${refusal.message ? ` : ${refusal.message}` : ""}`,
+      `[chariow] Clé API refusée par la boutique (HTTP ${res.status})${refusal.missingScopes.length ? `, permissions manquantes : ${refusal.missingScopes.join(", ")}` : ""}${refusal.message ? ` : ${refusal.message}` : ""}${refusal.detail ? ` [${refusal.detail}]` : ""}`,
     );
     throw new ChariowError("Clé de la boutique refusée.", "non_configure", res.status, refusal);
   }

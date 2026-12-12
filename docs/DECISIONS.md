@@ -161,6 +161,10 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   sans redéploiement.
 - Le numéro WhatsApp du fondateur, visible sur la page de vente, n'est pas repris dans l'application :
   le contact passe par la page Contact.
+- Si l'API de la boutique refuse la clé ou ne répond pas, le numéro de commande saisi par le membre est
+  comparé aux ventes déjà enregistrées par une notification signée (vente payée). L'activation ne dépend
+  donc pas de la clé API, seulement du secret des notifications. Le test de la clé (Administration >
+  Paiements) affiche la réponse exacte de Chariow, y compris un éventuel blocage par son pare-feu.
 
 ## Citations signées par le fondateur et image à partager
 

@@ -139,7 +139,9 @@ export async function checkShopKeyAction(): Promise<ActionResult> {
       ok: false,
       error: missing
         ? `Clé reconnue, mais il lui manque la permission : ${missing}. Créez une nouvelle clé dans Chariow en cochant « Lire les ventes » (sales.read), remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement.${said}`
-        : `Clé reconnue, mais refusée par la boutique (erreur 403).${said || " Chariow n'a pas donné de raison."}`,
+        : refusal?.detail
+          ? `Requête refusée avant d'atteindre la boutique (erreur 403, sans message de Chariow) : probablement le pare-feu de Chariow qui bloque les serveurs de BRVM PILOT. Détail technique : ${refusal.detail}`
+          : `Clé reconnue, mais refusée par la boutique (erreur 403).${said || " Chariow n'a pas donné de raison."}`,
     };
   }
   if (status === "inconnue")
