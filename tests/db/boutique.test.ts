@@ -201,9 +201,13 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
       expect(essaiRes.status).toBe(200);
       expect(await essaiRes.json()).toMatchObject({ ok: true, resultat: "vente_illisible" });
 
+      // Essai envoyé depuis le tableau de bord Chariow
+      const testChariow = JSON.stringify({ event: "successful.sale", note: "This is a test pulse", sale: { id: "test_sale_abc", status: "completed" }, product: { id: "test_product_1" } });
+      expect(await (await post(sign(testChariow), testChariow)).json()).toMatchObject({ ok: true, resultat: "vente_test" });
+
       // Journal : chaque notification signée est notée (jamais les autres)
       const { data: journal } = await db.from("store_pulse_deliveries").select("event, sale_id, result, verification").gte("received_at", new Date(Date.now() - 60_000).toISOString()).order("received_at");
-      expect(journal?.map((j) => j.result)).toEqual(["active", "deja_active", "evenement_ignore", "vente_illisible"]);
+      expect(journal?.map((j) => j.result)).toEqual(["active", "deja_active", "evenement_ignore", "vente_illisible", "vente_test"]);
       expect(journal?.[0]).toMatchObject({ event: "successful.sale", sale_id: sale, verification: "signature_seule" });
 
       // Lecture du journal réservée aux administrateurs

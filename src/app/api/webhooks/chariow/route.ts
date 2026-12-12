@@ -50,7 +50,11 @@ export async function POST(request: Request) {
 
   // Les autres événements (vente abandonnée, licences…) ne concernent pas l'application
   if (event !== "successful.sale") return done("evenement_ignore", null);
-  // Contenu signé mais inattendu (ex. vente de test) : rien n'est activé, inutile de réessayer
+  // Essai envoyé depuis le tableau de bord Chariow (identifiants « test_… », champ « note ») :
+  // signature valide, rien à activer
+  const rawSaleId = (payload as { sale?: { id?: unknown } } | null)?.sale?.id;
+  if (typeof rawSaleId === "string" && rawSaleId.startsWith("test_")) return done("vente_test", null);
+  // Contenu signé mais inattendu : rien n'est activé, inutile de réessayer
   if (!parsed.success) return done("vente_illisible", null);
 
   let sale = {

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email";
+import { checkChariowKey } from "@/lib/store/chariow";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { zodFieldErrors, type ActionResult } from "../types";
 
@@ -122,4 +123,15 @@ export async function updatePlanAction(input: z.input<typeof planSchema>): Promi
   revalidatePath("/profil/abonnement");
   revalidatePath("/admin/paiements");
   return { ok: true, message: "Offre mise à jour." };
+}
+
+/** Vérifie que la clé API de la boutique Chariow est acceptée (aucune donnée de vente renvoyée). */
+export async function checkShopKeyAction(): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const status = await checkChariowKey();
+  if (status === "ok") return { ok: true, message: "Clé API valide : la boutique l'accepte. Les numéros de commande seront vérifiés automatiquement." };
+  if (status === "absente") return { ok: false, error: "Clé API absente : ajoutez CHARIOW_API_KEY dans Vercel, puis redéployez." };
+  if (status === "refusee") return { ok: false, error: "Clé refusée par la boutique : recréez-la dans Chariow avec la permission sales.read, puis remplacez-la dans Vercel." };
+  return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
 }

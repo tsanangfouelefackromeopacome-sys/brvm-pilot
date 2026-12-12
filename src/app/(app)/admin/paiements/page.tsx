@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PlanSettingsForm, ReviewRequestForm } from "@/components/admin/payment-forms";
+import { ShopKeyButton } from "@/components/admin/shop-key-button";
 import { SectionCard } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatFCFA } from "@/lib/format";
@@ -17,7 +18,8 @@ const PULSE_RESULT: Record<string, string> = {
   en_attente_code: "En attente du numéro de commande",
   produit_ignore: "Produit sans offre BRVM PILOT",
   evenement_ignore: "Événement ignoré",
-  vente_illisible: "Contenu inattendu (test ?)",
+  vente_test: "Essai envoyé par Chariow : rien à activer",
+  vente_illisible: "Contenu inattendu",
   vente_introuvable: "Vente inconnue de la boutique (test ?)",
   vente_non_payee: "Vente non payée",
   boutique_injoignable: "Boutique injoignable, nouvelle tentative prévue",
@@ -101,13 +103,14 @@ export default async function AdminPaymentsPage() {
         description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande (sal_…) dans Profil > Abonnement."
       >
         <div className="space-y-6 text-sm">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className={shopKey ? "border-positive/40 text-positive" : "border-negative/40 text-negative"}>
               Clé API (CHARIOW_API_KEY) : {shopKey ? "configurée" : "absente"}
             </Badge>
             <Badge variant="outline" className={shopPulse ? "border-positive/40 text-positive" : "border-negative/40 text-negative"}>
               Notifications (CHARIOW_PULSE_SECRET) : {shopPulse ? "configurées" : "absentes"}
             </Badge>
+            {shopKey && <ShopKeyButton />}
           </div>
 
           <div>

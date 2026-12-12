@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChariowError, findPaidSale, pulseSaleSchema, purchaseCodeSchema, verifyPulseSignature } from "./chariow";
+import { ChariowError, checkChariowKey, findPaidSale, pulseSaleSchema, purchaseCodeSchema, verifyPulseSignature } from "./chariow";
 
 const SECRET = "whsec_test_secret";
 const sign = (body: string, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body, "utf8").digest("hex")}`;
@@ -101,5 +101,18 @@ describe("findPaidSale", () => {
     await expect(findPaidSale("sal_abc123")).rejects.toMatchObject({ kind: "non_configure" });
     vi.stubEnv("CHARIOW_API_KEY", "");
     await expect(findPaidSale("sal_abc123")).rejects.toMatchObject({ kind: "non_configure" });
+  });
+
+  it("teste la clé API sans lire de données de vente", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: [], pagination: {} }));
+    expect(await checkChariowKey()).toBe("ok");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.chariow.com/v1/sales?per_page=1");
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect(await checkChariowKey()).toBe("refusee");
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(await checkChariowKey()).toBe("injoignable");
+    vi.stubEnv("CHARIOW_API_KEY", "");
+    expect(await checkChariowKey()).toBe("absente");
   });
 });

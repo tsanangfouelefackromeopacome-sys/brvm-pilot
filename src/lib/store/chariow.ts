@@ -85,6 +85,21 @@ async function call(path: string): Promise<unknown | null> {
   return res.json();
 }
 
+/**
+ * Vérifie que la clé API est acceptée par la boutique (lecture d'une seule vente).
+ * Ne renvoie aucune donnée de vente.
+ */
+export async function checkChariowKey(): Promise<"ok" | "absente" | "refusee" | "injoignable"> {
+  if (!chariowConfigured()) return "absente";
+  try {
+    await call("/sales?per_page=1");
+    return "ok";
+  } catch (e) {
+    if (e instanceof ChariowError && e.kind === "non_configure") return "refusee";
+    return "injoignable";
+  }
+}
+
 function toVerified(sale: Sale): VerifiedSale {
   if (!PAID.has(sale.status)) throw new ChariowError("Cette commande n'est pas encore payée.", "non_payee");
   if (!sale.product?.id) throw new ChariowError("Produit de la commande inconnu.", "introuvable");
