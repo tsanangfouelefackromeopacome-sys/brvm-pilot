@@ -109,7 +109,10 @@ describe("findPaidSale", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.chariow.com/v1/sales?per_page=1");
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 }));
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    expect(await checkChariowKey()).toBe("refusee");
+    expect(await checkChariowKey()).toBe("inconnue");
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 403 }));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect(await checkChariowKey()).toBe("sans_permission");
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect(await checkChariowKey()).toBe("injoignable");
     vi.stubEnv("CHARIOW_API_KEY", "");

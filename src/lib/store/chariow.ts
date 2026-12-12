@@ -48,6 +48,8 @@ export class ChariowError extends Error {
   constructor(
     message: string,
     readonly kind: "non_configure" | "introuvable" | "non_payee" | "indisponible",
+    /** Code HTTP renvoyé par la boutique, le cas échéant */
+    readonly httpStatus?: number,
   ) {
     super(message);
   }
@@ -63,7 +65,7 @@ export function chariowPulseConfigured() {
 }
 
 async function call(path: string): Promise<unknown | null> {
-  const key = process.env.CHARIOW_API_KEY;
+  const key = process.env.CHARIOW_API_KEY?.trim();
   if (!key) throw new ChariowError("Vérification automatique non configurée.", "non_configure");
   let res: Response;
   try {
@@ -79,7 +81,7 @@ async function call(path: string): Promise<unknown | null> {
   // Clé refusée (révoquée, ou sans la permission sales.read) : problème de configuration
   if (res.status === 401 || res.status === 403) {
     console.error(`[chariow] Clé API refusée par la boutique (HTTP ${res.status}) : vérifiez CHARIOW_API_KEY et la permission sales.read.`);
-    throw new ChariowError("Clé de la boutique refusée.", "non_configure");
+    throw new ChariowError("Clé de la boutique refusée.", "non_configure", res.status);
   }
   if (!res.ok) throw new ChariowError(`La boutique a répondu ${res.status}.`, "indisponible");
   return res.json();
@@ -89,13 +91,14 @@ async function call(path: string): Promise<unknown | null> {
  * Vérifie que la clé API est acceptée par la boutique (lecture d'une seule vente).
  * Ne renvoie aucune donnée de vente.
  */
-export async function checkChariowKey(): Promise<"ok" | "absente" | "refusee" | "injoignable"> {
+export async function checkChariowKey(): Promise<"ok" | "absente" | "inconnue" | "sans_permission" | "injoignable"> {
   if (!chariowConfigured()) return "absente";
   try {
     await call("/sales?per_page=1");
     return "ok";
   } catch (e) {
-    if (e instanceof ChariowError && e.kind === "non_configure") return "refusee";
+    // 401 : clé inconnue ou supprimée ; 403 : clé valide sans la permission « sales.read »
+    if (e instanceof ChariowError && e.kind === "non_configure") return e.httpStatus === 403 ? "sans_permission" : "inconnue";
     return "injoignable";
   }
 }

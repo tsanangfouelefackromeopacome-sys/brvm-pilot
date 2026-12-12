@@ -132,6 +132,9 @@ export async function checkShopKeyAction(): Promise<ActionResult> {
   const status = await checkChariowKey();
   if (status === "ok") return { ok: true, message: "Clé API valide : la boutique l'accepte. Les numéros de commande seront vérifiés automatiquement." };
   if (status === "absente") return { ok: false, error: "Clé API absente : ajoutez CHARIOW_API_KEY dans Vercel, puis redéployez." };
-  if (status === "refusee") return { ok: false, error: "Clé refusée par la boutique : recréez-la dans Chariow avec la permission sales.read, puis remplacez-la dans Vercel." };
+  if (status === "sans_permission")
+    return { ok: false, error: "Clé reconnue, mais sans la permission « sales.read » (lecture des ventes). Dans Chariow > Paramètres > Clés API, ajoutez cette permission à la clé : inutile de changer Vercel." };
+  if (status === "inconnue")
+    return { ok: false, error: "Clé inconnue de la boutique (erreur 401) : la valeur enregistrée dans Vercel n'est pas une clé active. Créez une nouvelle clé dans Chariow, remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement." };
   return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
 }
