@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseBocListing } from "./listing";
+import { bocVersion, parseBocListing } from "./listing";
 import { parseBoc, parseFrLongDate, parseFrNumber, parseFrShortDate, validateBoc } from "./parse";
 import { countryFromSymbol, displayNameFromBoc, sectorFromCode, slugify } from "./reference";
 import type { PdfPage } from "./types";
@@ -67,6 +67,14 @@ describe("Bulletin Officiel de la Cote", () => {
 });
 
 describe("liste publique des bulletins", () => {
+  it("reconnaît la version d'un bulletin republié (fichier « _2 »)", () => {
+    expect(bocVersion("https://www.brvm.org/sites/default/files/boc_20261207.pdf")).toBe(1);
+    expect(bocVersion("https://www.brvm.org/sites/default/files/boc_20261209_2.pdf")).toBe(2);
+    expect(bocVersion("https://www.brvm.org/sites/default/files/boc_20261209_3.pdf")).toBeGreaterThan(bocVersion("https://www.brvm.org/sites/default/files/boc_20261209_2.pdf"));
+    expect(bocVersion(null)).toBe(0);
+    expect(bocVersion("https://exemple.test/autre.pdf")).toBe(0);
+  });
+
   it("retient la date du titre, vérifiée avec le nom du fichier", () => {
     const entries = parseBocListing(fixture("liste.html"));
     expect(entries[0]).toEqual({

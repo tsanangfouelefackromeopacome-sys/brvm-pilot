@@ -17,4 +17,4 @@ export function purchaseLabel(code: string): string {
 
 /** Comment l'accès est activé après un achat sur la boutique */
 export const ACTIVATION_STEPS =
-  "Après l'achat sur la boutique sécurisée Chariow, saisissez dans votre espace le code ou le numéro de commande reçu par e-mail, ou contactez le fondateur : l'équipe vérifie l'achat puis active votre accès.";
+  "Après l'achat sur la boutique sécurisée Chariow, votre accès s'active tout seul si votre compte BRVM PILOT existe déjà avec la même adresse e-mail. Sinon, saisissez dans votre espace le numéro de commande (sal_…) reçu par e-mail, ou contactez le fondateur.";

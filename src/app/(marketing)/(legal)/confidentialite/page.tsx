@@ -78,7 +78,8 @@ export default function ConfidentialitePage() {
           </li>
           <li>
             <strong>Boutique en ligne (Chariow)</strong> : lorsque vous saisissez un numéro de commande, BRVM PILOT interroge la boutique pour vérifier que la vente est
-            payée. La boutique informe aussi BRVM PILOT de chaque vente de ses offres, afin d&apos;activer l&apos;accès du compte ayant la même adresse e-mail.
+            payée. La boutique informe aussi BRVM PILOT de chaque vente de ses offres, afin d&apos;activer l&apos;accès du compte qui existait déjà avec la même adresse
+            e-mail.
           </li>
           <li>L&apos;équipe d&apos;administration accède aux données strictement nécessaires (vérification des paiements, messages de contact, modération).</li>
         </ul>

@@ -55,12 +55,12 @@ export function StorePurchaseClaim({ shops, accountEmail, autoByEmail }: { shops
         </div>
         {autoByEmail && (
           <p className="mt-3 text-muted-foreground">
-            Astuce : achetez avec la même adresse e-mail que votre compte (<span className="font-medium break-all text-foreground">{accountEmail}</span>) et votre accès s'active tout seul, en général en moins d'une minute.
+            Astuce : achetez avec l'adresse e-mail de ce compte (<span className="font-medium break-all text-foreground">{accountEmail}</span>) et votre accès s'active tout seul, en général en moins d'une minute.
           </p>
         )}
         <p className="mt-4 font-medium">{autoByEmail ? "2. Pas encore activé ? Saisissez votre numéro de commande" : "2. Saisissez votre numéro de commande"}</p>
         <p className="mt-1 text-muted-foreground">
-          Il figure dans l'e-mail de confirmation envoyé par la boutique (numéro de commande commençant par « sal_ », ou numéro de transaction). La vérification est immédiate.
+          Il figure dans l'e-mail de confirmation envoyé par la boutique et commence par « sal_ ». Chaque achat a son propre numéro, qui ne peut activer qu'un seul compte. La vérification est immédiate.
         </p>
       </div>
 

@@ -65,7 +65,7 @@ export async function claimStorePurchaseAction(code: string): Promise<ActionResu
     sale = await findPaidSale(parsed.data);
   } catch (e) {
     if (e instanceof ChariowError) {
-      if (e.kind === "introuvable") return { ok: false, error: "Commande introuvable. Vérifiez le code dans l'e-mail de confirmation de la boutique (numéro de commande ou de transaction)." };
+      if (e.kind === "introuvable") return { ok: false, error: "Commande introuvable. Vérifiez le numéro de commande (sal_…) dans l'e-mail de confirmation de la boutique." };
       if (e.kind === "non_payee") return { ok: false, error: "Cette commande n'est pas encore confirmée comme payée par la boutique. Réessayez dans quelques minutes." };
       if (e.kind === "non_configure") return { ok: false, error: "La vérification automatique est momentanément indisponible. Utilisez « Autre moyen : demande vérifiée par l'équipe » ci-dessous, ou contactez le fondateur." };
       return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };

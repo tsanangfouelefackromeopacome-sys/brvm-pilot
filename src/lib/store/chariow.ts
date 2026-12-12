@@ -9,13 +9,17 @@ import { z } from "zod";
  */
 const API_URL = "https://api.chariow.com/v1";
 
-/** Code saisi par le membre : identifiant de vente (sal_…) ou identifiant de transaction */
+/**
+ * Numéro de commande saisi par le membre (sal_…, unique pour chaque achat, reçu
+ * par e-mail) : c'est la preuve d'achat. Le préfixe est normalisé (« SAL_ » → « sal_ »).
+ */
 export const purchaseCodeSchema = z
   .string()
   .trim()
-  .min(4, "Indiquez le code reçu après l'achat.")
-  .max(80, "Code trop long.")
-  .regex(/^[A-Za-z0-9_.:#-]+$/, "Ce code contient des caractères inattendus. Copiez-le tel qu'il apparaît dans l'e-mail.");
+  .min(1, "Indiquez le numéro de commande reçu après l'achat.")
+  .max(80, "Numéro trop long.")
+  .transform((v) => v.replace(/\s+/g, "").replace(/^sal_/i, "sal_"))
+  .pipe(z.string().regex(/^sal_[A-Za-z0-9]{2,60}$/, "Le numéro de commande commence par « sal_ ». Copiez-le tel qu'il apparaît dans l'e-mail de la boutique."));
 
 export interface VerifiedSale {
   id: string;
@@ -33,7 +37,6 @@ const saleSchema = z.object({
   amount: money,
   product: z.object({ id: z.string() }).nullish(),
   customer: z.object({ email: z.string().nullish() }).partial().nullish(),
-  payment: z.object({ transaction_id: z.string().nullish() }).partial().nullish(),
   completed_at: z.string().nullish(),
   created_at: z.string().nullish(),
 });
@@ -95,22 +98,13 @@ function toVerified(sale: Sale): VerifiedSale {
   };
 }
 
-/** Retrouve une vente payée à partir du code de commande (identifiant de vente ou de transaction). */
+/** Vérifie auprès de la boutique qu'une commande (sal_…) existe et est payée. */
 export async function findPaidSale(rawCode: string): Promise<VerifiedSale> {
   const code = purchaseCodeSchema.parse(rawCode);
-  if (/^sal_[A-Za-z0-9]{2,60}$/.test(code)) {
-    const body = await call(`/sales/${encodeURIComponent(code)}`);
-    const parsed = z.object({ data: saleSchema }).safeParse(body);
-    if (!body || !parsed.success) throw new ChariowError("Commande introuvable.", "introuvable");
-    return toVerified(parsed.data.data);
-  }
-  const body = await call(`/sales?search=${encodeURIComponent(code)}&per_page=10`);
-  const parsed = z.object({ data: z.array(z.unknown()) }).safeParse(body);
-  const sales = (parsed.success ? parsed.data.data : []).map((s) => saleSchema.safeParse(s)).filter((r) => r.success).map((r) => r.data);
-  // Correspondance exacte uniquement (la recherche de la boutique peut être approximative)
-  const match = sales.find((s) => s.id === code || s.payment?.transaction_id === code);
-  if (!match) throw new ChariowError("Commande introuvable.", "introuvable");
-  return toVerified(match);
+  const body = await call(`/sales/${encodeURIComponent(code)}`);
+  const parsed = z.object({ data: saleSchema }).safeParse(body);
+  if (!body || !parsed.success || parsed.data.data.id !== code) throw new ChariowError("Commande introuvable.", "introuvable");
+  return toVerified(parsed.data.data);
 }
 
 /** Signature d'une notification (Pulse) : HMAC-SHA256 du corps brut, comparaison en temps constant. */

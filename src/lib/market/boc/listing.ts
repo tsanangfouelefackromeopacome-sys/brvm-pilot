@@ -5,6 +5,16 @@ export const BOC_LISTING_URL = "https://www.brvm.org/fr/bulletins-officiels-de-l
 /** Seuls les fichiers BOC du site officiel sont téléchargés (aucune autre adresse n'est suivie). */
 export const BOC_FILE_RE = /^https:\/\/www\.brvm\.org\/sites\/default\/files\/boc_(\d{4})(\d{2})(\d{2})(?:_\d{1,2})?\.pdf$/;
 
+/**
+ * Numéro de version d'un bulletin d'après son fichier : « boc_20261209.pdf » = 1,
+ * « boc_20261209_2.pdf » = 2 (version republiée, corrigée). 0 si le lien n'est pas reconnu.
+ */
+export function bocVersion(url: string | null | undefined): number {
+  const m = url?.trim().match(/\/boc_\d{8}(?:_(\d{1,2}))?\.pdf$/);
+  if (!m) return 0;
+  return m[1] ? Number(m[1]) : 1;
+}
+
 export interface BocListingEntry {
   date: string;
   url: string;

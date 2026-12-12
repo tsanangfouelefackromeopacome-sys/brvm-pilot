@@ -11,7 +11,8 @@ const MAX_BODY = 256 * 1024;
  * Notifications (Pulses) de la boutique Chariow : événement « successful.sale ».
  * - La signature HMAC du corps brut est vérifiée avant toute lecture du contenu.
  * - Si la clé API est configurée, la vente est en plus revérifiée auprès de l'API.
- * - L'accès est activé pour le compte de même adresse e-mail (ou à sa création).
+ * - L'accès est activé pour le compte de même adresse e-mail s'il existait avant
+ *   l'achat ; sinon l'acheteur saisit son numéro de commande (sal_…).
  * Les nouvelles tentatives de la boutique sont sans effet : une vente n'est
  * enregistrée qu'une fois (identifiant de vente unique).
  */
@@ -71,5 +72,6 @@ export async function POST(request: Request) {
     p_sold_at: sale.soldAt ?? undefined,
   });
   if (error) return Response.json({ error: redactErrorMessage(error.message) }, { status: 500 });
-  return Response.json({ ok: true, resultat: data }, { headers: { "Cache-Control": "no-store" } });
+  // « verification » s'affiche dans l'onglet Deliveries du Pulse : utile pour vérifier la clé API
+  return Response.json({ ok: true, resultat: data, verification: verified ? "api_boutique" : "signature_seule" }, { headers: { "Cache-Control": "no-store" } });
 }

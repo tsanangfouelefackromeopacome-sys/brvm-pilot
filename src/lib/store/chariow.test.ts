@@ -23,10 +23,17 @@ describe("verifyPulseSignature", () => {
 });
 
 describe("purchaseCodeSchema", () => {
-  it("accepte un numéro de commande et refuse les caractères inattendus", () => {
+  it("accepte un numéro de commande sal_… et normalise sa saisie", () => {
     expect(purchaseCodeSchema.parse("  sal_abc123  ")).toBe("sal_abc123");
+    expect(purchaseCodeSchema.parse("SAL_abc123")).toBe("sal_abc123");
+    expect(purchaseCodeSchema.parse("sal_ abc 123")).toBe("sal_abc123");
+  });
+
+  it("refuse tout autre code (numéro de transaction, caractères inattendus)", () => {
+    expect(purchaseCodeSchema.safeParse("TX-998877").success).toBe(false);
+    expect(purchaseCodeSchema.safeParse("CI241211.1530.A12345").success).toBe(false);
     expect(purchaseCodeSchema.safeParse("sal_<script>").success).toBe(false);
-    expect(purchaseCodeSchema.safeParse("ab").success).toBe(false);
+    expect(purchaseCodeSchema.safeParse("sal_").success).toBe(false);
   });
 });
 
@@ -50,7 +57,6 @@ describe("findPaidSale", () => {
     amount: { value: 5000, currency: "xof" },
     product: { id: "prd_zdl29x" },
     customer: { email: "Client@Exemple.test" },
-    payment: { transaction_id: "TX-998877" },
     completed_at: "2026-12-10T10:32:00+00:00",
     ...over,
   });
@@ -75,19 +81,14 @@ describe("findPaidSale", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk_test_cle_factice");
   });
 
-  it("retrouve une vente par son numéro de transaction (correspondance exacte)", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ data: [sale({ id: "sal_autre", payment: { transaction_id: "TX-99887" } }), sale()] }));
-    expect((await findPaidSale("TX-998877")).id).toBe("sal_abc123");
-    expect(fetchMock.mock.calls[0][0]).toContain("/sales?search=TX-998877");
-  });
-
   it("refuse une commande introuvable ou non payée", async () => {
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 404 }));
     await expect(findPaidSale("sal_inconnu")).rejects.toMatchObject({ kind: "introuvable" });
     fetchMock.mockResolvedValueOnce(Response.json({ data: sale({ status: "awaiting_payment" }) }));
     await expect(findPaidSale("sal_abc123")).rejects.toMatchObject({ kind: "non_payee" });
-    fetchMock.mockResolvedValueOnce(Response.json({ data: [sale({ payment: { transaction_id: "TX-1" } })] }));
-    await expect(findPaidSale("TX-998877")).rejects.toMatchObject({ kind: "introuvable" });
+    // Réponse pour une autre commande : refusée
+    fetchMock.mockResolvedValueOnce(Response.json({ data: sale({ id: "sal_autre" }) }));
+    await expect(findPaidSale("sal_abc123")).rejects.toMatchObject({ kind: "introuvable" });
   });
 
   it("signale une boutique indisponible ou une clé absente", async () => {

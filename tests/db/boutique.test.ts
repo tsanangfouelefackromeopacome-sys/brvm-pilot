@@ -113,18 +113,25 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
     expect(after[0].subscription_plans?.code).toBe("expert");
   });
 
-  it("achat avant l'inscription : l'accès s'active à la création du compte", async () => {
+  it("compte créé après l'achat : pas d'activation par l'adresse e-mail seule, le numéro de commande reste exigé", async () => {
     const email = `futur-${run}@exemple.test`;
     const sale = saleId();
-    const { data } = await db.rpc("record_store_sale", { p_sale_id: sale, p_product_id: EBOOK, p_email: email });
-    expect(data).toBe("en_attente_compte");
+    const { data } = await db.rpc("record_store_sale", { p_sale_id: sale, p_product_id: EBOOK, p_email: email, p_sold_at: "2026-12-10T10:00:00Z" });
+    expect(data).toBe("en_attente_code");
     const { data: sansEmail } = await db.rpc("record_store_sale", { p_sale_id: saleId(), p_product_id: EBOOK, p_email: "" });
     expect(sansEmail).toBe("en_attente_code");
 
+    // Quelqu'un crée un compte avec l'adresse de l'acheteur : aucun accès
     const u = await newUser("futur", email);
-    const subs = await activeSubs(u.id);
-    expect(subs).toHaveLength(1);
-    expect(subs[0].subscription_plans?.code).toBe("premium");
+    expect(await activeSubs(u.id)).toHaveLength(0);
+    // Une nouvelle notification de la même vente n'y change rien
+    const { data: again } = await db.rpc("record_store_sale", { p_sale_id: sale, p_product_id: EBOOK, p_email: email, p_sold_at: "2026-12-10T10:00:00Z" });
+    expect(again).toBe("en_attente_code");
+    expect(await activeSubs(u.id)).toHaveLength(0);
+
+    // Avec le numéro de commande (preuve d'achat), l'accès s'active
+    expect((await db.rpc("claim_store_sale", { p_user_id: u.id, p_sale_id: sale, p_product_id: EBOOK, p_email: email })).error).toBeNull();
+    expect((await activeSubs(u.id))[0]?.subscription_plans?.code).toBe("premium");
 
     // La suppression du compte reste possible ; l'achat redevient activable
     await db.auth.admin.deleteUser(u.id);
@@ -161,7 +168,8 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
       const sale = saleId();
       const body = JSON.stringify({
         event: "successful.sale",
-        sale: { id: sale, status: "completed", amount: { value: 5000, currency: "XOF" }, completed_at: "2026-12-10T10:32:00+00:00" },
+        // Vente faite après la création du compte
+        sale: { id: sale, status: "completed", amount: { value: 5000, currency: "XOF" }, completed_at: new Date(Date.now() + 1000).toISOString() },
         product: { id: EBOOK, url: "https:\/\/boutique.test\/prd" },
         customer: { email: u.email },
       });
@@ -176,7 +184,7 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
 
       const ok = await post(sign(body));
       expect(ok.status).toBe(200);
-      expect(await ok.json()).toMatchObject({ ok: true, resultat: "active" });
+      expect(await ok.json()).toMatchObject({ ok: true, resultat: "active", verification: "signature_seule" });
       expect((await activeSubs(u.id))[0]?.subscription_plans?.code).toBe("premium");
 
       // Nouvelle tentative de la boutique : sans effet

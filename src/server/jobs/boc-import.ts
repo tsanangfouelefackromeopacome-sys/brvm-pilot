@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatDate, todayISO } from "@/lib/format";
-import { BOC_FILE_RE, BOC_LISTING_URL, parseBocListing, type BocListingEntry } from "@/lib/market/boc/listing";
+import { BOC_FILE_RE, BOC_LISTING_URL, bocVersion, parseBocListing, type BocListingEntry } from "@/lib/market/boc/listing";
 import { BocFormatError, parseBoc, validateBoc } from "@/lib/market/boc/parse";
 import { extractPdfPages } from "@/lib/market/boc/pdf";
 import { countryFromSymbol, displayNameFromBoc, sectorFromCode, slugify } from "@/lib/market/boc/reference";
@@ -205,11 +205,13 @@ export async function importLatestBoc(
     return { outcome: "format_inconnu", imported: [], message };
   }
 
-  // 2. Bulletins récents pas encore importés (le plus récent d'abord)
+  // 2. Bulletins récents pas encore importés (le plus récent d'abord), ou republiés
+  //    par la BRVM dans une version plus récente (fichier « _2 ») que celle importée
   const recent = entries.filter((e) => businessDaysBetween(e.date, today) <= BACKFILL_DAYS && e.date <= today);
-  const { data: done } = await db.from("market_sessions").select("session_date").in("session_date", recent.map((e) => e.date));
-  const doneDates = new Set((done ?? []).map((d) => d.session_date));
-  const pending = recent.filter((e) => !doneDates.has(e.date)).slice(0, opts.maxImports ?? MAX_IMPORTS_PER_RUN);
+  const { data: done } = await db.from("market_sessions").select("session_date, source_url").in("session_date", recent.map((e) => e.date));
+  const doneSources = new Map((done ?? []).map((d) => [d.session_date, d.source_url]));
+  const isNewer = (e: BocListingEntry) => doneSources.has(e.date) && bocVersion(e.url) > bocVersion(doneSources.get(e.date)) && bocVersion(doneSources.get(e.date)) > 0;
+  const pending = recent.filter((e) => !doneSources.has(e.date) || isNewer(e)).slice(0, opts.maxImports ?? MAX_IMPORTS_PER_RUN);
 
   if (!pending.length) {
     const latest = entries[0].date;
@@ -256,7 +258,7 @@ export async function importLatestBoc(
         db,
         trigger,
         "importe",
-        `Séance du ${formatDate(entry.date)} : ${r?.prices ?? 0} cours, ${payload.indices.length} indices` +
+        `${isNewer(entry) ? "Version corrigée publiée par la BRVM — " : ""}Séance du ${formatDate(entry.date)} : ${r?.prices ?? 0} cours, ${payload.indices.length} indices` +
           (r?.created_securities ? `, ${r.created_securities} nouvelle(s) société(s)` : "") +
           (r?.purged_demo ? ". Données de démonstration supprimées." : "."),
         entry.date,

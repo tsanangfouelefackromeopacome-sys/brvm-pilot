@@ -12,6 +12,9 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       value={value}
+      // Même texte côté serveur et navigateur (sinon la langue du serveur diffère)
+      locale="fr-FR"
+      getAriaValueText={(_formatted, v) => (v == null ? "En cours" : `${Math.round(v)} %`)}
       data-slot="progress"
       className={cn("flex flex-wrap gap-3", className)}
       {...props}

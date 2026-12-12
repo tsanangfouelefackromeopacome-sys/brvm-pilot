@@ -152,8 +152,11 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Activation automatique, mais jamais sur simple déclaration : soit la boutique notifie la vente
   (signature vérifiée), soit le serveur vérifie le numéro de commande auprès de l'API de la boutique.
   La demande vérifiée par l'équipe reste disponible en secours.
-- Correspondance par adresse e-mail pour que le cas le plus courant (même adresse sur la boutique et
-  dans l'application) ne demande aucune action ; le numéro de commande couvre les adresses différentes.
+- Correspondance par adresse e-mail pour que le cas le plus courant (compte existant, même adresse sur
+  la boutique) ne demande aucune action. Tant que les adresses ne sont pas confirmées par e-mail, elle
+  ne vaut que pour un compte créé avant l'achat ; sinon le numéro de commande `sal_…` (unique, reçu par
+  l'acheteur seul) est la preuve d'achat. Les numéros de transaction ne sont pas acceptés (plus faciles
+  à deviner).
 - Une vente n'active qu'un compte. Les liens et identifiants de produits restent en base, modifiables
   sans redéploiement.
 - Le numéro WhatsApp du fondateur, visible sur la page de vente, n'est pas repris dans l'application :

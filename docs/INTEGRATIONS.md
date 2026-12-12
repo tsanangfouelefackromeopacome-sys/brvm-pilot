@@ -149,12 +149,14 @@ plus manuel :
    `POST /api/webhooks/chariow`. La route vérifie la signature `x-chariow-signature` (HMAC-SHA256 du
    corps brut avec `CHARIOW_PULSE_SECRET`, comparaison à temps constant), revérifie la vente auprès de
    l'API si `CHARIOW_API_KEY` est définie, puis appelle `record_store_sale` : le compte ayant **la même
-   adresse e-mail** que l'acheteur est activé. Si le compte n'existe pas encore, il est activé **à sa
-   création** (déclencheur sur `profiles`).
-2. **Numéro de commande** : sur Profil > Abonnement, le membre saisit le numéro de commande (`sal_…`) ou
-   de transaction reçu par e-mail. Le serveur interroge l'API Chariow (`GET /v1/sales/{id}` ou
-   `GET /v1/sales?search=`) avec `CHARIOW_API_KEY`, exige le statut `completed` ou `settled` et un
-   produit reconnu, puis appelle `claim_store_sale`. Limite : 8 essais par heure et par compte.
+   adresse e-mail** que l'acheteur est activé, **seulement s'il existait avant l'achat**. Sinon, la vente
+   reste en attente de son numéro de commande (voir la limite ci-dessous). La réponse indique
+   `verification: "api_boutique"` (vente revérifiée avec la clé) ou `"signature_seule"` (clé absente ou
+   refusée) : visible dans l'onglet « Deliveries » du Pulse.
+2. **Numéro de commande** : sur Profil > Abonnement, le membre saisit le numéro de commande (`sal_…`,
+   unique pour chaque achat) reçu par e-mail. Le serveur interroge l'API Chariow (`GET /v1/sales/{id}`)
+   avec `CHARIOW_API_KEY`, exige le statut `completed` ou `settled` et un produit reconnu, puis appelle
+   `claim_store_sale`. Limite : 8 essais par heure et par compte.
 3. **Manuel** : le membre envoie une demande (ou contacte le fondateur) ; un administrateur vérifie
    l'achat dans le tableau de bord Chariow, puis valide la demande (Admin > Paiements) ou active l'offre
    directement depuis Admin > Utilisateurs (« Activer une offre »).
@@ -181,10 +183,12 @@ Règles communes (migration `20261219000200_achats_boutique.sql`) :
 Sans `CHARIOW_API_KEY`, le formulaire « numéro de commande » est remplacé par la demande vérifiée par
 l'équipe. Sans `CHARIOW_PULSE_SECRET`, la route répond 503 et la boutique réessaie plus tard.
 
-Limite connue : la confirmation d'inscription par e-mail étant désactivée, l'adresse d'un compte n'est
-pas prouvée. Une personne qui créerait un compte avec l'adresse d'un acheteur avant lui pourrait
-recevoir son accès ; l'acheteur garde son numéro de commande, et l'administrateur peut corriger
-(table `store_purchases`, Admin > Utilisateurs). Enjeu limité au prix de l'e-book.
+Sécurité tant que la confirmation d'inscription par e-mail est désactivée (migration
+`20261219000300`) : l'adresse d'un nouveau compte n'étant pas prouvée, elle ne suffit pas à activer un
+achat. Seul un compte **créé avant l'achat** est activé par l'adresse e-mail ; dans tous les autres cas,
+le numéro de commande (preuve d'achat reçue par l'acheteur seul) est exigé. Une fois les e-mails de
+confirmation activés (`AUTH_EMAILS=actifs`), l'activation automatique à la création du compte pourra
+être rétablie pour les adresses confirmées.
 
 ### Demande vérifiée par l'équipe (Mobile Money ou sans boutique)
 
