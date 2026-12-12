@@ -105,17 +105,27 @@ describe("findPaidSale", () => {
 
   it("teste la clé API sans lire de données de vente", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: [], pagination: {} }));
-    expect(await checkChariowKey()).toBe("ok");
+    expect(await checkChariowKey()).toEqual({ status: "ok" });
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.chariow.com/v1/sales?per_page=1");
-    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ message: "Invalid API key. Please check again.", errors: [] }, { status: 401 }));
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    expect(await checkChariowKey()).toBe("inconnue");
-    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 403 }));
+    expect(await checkChariowKey()).toEqual({ status: "inconnue", refusal: { missingScopes: [], message: "Invalid API key. Please check again." } });
+    // 403 : la boutique liste les permissions manquantes
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ message: "This credential is missing the required scope: sales.read.", data: [], errors: { scopes: ["sales.read", "<script>"] } }, { status: 403 }),
+    );
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    expect(await checkChariowKey()).toBe("sans_permission");
+    expect(await checkChariowKey()).toEqual({
+      status: "sans_permission",
+      refusal: { missingScopes: ["sales.read"], message: "This credential is missing the required scope: sales.read." },
+    });
+    // 403 sans explication lisible
+    fetchMock.mockResolvedValueOnce(new Response("<html>Forbidden</html>", { status: 403 }));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect(await checkChariowKey()).toEqual({ status: "sans_permission", refusal: { missingScopes: [], message: null } });
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    expect(await checkChariowKey()).toBe("injoignable");
+    expect(await checkChariowKey()).toEqual({ status: "injoignable" });
     vi.stubEnv("CHARIOW_API_KEY", "");
-    expect(await checkChariowKey()).toBe("absente");
+    expect(await checkChariowKey()).toEqual({ status: "absente" });
   });
 });

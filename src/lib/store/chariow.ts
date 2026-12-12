@@ -50,9 +50,41 @@ export class ChariowError extends Error {
     readonly kind: "non_configure" | "introuvable" | "non_payee" | "indisponible",
     /** Code HTTP renvoyé par la boutique, le cas échéant */
     readonly httpStatus?: number,
+    /** Explication renvoyée par la boutique quand elle refuse la clé (aucune donnée secrète) */
+    readonly refusal?: KeyRefusal,
   ) {
     super(message);
   }
+}
+
+/** Raison d'un refus de la clé, telle que l'indique la boutique (401/403) */
+export interface KeyRefusal {
+  /** Permissions manquantes (champ errors.scopes de la réponse 403) */
+  missingScopes: string[];
+  /** Message de la boutique, nettoyé et raccourci */
+  message: string | null;
+}
+
+const refusalSchema = z
+  .object({
+    message: z.string().nullish(),
+    errors: z.union([z.object({ scopes: z.array(z.string()).nullish() }).partial(), z.array(z.unknown())]).nullish(),
+  })
+  .partial();
+
+async function readRefusal(res: Response): Promise<KeyRefusal> {
+  let body: unknown = null;
+  try {
+    body = JSON.parse((await res.text()).slice(0, 4000));
+  } catch {
+    body = null;
+  }
+  const parsed = refusalSchema.safeParse(body);
+  if (!parsed.success) return { missingScopes: [], message: null };
+  const errors = parsed.data.errors;
+  const scopes = errors && !Array.isArray(errors) ? (errors.scopes ?? []) : [];
+  const message = parsed.data.message?.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 240) || null;
+  return { missingScopes: scopes.filter((s) => /^[a-z]+(\.[a-z]+){1,2}$/.test(s)).slice(0, 10), message };
 }
 
 export function chariowConfigured() {
@@ -80,8 +112,11 @@ async function call(path: string): Promise<unknown | null> {
   if (res.status === 404) return null;
   // Clé refusée (révoquée, ou sans la permission sales.read) : problème de configuration
   if (res.status === 401 || res.status === 403) {
-    console.error(`[chariow] Clé API refusée par la boutique (HTTP ${res.status}) : vérifiez CHARIOW_API_KEY et la permission sales.read.`);
-    throw new ChariowError("Clé de la boutique refusée.", "non_configure", res.status);
+    const refusal = await readRefusal(res);
+    console.error(
+      `[chariow] Clé API refusée par la boutique (HTTP ${res.status})${refusal.missingScopes.length ? `, permissions manquantes : ${refusal.missingScopes.join(", ")}` : ""}${refusal.message ? ` : ${refusal.message}` : ""}`,
+    );
+    throw new ChariowError("Clé de la boutique refusée.", "non_configure", res.status, refusal);
   }
   if (!res.ok) throw new ChariowError(`La boutique a répondu ${res.status}.`, "indisponible");
   return res.json();
@@ -91,15 +126,21 @@ async function call(path: string): Promise<unknown | null> {
  * Vérifie que la clé API est acceptée par la boutique (lecture d'une seule vente).
  * Ne renvoie aucune donnée de vente.
  */
-export async function checkChariowKey(): Promise<"ok" | "absente" | "inconnue" | "sans_permission" | "injoignable"> {
-  if (!chariowConfigured()) return "absente";
+export interface KeyCheck {
+  status: "ok" | "absente" | "inconnue" | "sans_permission" | "injoignable";
+  refusal?: KeyRefusal;
+}
+
+export async function checkChariowKey(): Promise<KeyCheck> {
+  if (!chariowConfigured()) return { status: "absente" };
   try {
     await call("/sales?per_page=1");
-    return "ok";
+    return { status: "ok" };
   } catch (e) {
-    // 401 : clé inconnue ou supprimée ; 403 : clé valide sans la permission « sales.read »
-    if (e instanceof ChariowError && e.kind === "non_configure") return e.httpStatus === 403 ? "sans_permission" : "inconnue";
-    return "injoignable";
+    // 401 : clé inconnue ou supprimée ; 403 : clé reconnue mais refusée (permission manquante, le plus souvent)
+    if (e instanceof ChariowError && e.kind === "non_configure")
+      return { status: e.httpStatus === 403 ? "sans_permission" : "inconnue", refusal: e.refusal };
+    return { status: "injoignable" };
   }
 }
 

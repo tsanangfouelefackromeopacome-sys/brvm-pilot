@@ -129,12 +129,20 @@ export async function updatePlanAction(input: z.input<typeof planSchema>): Promi
 export async function checkShopKeyAction(): Promise<ActionResult> {
   const ctx = await getAdminContext();
   if (!ctx) return DENIED;
-  const status = await checkChariowKey();
+  const { status, refusal } = await checkChariowKey();
   if (status === "ok") return { ok: true, message: "Clé API valide : la boutique l'accepte. Les numéros de commande seront vérifiés automatiquement." };
   if (status === "absente") return { ok: false, error: "Clé API absente : ajoutez CHARIOW_API_KEY dans Vercel, puis redéployez." };
-  if (status === "sans_permission")
-    return { ok: false, error: "Clé reconnue, mais sans la permission « sales.read » (lecture des ventes). Dans Chariow > Paramètres > Clés API, ajoutez cette permission à la clé : inutile de changer Vercel." };
+  const said = refusal?.message ? ` Réponse de Chariow : « ${refusal.message} »` : "";
+  if (status === "sans_permission") {
+    const missing = refusal?.missingScopes.length ? refusal.missingScopes.join(", ") : null;
+    return {
+      ok: false,
+      error: missing
+        ? `Clé reconnue, mais il lui manque la permission : ${missing}. Créez une nouvelle clé dans Chariow en cochant « Lire les ventes » (sales.read), remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement.${said}`
+        : `Clé reconnue, mais refusée par la boutique (erreur 403).${said || " Chariow n'a pas donné de raison."}`,
+    };
+  }
   if (status === "inconnue")
-    return { ok: false, error: "Clé inconnue de la boutique (erreur 401) : la valeur enregistrée dans Vercel n'est pas une clé active. Créez une nouvelle clé dans Chariow, remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement." };
+    return { ok: false, error: `Clé inconnue de la boutique (erreur 401) : la valeur enregistrée dans Vercel n'est pas une clé active. Créez une nouvelle clé dans Chariow, remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement.${said}` };
   return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
 }
