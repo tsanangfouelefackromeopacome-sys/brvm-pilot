@@ -43,7 +43,7 @@ test.describe("Membre", () => {
     await expect(page.getByText("@mrl’opulence").first()).toBeVisible();
 
     const href = await page.getByRole("link", { name: "Télécharger l'image" }).getAttribute("href");
-    expect(href).toMatch(/\/carte\.png\?v=\d+&telecharger=1$/);
+    expect(href).toMatch(/\/carte\.png\?v=\d+\.\d+&telecharger=1$/);
     const file = await request.get(href!);
     expect(file.headers()["content-type"]).toBe("image/png");
     expect(file.headers()["content-disposition"]).toMatch(/^attachment; filename="citation-[a-z0-9-]+\.png"$/);
@@ -53,7 +53,7 @@ test.describe("Membre", () => {
     const card = await anon.get(href!.replace("&telecharger=1", ""));
     expect(card.status()).toBe(200);
     expect(card.headers()["cache-control"]).toContain("immutable");
-    const stale = await anon.get(href!.replace(/v=\d+/, "v=1"), { maxRedirects: 0 });
+    const stale = await anon.get(href!.replace(/v=[\d.]+/, "v=1"), { maxRedirects: 0 });
     expect(stale.status()).toBe(307);
     expect((await anon.get("/api/citations/00000000-0000-4000-8000-000000000000/carte.png")).status()).toBe(404);
     await anon.dispose();

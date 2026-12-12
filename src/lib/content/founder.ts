@@ -20,10 +20,13 @@ export function isFounderQuote(q: Attributed) {
   return q.author_verified && q.author_name === FOUNDER.name;
 }
 
-/** Image de la citation (carte à télécharger ou partager). `v` change à chaque modification. */
+/** Version du modèle visuel (photo, en-tête) : à augmenter quand le modèle change, pour renouveler les images en cache */
+const CARD_TEMPLATE = 2;
+
+/** Image de la citation (carte à télécharger ou partager). `v` change à chaque modification de la citation ou du modèle. */
 export function quoteCardPath(q: { id: string; updated_at?: string | null }, download = false) {
   const params = new URLSearchParams();
-  if (q.updated_at) params.set("v", String(Date.parse(q.updated_at) || 0));
+  if (q.updated_at) params.set("v", `${Date.parse(q.updated_at) || 0}.${CARD_TEMPLATE}`);
   if (download) params.set("telecharger", "1");
   const query = params.toString();
   return `/api/citations/${q.id}/carte.png${query ? `?${query}` : ""}`;
