@@ -905,6 +905,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_pulse_deliveries": {
+                  Row: {
+                    "delivery_id": string | null,"event": string,"id": string,"product_id": string | null,"received_at": string,"result": string,"sale_id": string | null,"verification": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_id"?: string | null,"event": string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result": string,"sale_id"?: string | null,"verification"?: string | null
+                  }
+                  Update: {
+                    "delivery_id"?: string | null,"event"?: string,"id"?: string,"product_id"?: string | null,"received_at"?: string,"result"?: string,"sale_id"?: string | null,"verification"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"store_purchases": {
                   Row: {
                     "amount": number | null,"claimed_at": string | null,"created_at": string,"currency": string | null,"customer_email": string | null,"id": string,"plan_code": string,"provider": string,"sale_id": string,"sold_at": string | null,"source": string,"store_product_id": string,"subscription_id": string | null,"user_id": string | null

@@ -5,9 +5,23 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatFCFA } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/payments/config";
 import { serverEnv } from "@/lib/env";
+import { chariowConfigured, chariowPulseConfigured } from "@/lib/store/chariow";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Paiements · Administration" };
+
+/** Ce que l'application a fait d'une notification de la boutique */
+const PULSE_RESULT: Record<string, string> = {
+  active: "Accès activé",
+  deja_active: "Déjà activé (nouvelle tentative)",
+  en_attente_code: "En attente du numéro de commande",
+  produit_ignore: "Produit sans offre BRVM PILOT",
+  evenement_ignore: "Événement ignoré",
+  vente_illisible: "Contenu inattendu (test ?)",
+  vente_introuvable: "Vente inconnue de la boutique (test ?)",
+  vente_non_payee: "Vente non payée",
+  boutique_injoignable: "Boutique injoignable, nouvelle tentative prévue",
+};
 
 export default async function AdminPaymentsPage() {
   const supabase = await createClient();
@@ -24,6 +38,16 @@ export default async function AdminPaymentsPage() {
       .limit(50),
     supabase.from("subscription_plans").select("id, code, name, price_fcfa, purchase_url, is_active").order("position"),
   ]);
+  const [{ data: purchases }, { data: deliveries }] = await Promise.all([
+    supabase
+      .from("store_purchases")
+      .select("id, sale_id, plan_code, customer_email, amount, currency, sold_at, source, claimed_at, created_at, profiles(email)")
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase.from("store_pulse_deliveries").select("id, event, sale_id, result, verification, received_at").order("received_at", { ascending: false }).limit(15),
+  ]);
+  const shopKey = chariowConfigured();
+  const shopPulse = chariowPulseConfigured();
   const instructions = serverEnv().PAYMENT_INSTRUCTIONS?.trim();
 
   return (
@@ -72,6 +96,69 @@ export default async function AdminPaymentsPage() {
         </div>
       </SectionCard>
 
+      <SectionCard
+        title="Boutique Chariow"
+        description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande (sal_…) dans Profil > Abonnement."
+      >
+        <div className="space-y-6 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline" className={shopKey ? "border-positive/40 text-positive" : "border-negative/40 text-negative"}>
+              Clé API (CHARIOW_API_KEY) : {shopKey ? "configurée" : "absente"}
+            </Badge>
+            <Badge variant="outline" className={shopPulse ? "border-positive/40 text-positive" : "border-negative/40 text-negative"}>
+              Notifications (CHARIOW_PULSE_SECRET) : {shopPulse ? "configurées" : "absentes"}
+            </Badge>
+          </div>
+
+          <div>
+            <h3 className="mb-2 font-medium">Achats ({purchases?.length ?? 0})</h3>
+            {purchases?.length ? (
+              <ul className="divide-y rounded-lg border">
+                {purchases.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="font-mono text-xs">{p.sale_id}</span> · {p.plan_code === "expert" ? "Accompagnement" : "Premium + e-book"}
+                      {p.amount != null ? ` · ${p.amount} ${p.currency ?? ""}` : ""}
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {formatDateTime(p.sold_at ?? p.created_at)} · acheteur : {p.customer_email ?? "adresse non transmise"}
+                        {p.profiles?.email ? ` · compte : ${p.profiles.email}` : ""}
+                      </span>
+                    </span>
+                    <Badge variant="outline" className={p.claimed_at ? "border-positive/40 text-positive" : "border-gold/40 text-gold-text"}>
+                      {p.claimed_at ? (p.profiles ? "Activé" : "Activé (compte supprimé)") : "En attente du numéro de commande"}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">Aucun achat reçu de la boutique pour le moment.</p>
+            )}
+          </div>
+
+          <div>
+            <h3 className="mb-2 font-medium">Dernières notifications reçues</h3>
+            {deliveries?.length ? (
+              <ul className="divide-y rounded-lg border">
+                {deliveries.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <span className="min-w-0">
+                      {formatDateTime(d.received_at)} · {d.event}
+                      {d.sale_id && <span className="ml-1 font-mono text-xs">{d.sale_id}</span>}
+                      <span className="block text-xs text-muted-foreground">
+                        {d.verification === "api_boutique" ? "Vérifiée auprès de la boutique (clé API valide)" : d.verification === "signature_seule" ? "Signature valide, sans vérification par la clé API" : "Signature valide"}
+                      </span>
+                    </span>
+                    <Badge variant="outline">{PULSE_RESULT[d.result] ?? d.result}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">Aucune notification signée reçue pour le moment.</p>
+            )}
+          </div>
+        </div>
+      </SectionCard>
+
       <SectionCard title="Derniers paiements" contentClassName="p-0 sm:p-0">
         {payments?.length ? (
           <ul className="divide-y text-sm">
@@ -86,7 +173,7 @@ export default async function AdminPaymentsPage() {
                 </span>
                 <Badge variant="outline" className={p.status === "reussi" ? "border-positive/40 text-positive" : p.status === "en_attente" ? "border-gold/40 text-gold-text" : ""}>
                   {PAYMENT_STATUS_LABEL[p.status] ?? p.status}
-                  {p.confirmed_via === "validation_admin" ? " (admin)" : p.confirmed_via === "webhook_verifie" ? " (webhook)" : ""}
+                  {p.confirmed_via === "validation_admin" ? " (admin)" : p.confirmed_via === "webhook_verifie" ? " (webhook)" : p.confirmed_via === "api_verifiee" ? " (boutique)" : ""}
                 </Badge>
               </li>
             ))}

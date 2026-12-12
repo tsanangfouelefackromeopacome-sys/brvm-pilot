@@ -38,6 +38,7 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
   }
 
   afterAll(async () => {
+    await db.from("store_pulse_deliveries").delete().gte("received_at", new Date(Date.now() - 10 * 60_000).toISOString());
     await db.from("store_purchases").delete().like("sale_id", `sal_TEST${run}%`);
     await db.from("payments").delete().like("provider_reference", `sal_TEST${run}%`);
     for (const id of userIds) await db.auth.admin.deleteUser(id);
@@ -192,7 +193,24 @@ describe.skipIf(!isLocal || !secretKey)("Achats de la boutique (base locale)", (
 
       // Autres événements ignorés
       const abandoned = JSON.stringify({ event: "abandoned.sale", sale: { id: saleId() }, product: { id: EBOOK } });
-      expect(await (await post(sign(abandoned), abandoned)).json()).toMatchObject({ ok: true, ignore: true });
+      expect(await (await post(sign(abandoned), abandoned)).json()).toMatchObject({ ok: true, resultat: "evenement_ignore" });
+
+      // Vente de test au contenu inattendu : acceptée sans rien activer (pas de nouvelle tentative)
+      const essai = JSON.stringify({ event: "successful.sale", sale: { id: "sal_test-123" }, product: { id: "prd_test" } });
+      const essaiRes = await post(sign(essai), essai);
+      expect(essaiRes.status).toBe(200);
+      expect(await essaiRes.json()).toMatchObject({ ok: true, resultat: "vente_illisible" });
+
+      // Journal : chaque notification signée est notée (jamais les autres)
+      const { data: journal } = await db.from("store_pulse_deliveries").select("event, sale_id, result, verification").gte("received_at", new Date(Date.now() - 60_000).toISOString()).order("received_at");
+      expect(journal?.map((j) => j.result)).toEqual(["active", "deja_active", "evenement_ignore", "vente_illisible"]);
+      expect(journal?.[0]).toMatchObject({ event: "successful.sale", sale_id: sale, verification: "signature_seule" });
+
+      // Lecture du journal réservée aux administrateurs
+      const member = createClient<Database>(url, publishableKey, { auth: { persistSession: false } });
+      await member.auth.signInWithPassword({ email: u.email, password: u.password });
+      const { data: vu } = await member.from("store_pulse_deliveries").select("id");
+      expect(vu ?? []).toHaveLength(0);
     } finally {
       vi.unstubAllEnvs();
     }
