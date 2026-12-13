@@ -9,7 +9,7 @@ import { renderQuoteCard } from "@/server/quote-card";
 
 export const runtime = "nodejs";
 
-const COLUMNS = "id, text, author_name, author_verified, is_published, updated_at";
+const COLUMNS = "id, text, author_name, author_verified, is_published, highlights, updated_at";
 
 /**
  * Image d'une citation publiée (PNG 1080 × 1080), à télécharger ou partager.

@@ -29,6 +29,7 @@ export interface EditableQuote {
   scheduled_for: string | null;
   is_published: boolean;
   video_id: string | null;
+  highlights?: string[] | null;
 }
 
 type Signature = "fondateur" | "auteur" | "aucune";
@@ -55,6 +56,7 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
       scheduledFor: quote?.scheduled_for ?? "",
       isPublished: quote?.is_published ?? true,
       videoId: quote?.video_id ?? "",
+      highlights: (quote?.highlights ?? []).join("\n"),
     },
   });
   const { errors } = form.formState;
@@ -73,10 +75,11 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
     else if (signature !== "auteur") set("", false, "");
   };
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(() => {
     setServerError(null);
     startTransition(async () => {
-      const res = await saveQuoteAction(quote?.id ?? null, values);
+      // Saisie brute envoyée : le serveur la valide et la transforme lui-même
+      const res = await saveQuoteAction(quote?.id ?? null, form.getValues());
       if (res.ok) {
         toast.success(res.message ?? "Enregistré.");
         onDone();
@@ -93,6 +96,15 @@ function QuoteForm({ quote, videos, onDone }: { quote?: EditableQuote; videos: V
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="text" label="Citation" error={errors.text?.message} className="sm:col-span-2">
           <Textarea id="text" rows={4} {...form.register("text")} />
+        </Field>
+        <Field
+          id="highlights"
+          label="Expressions en couleur sur l'image (facultatif)"
+          hint="Une expression par ligne, recopiée telle quelle depuis la citation (4 au plus). Chacune prend sa couleur : orange, or, bleu, vert."
+          error={errors.highlights?.message}
+          className="sm:col-span-2"
+        >
+          <Textarea id="highlights" rows={2} placeholder={"la liberté financière\nla patience"} {...form.register("highlights")} />
         </Field>
         <Field
           id="signature"

@@ -21,7 +21,7 @@ export function isFounderQuote(q: Attributed) {
 }
 
 /** Version du modèle visuel (photo, en-tête) : à augmenter quand le modèle change, pour renouveler les images en cache */
-const CARD_TEMPLATE = 2;
+const CARD_TEMPLATE = 3;
 
 /** Image de la citation (carte à télécharger ou partager). `v` change à chaque modification de la citation ou du modèle. */
 export function quoteCardPath(q: { id: string; updated_at?: string | null }, download = false) {

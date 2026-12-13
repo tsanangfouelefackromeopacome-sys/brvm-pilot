@@ -80,8 +80,20 @@ export const quoteSchema = z
       .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Date invalide."),
     isPublished: z.boolean(),
     videoId: optionalVideoId,
+    /** Expressions mises en couleur sur l'image : une par ligne, 4 au plus */
+    highlights: z
+      .string()
+      .max(400)
+      .optional()
+      .transform((v) => [...new Set((v ?? "").split("\n").map((h) => h.trim()).filter(Boolean))])
+      .refine((a) => a.length <= 4, "4 expressions au plus.")
+      .refine((a) => a.every((h) => h.length <= 80), "80 caractères au plus par expression."),
   })
-  .superRefine(attributionRule);
+  .superRefine(attributionRule)
+  .superRefine((v, ctx) => {
+    const missing = v.highlights.find((h) => !v.text.replace(/[’']/g, "'").includes(h.replace(/[’']/g, "'")));
+    if (missing) ctx.addIssue({ code: "custom", path: ["highlights"], message: `« ${missing} » ne figure pas tel quel dans la citation.` });
+  });
 
 export type QuoteInput = z.input<typeof quoteSchema>;
 export type QuoteValues = z.output<typeof quoteSchema>;

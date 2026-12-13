@@ -164,3 +164,15 @@ insert into public.glossary_terms (term, slug, simple_definition, detailed_expla
  'Une société propose 20 % de son capital au public : les épargnants souscrivent via leur SGI pendant la période d''offre.',
  'À la BRVM, les introductions en bourse sont soumises au visa de l''AMF-UMOA ; lisez toujours le document d''information avant de souscrire.',
  array['Action', 'SGI', 'Capitalisation'], true);
+
+-- Expressions en couleur sur l'image à partager
+update public.quotes set highlights = array['d''abord apprendre', 'la connaissance']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Investir, c''est d''abord apprendre.%';
+update public.quotes set highlights = array['La patience', 'un patrimoine solide']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'La patience transforme%';
+update public.quotes set highlights = array['pourquoi il l''achète']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Un bon investisseur sait ce qu''il achète%';
+update public.quotes set highlights = array['se payer soi-même en premier']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Épargner, c''est se payer soi-même%';
+update public.quotes set highlights = array['la discipline']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Le marché récompense la discipline%';
+update public.quotes set highlights = array['Comprendre une entreprise']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Comprendre une entreprise avant%';
+update public.quotes set highlights = array['la liberté financière']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Chaque franc investi avec méthode%';
+update public.quotes set highlights = array['contre l''erreur unique']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'La diversification ne garantit pas%';
+update public.quotes set highlights = array['le temps']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Votre meilleur allié en bourse%';
+update public.quotes set highlights = array['l''émotion du jour']::text[] where author_name = 'Roméo Pacôme Tsanang' and text like 'Ne laissez pas l''émotion du jour%';

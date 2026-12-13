@@ -134,6 +134,7 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput): Pro
     scheduled_for: v.scheduledFor,
     is_published: v.isPublished,
     video_id: v.videoId,
+    highlights: v.highlights,
   };
   const { data, error } = id
     ? await ctx.supabase.from("quotes").update(row).eq("id", id).select("id").single()

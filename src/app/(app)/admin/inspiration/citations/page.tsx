@@ -17,13 +17,16 @@ export const metadata: Metadata = { title: "Citations · Administration" };
 
 export default async function AdminQuotesPage() {
   const supabase = await createClient();
-  const [{ data: quotes }, videos] = await Promise.all([
+  const [{ data: quotes }, { count: reserve }, videos] = await Promise.all([
     supabase
       .from("quotes")
-      .select("id, text, author_name, author_verified, source_label, source_url, category, scheduled_for, is_published, video_id")
+      .select("id, text, author_name, author_verified, source_label, source_url, category, scheduled_for, is_published, video_id, highlights, origin")
+      // La réserve (citations prévues à l'avance, publiées une par jour) n'encombre pas la liste
+      .or("origin.neq.banque,is_published.eq.true")
       .order("scheduled_for", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(300),
+    supabase.from("quotes").select("id", { count: "exact", head: true }).eq("origin", "banque").eq("is_published", false).is("scheduled_for", null),
     getVideoOptions(),
   ]);
 
@@ -35,6 +38,12 @@ export default async function AdminQuotesPage() {
         </p>
         <QuoteEditorDialog videos={videos} />
       </div>
+      <p className="rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">Citation du jour automatique.</span> Chaque matin, l&apos;application publie une nouvelle citation signée de votre nom :
+        une citation rédigée par l&apos;assistant IA quand sa clé est configurée, sinon la suivante de la réserve ({reserve ?? 0} citation{(reserve ?? 0) > 1 ? "s" : ""} originale
+        {(reserve ?? 0) > 1 ? "s" : ""} en attente). Une citation que vous programmez à une date reste prioritaire. Relisez-les ici et modifiez ou masquez celles qui ne vous
+        conviennent pas.
+      </p>
       {quotes?.length ? (
         <ul className="divide-y rounded-xl border bg-card">
           {quotes.map((q) => {
@@ -46,6 +55,8 @@ export default async function AdminQuotesPage() {
                       {q.is_published ? "Publiée" : "Masquée"}
                     </Badge>
                     <span>{QUOTE_CATEGORY_LABEL[q.category] ?? q.category}</span>
+                    {q.origin === "banque" && <span>· réserve automatique</span>}
+                    {q.origin === "ia" && <span>· rédigée par l&apos;assistant IA</span>}
                     {q.scheduled_for && <span>· citation du jour le {formatDate(q.scheduled_for)}</span>}
                   </div>
                   <p className="mt-1.5 line-clamp-2 text-sm">« {q.text} »</p>

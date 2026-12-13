@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { displayAuthor } from "@/lib/content/constants";
 import { isFounderQuote } from "@/lib/content/founder";
-import { CARD_SIZE, cardFontSize } from "@/lib/content/quote-card-layout";
+import { CARD_HEADER_HEIGHT, CARD_SIZE, cardFontSize, cardWords } from "@/lib/content/quote-card-layout";
 
 /**
- * Image d'une citation sur le modèle visuel du fondateur : fond noir, en-tête
- * (photo, nom, badge, pseudonyme) repris de son modèle, citation en dessous.
+ * Image d'une citation sur le modèle visuel du fondateur : fond noir, en-tête discret
+ * (photo, nom, badge, pseudonyme) repris de son modèle, citation en grands caractères
+ * avec les expressions importantes en couleur.
  * Les fichiers (en-tête, police IBM Plex Sans sous licence OFL) sont lus une seule fois.
  */
 const ASSETS = join(process.cwd(), "src/assets/citation");
@@ -45,26 +46,35 @@ export interface CardQuote {
   text: string;
   author_name: string | null;
   author_verified: boolean;
+  highlights?: string[] | null;
 }
 
 const ORANGE = "#E98B2B";
 const BLUE = "#2F86FF";
+/** Couleurs des expressions mises en valeur (dans l'ordre) : orange, or, bleu clair, vert */
+const ACCENTS = [ORANGE, "#F2C14E", "#5AA9FF", "#4CD08A"];
 
 export async function renderQuoteCard(quote: CardQuote, options: { host: string; headers?: Record<string, string> }) {
   const { header, fonts } = await loadAssets();
   // Le nom du fondateur figure déjà dans l'en-tête : la ligne d'auteur ne sert qu'aux autres auteurs vérifiés
   const author = isFounderQuote(quote) ? null : displayAuthor(quote);
-  const text = quote.text.trim().replace(/'/g, "’");
-  const fontSize = cardFontSize(text);
+  const words = cardWords(quote.text, quote.highlights ?? []);
+  const fontSize = cardFontSize(quote.text);
 
   return new ImageResponse(
     (
       <div style={{ width: CARD_SIZE, height: CARD_SIZE, display: "flex", flexDirection: "column", backgroundColor: "#000", fontFamily: "Plex" }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- rendu d'image côté serveur */}
-        <img src={header} width={CARD_SIZE} height={344} alt="" style={{ width: CARD_SIZE, height: 344 }} />
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 88px" }}>
-          <div style={{ display: "flex", height: 84, fontSize: 150, lineHeight: 1, fontWeight: 600, color: ORANGE }}>“</div>
-          <div style={{ display: "flex", color: "#FFFFFF", fontSize, fontWeight: 600, lineHeight: 1.28, letterSpacing: -0.5 }}>{text}</div>
+        <img src={header} width={CARD_SIZE} height={CARD_HEADER_HEIGHT} alt="" style={{ width: CARD_SIZE, height: CARD_HEADER_HEIGHT }} />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 80px" }}>
+          <div style={{ display: "flex", height: 80, fontSize: 150, lineHeight: 1, fontWeight: 600, color: ORANGE }}>“</div>
+          <div style={{ display: "flex", flexWrap: "wrap", color: "#FFFFFF", fontSize, fontWeight: 600, lineHeight: 1.22, letterSpacing: -0.5 }}>
+            {words.map((w, i) => (
+              <span key={i} style={{ marginRight: Math.round(fontSize * 0.26), color: w.accent === null ? "#FFFFFF" : ACCENTS[w.accent % ACCENTS.length] }}>
+                {w.text}
+              </span>
+            ))}
+          </div>
           {author && <div style={{ display: "flex", marginTop: 30, color: BLUE, fontSize: 34, fontStyle: "italic", fontWeight: 500 }}>— {author}</div>}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 88px 52px", fontSize: 24, color: "#8B919C" }}>
