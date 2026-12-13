@@ -23,6 +23,7 @@ export const ACADEMY_CATEGORIES = [
   { code: "comprendre_obligations", label: "Comprendre les obligations" },
   { code: "psychologie_investisseur", label: "Psychologie de l'investisseur" },
   { code: "suivre_information", label: "Suivre l'information officielle" },
+  { code: "methode_fondateur", label: "La méthode de Roméo Pacôme" },
 ] as const;
 
 export const ACADEMY_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(

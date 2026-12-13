@@ -23,10 +23,10 @@ const EXISTING = {
 };
 
 describe("programme de l'Académie", () => {
-  it("compte douze parcours, un par catégorie, aux positions 1 à 12", () => {
-    expect(courses).toHaveLength(12);
-    expect(courses.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(new Set(courses.map((c) => c.category)).size).toBe(12);
+  it("compte treize parcours, un par catégorie, aux positions 1 à 13", () => {
+    expect(courses).toHaveLength(13);
+    expect(courses.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(new Set(courses.map((c) => c.category)).size).toBe(13);
     for (const c of courses) {
       expect(COURSE_CATEGORY_CODES).toContain(c.category);
       expect(ACADEMY_CATEGORIES.map((a) => a.code)).toContain(c.category);
@@ -76,6 +76,15 @@ describe("programme de l'Académie", () => {
       for (const l of c.lessons) {
         expect(l.content.length, `${c.slug}/${l.slug}`).toBeGreaterThan(1500);
         expect(l.content, `${c.slug}/${l.slug}`).toMatch(/> \*\*(À retenir|Conclusion)/);
+      }
+    }
+  });
+
+  it("n'utilise que la mise en forme gérée par l'affichage (ni italique, ni lien)", () => {
+    for (const c of courses) {
+      for (const l of c.lessons) {
+        expect(l.content, `${c.slug}/${l.slug}`).not.toMatch(/(?<![*\w])\*(?!\*)[^*\n]+\*(?!\*)/);
+        expect(l.content, `${c.slug}/${l.slug}`).not.toMatch(/\]\(/);
       }
     }
   });

@@ -4,6 +4,24 @@ import { buildUserContext, conversationTitle, parsePostSuggestion } from "./prom
 const base = { firstName: "Awa", country: "Sénégal", investorLevel: "debutant", today: "2026-12-11" };
 
 describe("buildUserContext", () => {
+  it("transmet les leçons de l'Académie avec leur lien et le rappel des exemples fictifs", () => {
+    const ctx = buildUserContext({
+      ...base,
+      portfolio: null,
+      lessons: [
+        { course: "Comprendre la BRVM", title: "Une séance heure par heure", path: "/academie/comprendre-la-brvm/seance", excerpt: "Le fixing de clôture a lieu à 14 h 30." },
+      ],
+    });
+    expect(ctx).toContain("Leçons de l'Académie BRVM PILOT");
+    expect(ctx).toContain("« Une séance heure par heure » (/academie/comprendre-la-brvm/seance)");
+    expect(ctx).toContain("fixing de clôture");
+    expect(ctx).toContain("fictifs");
+  });
+
+  it("n'ajoute aucune ligne Académie sans leçon trouvée", () => {
+    expect(buildUserContext({ ...base, portfolio: null, lessons: [] })).not.toContain("Leçons de l'Académie");
+  });
+
   it("n'expose pas le portefeuille sans autorisation", () => {
     const ctx = buildUserContext({ ...base, portfolio: null });
     expect(ctx).toContain("n'a pas autorisé");

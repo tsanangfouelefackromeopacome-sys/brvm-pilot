@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { computeBadges } from "@/lib/academy/badges";
+import { lessonExcerpt, lessonScore, questionKeywords } from "@/lib/academy/lesson-search";
 
 export const COURSE_CATEGORY_LABEL: Record<string, string> = {
   comprendre_brvm: "Comprendre la BRVM",
@@ -16,6 +17,7 @@ export const COURSE_CATEGORY_LABEL: Record<string, string> = {
   comprendre_obligations: "Obligations",
   psychologie_investisseur: "Psychologie de l'investisseur",
   suivre_information: "Information officielle",
+  methode_fondateur: "Méthode du fondateur",
 };
 
 export const COURSE_LEVEL_LABEL: Record<string, string> = {
@@ -204,3 +206,31 @@ export const getFavoriteLessonIds = cache(async () => {
   const { data } = await supabase.from("favorites").select("entity_id").eq("entity_type", "lesson");
   return new Set((data ?? []).map((f) => f.entity_id));
 });
+
+/**
+ * Leçons de l'Académie en lien avec une question posée à l'assistant PILOT.
+ * Les règles d'accès s'appliquent : un membre gratuit ne reçoit pas les leçons
+ * des parcours Premium.
+ */
+export async function findLessonsForQuestion(question: string, limit = 3) {
+  const words = questionKeywords(question);
+  if (!words.length) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("lessons")
+    .select("title, slug, content, course:courses!inner(title, slug, is_published)")
+    .eq("is_published", true)
+    .eq("course.is_published", true)
+    .textSearch("search", words.join(" or "), { config: "french", type: "websearch" })
+    .limit(12);
+  return (data ?? [])
+    .map((l) => ({ l, score: lessonScore(l.title, l.content, words) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ l }) => ({
+      course: l.course.title,
+      title: l.title,
+      path: `/academie/${l.course.slug}/${l.slug}`,
+      excerpt: lessonExcerpt(l.content, words),
+    }));
+}

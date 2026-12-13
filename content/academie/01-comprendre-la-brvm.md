@@ -167,7 +167,7 @@ Votre ordre a été exécuté : êtes-vous propriétaire tout de suite ? Pas tou
 1. **Vous passez l'ordre** auprès de votre SGI, qui vérifie que votre compte est suffisamment approvisionné.
 2. **La SGI transmet l'ordre** au système de cotation de la BRVM.
 3. **L'ordre est exécuté** pendant une séance, totalement ou partiellement.
-4. **Le règlement-livraison a lieu** quelques jours ouvrés plus tard (à la BRVM, le cycle de référence est de **trois jours ouvrés après la négociation**, noté J+3) : le DC/BR transfère les titres au compte de votre SGI et l'argent au compte de la SGI du vendeur.
+4. **Le règlement-livraison a lieu** quelques jours ouvrés plus tard (à la BRVM, le cycle est de **deux jours ouvrés après la négociation**, noté J+2, depuis le 4 décembre 2025 ; il était auparavant de trois jours) : le DC/BR transfère les titres au compte de votre SGI et l'argent au compte de la SGI du vendeur.
 5. **La SGI inscrit les titres** sur votre compte-titres et vous envoie un **avis d'opéré** qui détaille l'opération.
 
 ## L'avis d'opéré : votre preuve

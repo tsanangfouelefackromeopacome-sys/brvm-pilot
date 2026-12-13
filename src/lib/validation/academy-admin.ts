@@ -13,6 +13,7 @@ export const COURSE_CATEGORY_CODES = [
   "comprendre_obligations",
   "psychologie_investisseur",
   "suivre_information",
+  "methode_fondateur",
 ] as const;
 
 const slug = z

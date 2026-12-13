@@ -485,14 +485,14 @@ isOneToOne: false
                   ]
                 },"lessons": {
                   Row: {
-                    "content": string,"course_id": string,"created_at": string,"duration_minutes": number,"id": string,"is_published": boolean,"module_id": string | null,"pdf_url": string | null,"position": number,"slug": string,"title": string,"updated_at": string,"video_url": string | null
+                    "content": string,"course_id": string,"created_at": string,"duration_minutes": number,"id": string,"is_published": boolean,"module_id": string | null,"pdf_url": string | null,"position": number,"search": unknown,"slug": string,"title": string,"updated_at": string,"video_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: string,"course_id": string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"slug": string,"title": string,"updated_at"?: string,"video_url"?: string | null
+                    "content"?: string,"course_id": string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"search"?: never,"slug": string,"title": string,"updated_at"?: string,"video_url"?: string | null
                   }
                   Update: {
-                    "content"?: string,"course_id"?: string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"slug"?: string,"title"?: string,"updated_at"?: string,"video_url"?: string | null
+                    "content"?: string,"course_id"?: string,"created_at"?: string,"duration_minutes"?: number,"id"?: string,"is_published"?: boolean,"module_id"?: string | null,"pdf_url"?: string | null,"position"?: number,"search"?: never,"slug"?: string,"title"?: string,"updated_at"?: string,"video_url"?: string | null
                   }
                   Relationships: [
                     {

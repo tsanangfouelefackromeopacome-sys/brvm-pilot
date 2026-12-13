@@ -34,5 +34,5 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
   BRVM et de l'AMF-UMOA, recherche, annuaire des sociétés cotées et des acteurs agréés.
 - Outils : 5 simulateurs (profil, intérêts composés, dividendes, plus-value, obligations) et 4 outils
   sur les données officielles (fourchette ±7,5 %, largeur du marché, carte, classement).
-- Académie : 12 parcours, 86 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
-  évaluation finale par parcours.
+- Académie : 13 parcours (dont « La méthode de Roméo Pacôme »), 99 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
+  évaluation finale par parcours. L'assistant PILOT s'appuie sur ces leçons pour répondre.

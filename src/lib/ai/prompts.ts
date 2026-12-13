@@ -45,6 +45,15 @@ export interface UserContextInput {
   } | null;
   /** Publications officielles (BRVM, AMF-UMOA) trouvées pour la question posée */
   publications?: ContextPublication[];
+  /** Leçons de l'Académie trouvées pour la question posée */
+  lessons?: ContextLesson[];
+}
+
+export interface ContextLesson {
+  course: string;
+  title: string;
+  path: string;
+  excerpt: string;
 }
 
 export interface ContextPublication {
@@ -67,6 +76,15 @@ function publicationLines(pubs: ContextPublication[] | undefined) {
   ];
 }
 
+function lessonLines(lessons: ContextLesson[] | undefined) {
+  if (!lessons?.length) return [];
+  return [
+    "- Leçons de l'Académie BRVM PILOT en lien avec la question (contenu pédagogique de la plateforme, extraits) :",
+    ...lessons.slice(0, 4).map((l) => `  - Parcours « ${l.course} », leçon « ${l.title} » (${l.path}) : ${l.excerpt.slice(0, 1500)}`),
+    "  Appuie-toi en priorité sur ces leçons pour expliquer, avec tes propres mots, et propose à l'utilisateur de les ouvrir dans l'Académie en citant leur titre. Les chiffres des exemples de ces leçons sont fictifs : présente-les comme des illustrations, jamais comme des données de marché.",
+  ];
+}
+
 const LEVELS: Record<string, string> = {
   debutant: "débutant",
   intermediaire: "intermédiaire",
@@ -85,12 +103,12 @@ export function buildUserContext(input: UserContextInput): string {
   ];
   if (input.portfolio === undefined || input.portfolio === null) {
     lines.push("- Portefeuille : l'utilisateur n'a pas autorisé l'assistant à consulter son portefeuille. Ne fais aucune supposition à son sujet.");
-    return [...lines, ...publicationLines(input.publications)].join("\n");
+    return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
   }
   const p = input.portfolio;
   if (!p.positions.length) {
     lines.push("- Portefeuille (accès autorisé) : aucune position ouverte enregistrée.");
-    return [...lines, ...publicationLines(input.publications)].join("\n");
+    return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
   }
   lines.push(
     `- Portefeuille (accès autorisé par l'utilisateur, saisi par lui-même dans BRVM PILOT) : ${p.positions.length} ligne(s), coût de revient ${fmt(p.investedAmount)} FCFA, valeur estimée ${fmt(p.marketValue)} FCFA, plus/moins-values réalisées ${fmt(p.realizedPnl)} FCFA.`,
@@ -105,7 +123,7 @@ export function buildUserContext(input: UserContextInput): string {
     );
   }
   lines.push("  Utilise ces informations uniquement pour expliquer (diversification, poids des lignes, méthode), jamais pour recommander d'acheter ou de vendre.");
-  return [...lines, ...publicationLines(input.publications)].join("\n");
+  return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
 }
 
 /** Titre de conversation dérivé du premier message (sans appel IA). */

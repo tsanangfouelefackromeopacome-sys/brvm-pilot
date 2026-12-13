@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { findNewsForQuestion } from "@/server/queries/news";
+import { findLessonsForQuestion } from "@/server/queries/academy";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ASSISTANT_SYSTEM_PROMPT, buildUserContext, conversationTitle } from "@/lib/ai/prompts";
 import { getAiProvider } from "@/lib/ai/provider";
@@ -120,7 +121,10 @@ export async function POST(request: Request) {
       };
     }
   }
-  const publications = await findNewsForQuestion(body.message).catch(() => []);
+  const [publications, lessons] = await Promise.all([
+    findNewsForQuestion(body.message).catch(() => []),
+    findLessonsForQuestion(body.message).catch(() => []),
+  ]);
   const context = buildUserContext({
     firstName: profile.full_name?.split(" ")[0] ?? null,
     country: profile.country,
@@ -128,6 +132,7 @@ export async function POST(request: Request) {
     today: todayISO(),
     portfolio,
     publications,
+    lessons,
   });
 
   const encoder = new TextEncoder();
