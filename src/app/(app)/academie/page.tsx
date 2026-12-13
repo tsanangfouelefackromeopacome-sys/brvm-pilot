@@ -34,7 +34,7 @@ export default async function AcademiePage({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow="Apprendre"
         title="Académie BRVM PILOT"
-        description="Des cours courts et concrets pour comprendre la BRVM, lire une société et construire votre patrimoine pas à pas."
+        description="Douze parcours détaillés, avec exemples chiffrés et quiz, pour comprendre la BRVM, lire une société et construire votre patrimoine pas à pas."
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

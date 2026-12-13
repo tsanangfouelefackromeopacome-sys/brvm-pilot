@@ -73,6 +73,14 @@ signés (voir INTEGRATIONS.md).
   sociales sont anonymisées, et aucun avis rédigé par l'éditeur lui-même n'est présenté comme un avis
   client.
 - Positionnement affiché partout : plateforme éducative, ni SGI, ni bourse, ni conseiller agréé.
+- Académie : le programme (12 parcours, 86 leçons, 112 questions d'évaluation finale) est écrit en
+  texte dans `content/academie/*.md`, relu comme du code, puis transformé en migration SQL idempotente
+  (`npx tsx scripts/academie-sql.mts supabase/migrations/…sql`). Les leçons existantes gardent leur
+  adresse et leur identifiant (la progression des membres est conservée) ; les réglages Premium et de
+  publication décidés par l'administrateur ne sont jamais écrasés. Les exemples chiffrés portent sur
+  des sociétés **fictives** et sont signalés comme tels ; aucune leçon ne recommande d'acheter ou de
+  vendre un titre. Les faits réglementaires incertains (frais, taux d'impôt, horaires) renvoient aux
+  sources officielles plutôt que d'avancer un chiffre.
 
 ## Assistant IA
 

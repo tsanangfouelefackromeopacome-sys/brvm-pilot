@@ -8,8 +8,8 @@ export function AcademyTeaser() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Académie BRVM PILOT"
-          title="Neuf parcours pour passer de débutant à investisseur averti"
-          description="Leçons courtes, quiz, suivi de progression et badges : apprenez à votre rythme."
+          title="Douze parcours pour passer de débutant à investisseur averti"
+          description="Près de 90 leçons détaillées, exemples chiffrés, quiz, suivi de progression et badges : apprenez à votre rythme."
         />
         <ol className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {ACADEMY_CATEGORIES.map((c, i) => (

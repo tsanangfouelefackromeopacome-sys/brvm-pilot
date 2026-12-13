@@ -40,6 +40,15 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (isAuthenticated && isAuthPagePath(path)) {
+    // Un jeton encore valide peut appartenir à une session supprimée (compte supprimé,
+    // déconnexion depuis un autre appareil, base réinitialisée). On vérifie auprès du
+    // serveur d'authentification avant de rediriger, sinon les pages privées renvoient
+    // vers /connexion et /connexion vers le tableau de bord, sans fin.
+    const { data: verified } = await supabase.auth.getUser();
+    if (!verified.user) {
+      await supabase.auth.signOut({ scope: "local" });
+      return response;
+    }
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/tableau-de-bord";
     dashboardUrl.search = "";

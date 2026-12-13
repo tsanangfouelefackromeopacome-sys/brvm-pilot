@@ -12,18 +12,16 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
 | 4 | **Mentions légales** : nom de l'éditeur, statut, adresse, e-mail de contact, directeur de publication | Obligatoire ; jamais inventé | Vercel : variables `LEGAL_*` (voir `.env.example`) |
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
-| 7 | **Accès aux PDF** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Rédiger les modules de l'Académie | Joindre les PDF à la conversation, ou partager le dossier par Remote Control |
+| 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un achat Chariow** | Vérifier l'activation automatique | Chariow > Pulses > Deliveries : rejouer une vente, ou faire un achat test |
 
 ## À faire par Claude (prochaines étapes)
 
-1. **Actualités automatiques** : avis et communiqués officiels de la BRVM et sources autorisées,
-   importés en brouillon (titre, date, résumé original, lien), validés par l'administrateur.
-2. **Ma sélection** : sociétés et secteurs favoris, avec performances réelles (BOC), PER, rendement,
+1. **Ma sélection** : sociétés et secteurs favoris, avec performances réelles (BOC), PER, rendement,
    et explication pédagogique (jamais de conseil d'achat ou de vente).
-3. **Académie** : modules de formation rédigés à partir des PDF (sans recopier les livres).
-4. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
+2. **Académie** : enrichir le programme avec les documents de Roméo (sans recopier les livres).
+3. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
 
 ## Fait récemment
@@ -32,3 +30,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
   (un bulletin corrigé par la BRVM remplace l'ancien), source et date affichées.
 - Offres : Gratuit, Premium + e-book (5 000 FCFA), Accompagnement (30 000 FCFA), activation par la
   boutique Chariow (clés configurées dans Vercel le 12 décembre 2026).
+- Actualités : collecte automatique toutes les heures (6 h à 21 h) des publications officielles de la
+  BRVM et de l'AMF-UMOA, recherche, annuaire des sociétés cotées et des acteurs agréés.
+- Académie : 12 parcours, 86 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
+  évaluation finale par parcours.

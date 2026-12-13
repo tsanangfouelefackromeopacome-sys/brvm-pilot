@@ -13,6 +13,9 @@ export const COURSE_CATEGORY_LABEL: Record<string, string> = {
   construire_portefeuille: "Construire un portefeuille",
   gerer_risques: "Gérer les risques",
   sgi_opcvm: "SGI et OPCVM",
+  comprendre_obligations: "Obligations",
+  psychologie_investisseur: "Psychologie de l'investisseur",
+  suivre_information: "Information officielle",
 };
 
 export const COURSE_LEVEL_LABEL: Record<string, string> = {

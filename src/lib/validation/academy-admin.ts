@@ -10,6 +10,9 @@ export const COURSE_CATEGORY_CODES = [
   "construire_portefeuille",
   "gerer_risques",
   "sgi_opcvm",
+  "comprendre_obligations",
+  "psychologie_investisseur",
+  "suivre_information",
 ] as const;
 
 const slug = z

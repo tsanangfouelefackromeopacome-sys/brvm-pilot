@@ -63,7 +63,7 @@ Cette commande applique les migrations de `supabase/migrations/` dans l'ordre, p
 |---|---|
 | `01_referentiel_marche.sql` | Sociétés cotées (référentiel à vérifier) et **cours fictifs** marqués `is_demo` |
 | `02_inspiration_lexique.sql` | Publications, citations originales, lexique (conseils de Roméo Pacôme Tsanang en brouillon) |
-| `03_academie.sql` | Cours, leçons et quiz originaux |
+| `03_academie.sql` | Les trois quiz d'origine (les cours et leçons viennent de la migration `20261222000200_academie_programme.sql`, générée depuis `content/academie/`) |
 | `04_offres_actualites.sql` | Offres Premium et Expert, ebook, accompagnement, actualités de démonstration |
 | `05_comptes_demo_local.sql` | Comptes de démonstration : **local uniquement** |
 

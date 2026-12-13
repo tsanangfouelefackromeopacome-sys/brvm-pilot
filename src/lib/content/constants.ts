@@ -20,6 +20,9 @@ export const ACADEMY_CATEGORIES = [
   { code: "construire_portefeuille", label: "Construire un portefeuille" },
   { code: "gerer_risques", label: "Gérer les risques" },
   { code: "sgi_opcvm", label: "Comprendre les SGI et les OPCVM" },
+  { code: "comprendre_obligations", label: "Comprendre les obligations" },
+  { code: "psychologie_investisseur", label: "Psychologie de l'investisseur" },
+  { code: "suivre_information", label: "Suivre l'information officielle" },
 ] as const;
 
 export const ACADEMY_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
