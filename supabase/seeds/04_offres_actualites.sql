@@ -43,18 +43,6 @@ insert into public.subscription_plans (code, name, description, price_fcfa, bill
                    'Stratégie définie ensemble selon votre profil et vos objectifs',
                    'Liste d''actions à étudier, établie ensemble selon votre profil', 'Outils de suivi de portefeuille'], 'https://digitalagency.mychariow.shop/prd_m9s4lf', 3, 'prd_m9s4lf');
 
--- Actualités de démonstration (aucune source réelle, aucun contenu repris)
-insert into public.news_articles (category, title, source_name, summary, published_at, status, is_demo, data_source_id)
-select x.category, x.title, 'BRVM PILOT (démonstration)', x.summary, now() - (x.h || ' hours')::interval, 'publie', true,
-       (select id from public.data_sources where code = 'actualites_manuelles')
-from (values
-  ('education_financiere', 'Exemple : comment lire une annonce de dividende',
-   'Article d''exemple pour la démonstration. Les actualités réelles seront saisies par l''équipe avec un résumé original et un lien vers la source.', 5),
-  ('actualites_brvm', 'Exemple : point hebdomadaire du marché',
-   'Article d''exemple pour la démonstration. Aucun chiffre réel n''est présenté ici.', 30),
-  ('economie_uemoa', 'Exemple : les grands indicateurs économiques de l''UEMOA',
-   'Article d''exemple pour la démonstration. Les sources officielles seront citées pour chaque actualité réelle.', 54),
-  ('dividendes', 'Exemple : calendrier des dividendes à surveiller',
-   'Article d''exemple pour la démonstration. Consultez la page Dividendes pour le calendrier (données fictives).', 80)
-) as x(category, title, summary, h);
+-- Actualités : plus d'exemples de démonstration. Les publications officielles de la BRVM et de
+-- l'AMF-UMOA sont collectées automatiquement (migration 21, tâche /api/cron/actus).
 

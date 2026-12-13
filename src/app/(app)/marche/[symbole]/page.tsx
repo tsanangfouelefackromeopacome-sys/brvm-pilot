@@ -292,16 +292,43 @@ export default async function CompanyPage({ params }: { params: Params }) {
 
           <SectionCard title="À propos">
             <p className="text-sm leading-relaxed text-muted-foreground">{company.description || "Description non renseignée."}</p>
-            {company.website && (
-              <a href={company.website} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs text-gold-text hover:underline">
-                Site officiel <ExternalLink className="size-3" />
-              </a>
+            {(company.head_office || company.phone || company.email) && (
+              <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+                {company.head_office && <li>Siège : {company.head_office}</li>}
+                {company.phone && <li>Téléphone : {company.phone}</li>}
+                {company.email && (
+                  <li>
+                    E-mail :{" "}
+                    <a href={`mailto:${company.email}`} className="break-all hover:underline">
+                      {company.email}
+                    </a>
+                  </li>
+                )}
+              </ul>
             )}
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {company.website && (
+                <a href={company.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gold-text hover:underline">
+                  Site officiel <ExternalLink className="size-3" />
+                </a>
+              )}
+              {company.brvm_url && (
+                <a href={company.brvm_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gold-text hover:underline">
+                  Page BRVM <ExternalLink className="size-3" />
+                </a>
+              )}
+              <Link href={`/actualites?societe=${security.symbol}`} className="text-gold-text hover:underline">
+                Toutes ses annonces
+              </Link>
+            </p>
           </SectionCard>
 
           <SectionCard title="Publications">
             {publications.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucune publication enregistrée.</p>
+              <p className="text-sm text-muted-foreground">
+                Aucune publication enregistrée. Les communiqués, convocations et états financiers publiés sur brvm.org apparaissent ici
+                automatiquement.
+              </p>
             ) : (
               <ul className="space-y-3">
                 {publications.map((p) => (

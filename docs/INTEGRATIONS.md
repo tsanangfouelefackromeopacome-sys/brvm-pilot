@@ -218,6 +218,36 @@ signés, par exemple CinetPay, PayDunya, FedaPay ou Notch Pay. Exigences minimal
 6. Ajoutez la valeur du prestataire à `PAYMENT_PROVIDER` (`src/lib/env.ts`) et des tests (signature
    invalide, rejeu, montant incohérent).
 
+## Publications officielles (BRVM et AMF-UMOA)
+
+Collecte automatique, sans clé ni abonnement, des publications **gratuites et publiques** :
+
+| Source | Rubriques | Lecture |
+| --- | --- | --- |
+| brvm.org | communiqués, convocations d'AG, projets de résolutions, franchissements de seuil, changements de dirigeants, notations, avis de la BRVM, actualités, annuaire des sociétés cotées | pages HTML (`src/lib/news/official/brvm.ts`) |
+| amf-umoa.org | actualités, communiqués, rapports, instructions, circulaires, décisions, consultations ; acteurs agréés | JSON servi par le site lui-même (`src/lib/news/official/amf.ts`) |
+
+- Tâche planifiée `/api/cron/actus/1` à `/api/cron/actus/16` : chaque heure de 6 h à 21 h (UTC = heure
+  d'Abidjan). Chaque passage lit les communiqués de la BRVM et **une** autre rubrique à tour de rôle,
+  avec **10 s entre deux pages** de brvm.org (Crawl-delay du robots.txt), plus les dernières
+  publications de l'AMF-UMOA. Le passage 1 met aussi à jour la liste des acteurs agréés.
+- Bouton « Collecter maintenant » dans Admin > Sources ; « Suspendre la collecte » par source.
+- Repris : titre, date, société, nature du document, lien vers le document officiel (PDF) ; pour
+  l'AMF-UMOA et les actualités de la BRVM, le court résumé publié par l'institution elle-même,
+  présenté comme un extrait cité. Jamais le texte complet des documents.
+- Les publications sont **publiées directement** (ce sont des communications officielles) ;
+  l'administrateur peut en archiver une depuis Admin > Actualités.
+- Chaque annonce est rattachée à sa société (table d'alias des noms utilisés par la BRVM, sinon mots
+  distinctifs du nom ; aucun rattachement en cas de doute) : elle apparaît sur la fiche société
+  (« Publications ») et les membres qui détiennent ou suivent la société sont prévenus (préférence
+  « Actualités »), uniquement pour les publications de moins de 3 jours.
+- Acteurs agréés : personnes morales uniquement (les apporteurs d'affaires personnes physiques et leurs
+  coordonnées ne sont pas repris). Un acteur absent de la dernière liste n'est plus affiché.
+- Recherche : colonne `news_articles.search` (texte sans accents, dictionnaire français), utilisée par
+  la page Actualités et par l'assistant PILOT IA, qui reçoit les publications liées à la question.
+- Si une page change de mise en page, la source passe « En erreur » avec le message exact dans
+  Admin > Sources ; rien n'est inventé ni supprimé.
+
 ## Actualités (flux RSS autorisés)
 
 Les sources se déclarent une par une dans Admin > Sources :

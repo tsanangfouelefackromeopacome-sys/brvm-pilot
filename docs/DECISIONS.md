@@ -64,6 +64,11 @@ signés (voir INTEGRATIONS.md).
   validation humaine explicite (case à cocher, vérifiée côté serveur).
 - Les articles RSS sont importés en brouillon, sans republier le texte : titre, lien, court extrait,
   puis résumé original rédigé par l'administrateur. Chaque source documente son autorisation.
+- Publications officielles (brvm.org, amf-umoa.org) : collectées et publiées automatiquement, car ce
+  sont des communications officielles destinées au public. Seuls le titre, la date, la société et le
+  lien vers le document sont repris ; le résumé est rédigé par BRVM PILOT, ou bien il s'agit du court
+  résumé publié par l'institution, affiché comme un extrait cité. Les actualités d'exemple ont été
+  supprimées.
 - Un témoignage ne s'affiche que s'il est marqué comme autorisé (`autorise: true`) ; les preuves
   sociales sont anonymisées, et aucun avis rédigé par l'éditeur lui-même n'est présenté comme un avis
   client.

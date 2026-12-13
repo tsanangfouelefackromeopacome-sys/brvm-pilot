@@ -184,7 +184,7 @@ export async function getCompanyBySymbol(symbol: string) {
       .from("news_articles")
       .select("id, title, source_name, published_at, summary, original_url, is_demo")
       .eq("status", "publie")
-      .ilike("title", `%${company.name.replace(/[%_]/g, "")}%`)
+      .or(`company_id.eq.${company.id},title.ilike.*${company.name.replace(/[%_*,()"\\]/g, "")}*`)
       .order("published_at", { ascending: false })
       .limit(5),
   ]);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { findNewsForQuestion } from "@/server/queries/news";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ASSISTANT_SYSTEM_PROMPT, buildUserContext, conversationTitle } from "@/lib/ai/prompts";
 import { getAiProvider } from "@/lib/ai/provider";
@@ -119,12 +120,14 @@ export async function POST(request: Request) {
       };
     }
   }
+  const publications = await findNewsForQuestion(body.message).catch(() => []);
   const context = buildUserContext({
     firstName: profile.full_name?.split(" ")[0] ?? null,
     country: profile.country,
     investorLevel: profile.investor_level,
     today: todayISO(),
     portfolio,
+    publications,
   });
 
   const encoder = new TextEncoder();

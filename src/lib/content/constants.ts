@@ -40,7 +40,24 @@ export const NEWS_CATEGORIES = [
   { code: "economie_uemoa", label: "Économie UEMOA" },
   { code: "marches_financiers", label: "Marchés financiers" },
   { code: "education_financiere", label: "Éducation financière" },
+  { code: "reglementation", label: "Réglementation" },
 ] as const;
+
+/** Nature du document officiel (actualités collectées automatiquement). */
+export const NEWS_DOC_TYPE_LABEL: Record<string, string> = {
+  communique: "Communiqué",
+  convocation_ag: "Convocation à l'assemblée générale",
+  projet_resolution: "Projet de résolutions",
+  franchissement_seuil: "Franchissement de seuil",
+  changement_dirigeants: "Changement de dirigeants",
+  notation: "Notation financière",
+  avis_brvm: "Avis de la BRVM",
+  actualite_brvm: "Actualité de la BRVM",
+  actualite_amf: "Actualité de l'AMF-UMOA",
+  communique_amf: "Communiqué de l'AMF-UMOA",
+  rapport_amf: "Rapport de l'AMF-UMOA",
+  reglementation_amf: "Texte réglementaire",
+};
 
 export const NEWS_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(NEWS_CATEGORIES.map((c) => [c.code, c.label]));
 

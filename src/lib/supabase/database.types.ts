@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "country": string,"created_at": string,"description": string,"id": string,"name": string,"reference_verified": boolean,"sector": string,"slug": string,"updated_at": string,"website": string | null
+                    "brvm_url": string | null,"country": string,"created_at": string,"description": string,"email": string | null,"head_office": string | null,"id": string,"name": string,"phone": string | null,"profile_synced_at": string | null,"reference_verified": boolean,"sector": string,"slug": string,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "country": string,"created_at"?: string,"description"?: string,"id"?: string,"name": string,"reference_verified"?: boolean,"sector": string,"slug": string,"updated_at"?: string,"website"?: string | null
+                    "brvm_url"?: string | null,"country": string,"created_at"?: string,"description"?: string,"email"?: string | null,"head_office"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"profile_synced_at"?: string | null,"reference_verified"?: boolean,"sector": string,"slug": string,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"reference_verified"?: boolean,"sector"?: string,"slug"?: string,"updated_at"?: string,"website"?: string | null
+                    "brvm_url"?: string | null,"country"?: string,"created_at"?: string,"description"?: string,"email"?: string | null,"head_office"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"profile_synced_at"?: string | null,"reference_verified"?: boolean,"sector"?: string,"slug"?: string,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -509,6 +509,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"market_actors": {
+                  Row: {
+                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"country": string | null,"head_office": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"synced_at": string,"type_label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"synced_at"?: string,"type_label": string
+                  }
+                  Update: {
+                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"synced_at"?: string,"type_label"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"market_import_runs": {
                   Row: {
                     "id": number,"message": string,"outcome": string,"ran_at": string,"session_date": string | null,"trigger": string
@@ -617,17 +631,29 @@ isOneToOne: false
                   ]
                 },"news_articles": {
                   Row: {
-                    "category": string,"created_at": string,"created_by": string | null,"data_source_id": string | null,"id": string,"is_demo": boolean,"original_url": string | null,"published_at": string,"source_name": string,"status": string,"summary": string,"title": string
+                    "category": string,"company_id": string | null,"created_at": string,"created_by": string | null,"data_source_id": string | null,"doc_type": string | null,"document_url": string | null,"id": string,"is_demo": boolean,"issuer": string | null,"original_url": string | null,"published_at": string,"search": unknown,"source_name": string,"status": string,"summary": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": string,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"id"?: string,"is_demo"?: boolean,"original_url"?: string | null,"published_at": string,"source_name": string,"status"?: string,"summary": string,"title": string
+                    "category": string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"doc_type"?: string | null,"document_url"?: string | null,"id"?: string,"is_demo"?: boolean,"issuer"?: string | null,"original_url"?: string | null,"published_at": string,"search"?: never,"source_name": string,"status"?: string,"summary": string,"title": string
                   }
                   Update: {
-                    "category"?: string,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"id"?: string,"is_demo"?: boolean,"original_url"?: string | null,"published_at"?: string,"source_name"?: string,"status"?: string,"summary"?: string,"title"?: string
+                    "category"?: string,"company_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"data_source_id"?: string | null,"doc_type"?: string | null,"document_url"?: string | null,"id"?: string,"is_demo"?: boolean,"issuer"?: string | null,"original_url"?: string | null,"published_at"?: string,"search"?: never,"source_name"?: string,"status"?: string,"summary"?: string,"title"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "news_articles_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "news_articles_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["company_id"]
+    },{
       foreignKeyName: "news_articles_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -1211,6 +1237,9 @@ isOneToOne: false
                            },
 "request_subscription":
 { Args: { "p_method": string,"p_plan_code": string,"p_reference": string }; Returns: string
+                           },
+"search_unaccent":
+{ Args: { "p": string }; Returns: string
                            },
 "submit_quiz_attempt":
 { Args: { "p_answers": Json,"p_quiz_id": string }; Returns: Json

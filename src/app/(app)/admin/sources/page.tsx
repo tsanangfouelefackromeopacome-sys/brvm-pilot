@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash } from "lucide-react";
 import { BocImportButton } from "@/components/admin/boc-import-button";
 import { NewsSourceDialog, SyncSourceButton } from "@/components/admin/news-source-form";
+import { OfficialNewsButton } from "@/components/admin/official-news-button";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { Badge } from "@/components/ui/badge";
 import { NEWS_CATEGORY_LABEL } from "@/lib/content/constants";
 import { formatDateTime } from "@/lib/format";
 import { deleteNewsSourceAction, setNewsSourceEnabledAction } from "@/server/actions/admin/news";
+import { setOfficialSourceEnabledAction } from "@/server/actions/admin/official-news";
 import { getBocImportRuns, getDataSources } from "@/server/queries/news";
 
 export const metadata: Metadata = { title: "Sources de données · Administration" };
@@ -83,11 +85,25 @@ export default async function AdminSourcesPage() {
         )}
       </section>
 
+      <section aria-labelledby="officiel-titre" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="max-w-2xl">
+          <h2 id="officiel-titre" className="font-medium">Publications officielles (BRVM et AMF-UMOA)</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Collecte automatique chaque heure de 6 h à 21 h (heure d&apos;Abidjan) : communiqués, convocations, avis et actualités de
+            brvm.org, annuaire des sociétés cotées, actualités, communiqués, textes réglementaires et acteurs agréés de l&apos;AMF-UMOA. Les
+            publications apparaissent directement dans Actualités (titre, date, société, court extrait officiel et lien vers le document
+            original) ; vous pouvez en archiver une depuis Administration › Actualités.
+          </p>
+        </div>
+        <OfficialNewsButton />
+      </section>
+
       <ul className="grid gap-3 lg:grid-cols-2">
         {sources.map((s) => {
           const st = STATUS[s.status] ?? STATUS.inactif;
           const Icon = st.icon;
           const rss = s.provider === "rss_autorise";
+          const official = s.code === "brvm_publications" || s.code === "amf_umoa";
           return (
             <li key={s.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -110,11 +126,19 @@ export default async function AdminSourcesPage() {
                 <span className="text-xs text-muted-foreground">· Dernière synchronisation : {formatDateTime(s.last_sync_at)}</span>
               </p>
               {s.last_error && <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{s.last_error}</p>}
-              {s.url && <p className="truncate text-xs text-muted-foreground">Flux : {s.url}</p>}
+              {s.url && <p className="truncate text-xs text-muted-foreground">{rss ? "Flux" : "Adresse"} : {s.url}</p>}
               {s.license_note && (
                 <p className="text-xs text-muted-foreground">
                   <span className="text-foreground">Conditions :</span> {s.license_note}
                 </p>
+              )}
+              {official && (
+                <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <ConfirmActionButton
+                    action={setOfficialSourceEnabledAction.bind(null, s.code, !s.is_enabled)}
+                    label={s.is_enabled ? "Suspendre la collecte" : "Reprendre la collecte"}
+                  />
+                </div>
               )}
               {rss && (
                 <div className="flex flex-wrap gap-2 border-t pt-3">

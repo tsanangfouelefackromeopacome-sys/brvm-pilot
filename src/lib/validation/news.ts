@@ -8,6 +8,7 @@ export const NEWS_CATEGORY_CODES = [
   "economie_uemoa",
   "marches_financiers",
   "education_financiere",
+  "reglementation",
 ] as const;
 
 export const NEWS_STATUSES = ["brouillon", "publie", "archive"] as const;

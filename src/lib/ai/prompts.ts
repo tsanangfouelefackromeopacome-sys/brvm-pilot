@@ -43,6 +43,28 @@ export interface UserContextInput {
     realizedPnl: number;
     hasDemoPrices: boolean;
   } | null;
+  /** Publications officielles (BRVM, AMF-UMOA) trouvées pour la question posée */
+  publications?: ContextPublication[];
+}
+
+export interface ContextPublication {
+  date: string;
+  title: string;
+  source: string;
+  issuer: string | null;
+  summary: string;
+  url: string | null;
+}
+
+function publicationLines(pubs: ContextPublication[] | undefined) {
+  if (!pubs?.length) return [];
+  return [
+    "- Publications officielles récentes en lien avec la question (collectées par BRVM PILOT sur brvm.org et amf-umoa.org) :",
+    ...pubs.slice(0, 8).map(
+      (p) => `  - ${p.date} · ${p.source}${p.issuer ? ` · ${p.issuer}` : ""} : « ${p.title} ». ${p.summary.slice(0, 300)}${p.url ? ` (lien : ${p.url})` : ""}`,
+    ),
+    "  Tu peux t'appuyer sur ces publications en citant leur source et leur date. Tu ne connais que leur titre et ce court résumé : n'invente pas leur contenu, invite l'utilisateur à ouvrir le document officiel pour le détail.",
+  ];
 }
 
 const LEVELS: Record<string, string> = {
@@ -63,12 +85,12 @@ export function buildUserContext(input: UserContextInput): string {
   ];
   if (input.portfolio === undefined || input.portfolio === null) {
     lines.push("- Portefeuille : l'utilisateur n'a pas autorisé l'assistant à consulter son portefeuille. Ne fais aucune supposition à son sujet.");
-    return lines.join("\n");
+    return [...lines, ...publicationLines(input.publications)].join("\n");
   }
   const p = input.portfolio;
   if (!p.positions.length) {
     lines.push("- Portefeuille (accès autorisé) : aucune position ouverte enregistrée.");
-    return lines.join("\n");
+    return [...lines, ...publicationLines(input.publications)].join("\n");
   }
   lines.push(
     `- Portefeuille (accès autorisé par l'utilisateur, saisi par lui-même dans BRVM PILOT) : ${p.positions.length} ligne(s), coût de revient ${fmt(p.investedAmount)} FCFA, valeur estimée ${fmt(p.marketValue)} FCFA, plus/moins-values réalisées ${fmt(p.realizedPnl)} FCFA.`,
@@ -83,7 +105,7 @@ export function buildUserContext(input: UserContextInput): string {
     );
   }
   lines.push("  Utilise ces informations uniquement pour expliquer (diversification, poids des lignes, méthode), jamais pour recommander d'acheter ou de vendre.");
-  return lines.join("\n");
+  return [...lines, ...publicationLines(input.publications)].join("\n");
 }
 
 /** Titre de conversation dérivé du premier message (sans appel IA). */
