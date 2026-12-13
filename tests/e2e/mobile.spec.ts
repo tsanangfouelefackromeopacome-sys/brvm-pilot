@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Mobile", () => {
   test("aucune page principale ne défile horizontalement", async ({ page }) => {
-    for (const path of ["/", "/tarifs", "/ebook", "/tableau-de-bord", "/marche", "/marche/SNTS", "/portefeuille", "/dividendes", "/inspiration", "/academie", "/assistant", "/actualites", "/actualites/societes", "/actualites/agrees", "/profil"]) {
+    for (const path of ["/", "/tarifs", "/ebook", "/tableau-de-bord", "/marche", "/marche/SNTS", "/portefeuille", "/dividendes", "/outils", "/outils/profil-investisseur", "/outils/interets-composes", "/outils/vivre-de-ses-dividendes", "/outils/plus-ou-moins-value", "/outils/obligations", "/outils/fourchette-de-cours", "/outils/largeur-du-marche", "/outils/carte-du-marche", "/outils/classement", "/inspiration", "/academie", "/assistant", "/actualites", "/actualites/societes", "/actualites/agrees", "/profil"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState("networkidle");

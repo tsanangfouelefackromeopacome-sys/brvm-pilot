@@ -4,6 +4,7 @@ export const PROTECTED_PREFIXES = [
   "/marche",
   "/portefeuille",
   "/dividendes",
+  "/outils",
   "/inspiration",
   "/academie",
   "/assistant",

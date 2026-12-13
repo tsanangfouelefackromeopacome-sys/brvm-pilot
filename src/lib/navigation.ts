@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Bot,
+  Calculator,
   ChartCandlestick,
   Coins,
   GraduationCap,
@@ -33,6 +34,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/marche", label: "Marché BRVM", icon: ChartCandlestick },
       { href: "/portefeuille", label: "Portefeuille", icon: Wallet },
       { href: "/dividendes", label: "Dividendes", icon: Coins },
+      { href: "/outils", label: "Outils", icon: Calculator },
     ],
   },
   {

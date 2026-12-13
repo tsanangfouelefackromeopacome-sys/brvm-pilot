@@ -32,5 +32,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
   boutique Chariow (clés configurées dans Vercel le 12 décembre 2026).
 - Actualités : collecte automatique toutes les heures (6 h à 21 h) des publications officielles de la
   BRVM et de l'AMF-UMOA, recherche, annuaire des sociétés cotées et des acteurs agréés.
+- Outils : 5 simulateurs (profil, intérêts composés, dividendes, plus-value, obligations) et 4 outils
+  sur les données officielles (fourchette ±7,5 %, largeur du marché, carte, classement).
 - Académie : 12 parcours, 86 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
   évaluation finale par parcours.

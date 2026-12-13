@@ -50,6 +50,19 @@ revient, frais de vente déduits du produit (`src/lib/finance/portfolio.ts`, tes
 réalisées et latentes sont toujours distinguées. Une vente supérieure à la quantité détenue à sa date
 est refusée. Les valorisations sur cours fictifs sont signalées comme telles.
 
+**Onglet Outils** (`src/lib/tools`, testé). Neuf outils seulement, ceux dont le résultat peut être
+exact : cinq simulateurs (profil d'investisseur, intérêts composés, vivre de ses dividendes,
+plus ou moins-value, échéancier d'obligation) calculés dans le navigateur sans rien enregistrer, et
+quatre outils de marché construits uniquement sur le Bulletin Officiel de la Cote (fourchette ±7,5 %,
+largeur du marché, carte des variations, classement). Conventions affichées dans chaque outil : taux
+mensuel équivalent (1 + r)^(1/12) − 1, versements en fin de mois, intérêts obligataires = encours ×
+taux ÷ périodicité. Fourchette : ±7,5 % du dernier cours de clôture, arrondie vers l'intérieur au pas de
+5 FCFA (au-dessus de 1 000 FCFA) ou 1 FCFA (sous 100 FCFA), règle vérifiée sur toutes les séances
+importées ; entre 100 et 1 000 FCFA, le pas n'étant pas vérifié, les bornes exactes sont affichées.
+Écartés tant que les données manquent : backtests, rendement de la BRVM sur longue période, indice avec
+dividendes réinvestis par année, historique ajusté, calendrier des coupons, corrélations matières
+premières. La carte du marché montre des cases de même taille (capitalisation par société non importée).
+
 **Paiements.** Sans prestataire intégré, aucun paiement ne peut être confirmé automatiquement : le
 parcours est une demande suivie d'une vérification humaine, journalisée. Une contrainte en base
 interdit un paiement « réussi » sans confirmation. *À revoir* avec un agrégateur offrant des webhooks

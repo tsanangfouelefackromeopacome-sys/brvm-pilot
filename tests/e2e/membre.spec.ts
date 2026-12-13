@@ -106,4 +106,32 @@ test.describe("Membre", () => {
     await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(page.getByText("Demande annulée.")).toBeVisible();
   });
+
+  test("outils : l'onglet s'ouvre depuis le menu et les calculs donnent les bons montants", async ({ page }) => {
+    await page.goto("/tableau-de-bord");
+    await page.getByRole("link", { name: "Outils", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Outils" })).toBeVisible();
+
+    // Obligation : 10 000 FCFA à 6,4 % sur 4 ans, amortissement constant annuel → 1 600 FCFA d'intérêts
+    await page.goto("/outils/obligations");
+    await expect(page.getByText("Total reçu (intérêts nets + capital)")).toBeVisible();
+    await expect(page.locator("dl").getByText(/^11\s600 FCFA$/)).toBeVisible();
+
+    // Vivre de ses dividendes : 3 600 000 FCFA par an à 7 % → 51 428 571 FCFA
+    await page.goto("/outils/vivre-de-ses-dividendes");
+    await expect(page.locator("dl").getByText(/^51\s428\s571 FCFA$/)).toBeVisible();
+
+    // Fourchette : un cours de référence de 4 500 FCFA donne 4 165 à 4 835 FCFA
+    await page.goto("/outils/fourchette-de-cours");
+    await page.getByLabel("Cours de référence").fill("4500");
+    await expect(page.locator("strong", { hasText: /^4\s165 FCFA$/ })).toBeVisible();
+    await expect(page.locator("strong", { hasText: /^4\s835 FCFA$/ })).toBeVisible();
+
+    // Profil : toutes les réponses donnent un résultat, sans rien enregistrer
+    await page.goto("/outils/profil-investisseur");
+    for (const fieldset of await page.locator("fieldset").all()) await fieldset.locator("input[type=radio]").first().check();
+    await page.getByRole("button", { name: "Voir mon profil" }).click();
+    await expect(page.getByText("Avant d'investir en actions")).toBeVisible();
+    await expect(page.getByText(/Profil\s+prudent/)).toBeVisible();
+  });
 });
