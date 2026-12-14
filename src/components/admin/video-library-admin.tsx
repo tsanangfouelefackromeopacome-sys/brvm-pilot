@@ -7,7 +7,13 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VIDEO_THEME_CODES, VIDEO_THEMES } from "@/lib/videos/youtube";
-import { addVideoAction, addVideoChannelAction, runVideoCollectionAction, setVideoThemeAction } from "@/server/actions/admin/videos";
+import {
+  addVideoAction,
+  addVideoChannelAction,
+  addVideoPlaylistAction,
+  runVideoCollectionAction,
+  setVideoThemeAction,
+} from "@/server/actions/admin/videos";
 import type { ActionResult } from "@/server/actions/types";
 
 function useRun() {
@@ -52,11 +58,59 @@ export function AddVideoChannelForm() {
         onChange={(e) => setValue(e.target.value)}
         maxLength={200}
         required
-        placeholder="UC… ou https://www.youtube.com/channel/UC…"
+        placeholder="@nom, UC… ou lien de la chaîne"
         className="h-10 min-w-0 flex-1"
       />
       <Button type="submit" className="h-10" disabled={pending || value.trim().length < 5}>
         <Plus aria-hidden /> Suivre la chaîne
+      </Button>
+    </form>
+  );
+}
+
+export function AddVideoPlaylistForm() {
+  const [url, setUrl] = useState("");
+  const [description, setDescription] = useState("");
+  const { pending, run } = useRun();
+  return (
+    <form
+      className="grid gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(
+          () => addVideoPlaylistAction({ url, description }),
+          () => {
+            setUrl("");
+            setDescription("");
+          },
+        );
+      }}
+    >
+      <label htmlFor="parcours-lien" className="text-xs text-muted-foreground">
+        Lien de la playlist YouTube
+      </label>
+      <Input
+        id="parcours-lien"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        maxLength={300}
+        required
+        placeholder="https://www.youtube.com/playlist?list=PL…"
+        className="h-10"
+      />
+      <label htmlFor="parcours-presentation" className="text-xs text-muted-foreground">
+        Ce que le parcours apprend (facultatif, 300 caractères au plus)
+      </label>
+      <Input
+        id="parcours-presentation"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        maxLength={300}
+        placeholder="Ex. Les bases : actions, obligations, dividendes"
+        className="h-10"
+      />
+      <Button type="submit" className="h-10 justify-self-start" disabled={pending || url.trim().length < 10}>
+        <Plus aria-hidden /> Ajouter le parcours
       </Button>
     </form>
   );

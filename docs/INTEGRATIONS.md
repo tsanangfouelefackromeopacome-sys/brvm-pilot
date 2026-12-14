@@ -256,11 +256,16 @@ Collecte automatique, sans clé ni abonnement, des publications **gratuites et p
 |---|---|
 | `YOUTUBE_API_KEY` | Facultative. Clé « YouTube Data API v3 » (Google Cloud > API et services > Identifiants > Clé API ; restreindre la clé à cette API). Quota gratuit de 10 000 unités par jour : la collecte en utilise environ 2 500 |
 
-- Sans clé : flux RSS publics des chaînes suivies (15 dernières vidéos de chacune) et contrôle des
-  vidéos par oEmbed. La chaîne du fondateur (`UC0e442RfqOmEntsPWsASx6A`) est suivie dès l'installation ;
-  d'autres chaînes s'ajoutent dans Admin > Vidéothèque par leur identifiant `UC…`.
-- Avec clé : en plus, recherche « BRVM » sur 7 jours à chaque passage, reprise de tout l'historique
-  de la chaîne du fondateur, ajout d'une chaîne par son nom `@…`, contrôle mensuel des vidéos.
+- Sans clé : flux RSS publics des chaînes suivies (15 dernières vidéos de chacune) et des parcours
+  (15 premières vidéos de chaque playlist), contrôle des vidéos par oEmbed. La chaîne du fondateur
+  (`UC0e442RfqOmEntsPWsASx6A`), L'École de la Bourse, Richbourse et Sika Finance TV sont suivies dès
+  l'installation ; d'autres chaînes s'ajoutent dans Admin > Vidéothèque par leur identifiant `UC…`.
+- Avec clé : en plus, recherche « BRVM » sur 7 jours à chaque passage, reprise de l'historique de chaque
+  chaîne suivie (une par passage), parcours complets (200 vidéos au plus), ajout d'une chaîne par son
+  nom `@…`, contrôle mensuel des vidéos.
+- Parcours : Admin > Vidéothèque > « Parcours pour débuter », en collant le lien d'une playlist
+  (`…?list=PL…`) ; le titre et la chaîne sont lus dans son flux RSS. Chaque parcours est relu une fois par
+  jour (3 au plus par passage).
 - La clé reste côté serveur ; elle n'apparaît jamais dans les messages d'erreur enregistrés.
 - Lecture par le lecteur officiel `youtube-nocookie.com` (seul cadre autorisé par la politique de
   sécurité) ; miniatures servies par `i.ytimg.com`.

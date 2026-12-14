@@ -3,7 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { classifyVideo, parseChannelInput, parseVideoInput, VIDEO_THEME_CODES, type VideoTheme } from "@/lib/videos/youtube";
+import { fetchFeed } from "@/lib/news/fetch-feed";
+import {
+  classifyVideo,
+  parseChannelInput,
+  parseFeedInfo,
+  parsePlaylistInput,
+  parseVideoInput,
+  playlistFeedUrl,
+  VIDEO_THEME_CODES,
+  type VideoTheme,
+} from "@/lib/videos/youtube";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { collectBrvmVideos, lookupVideo, resolveChannelHandle, youtubeApiKey } from "@/server/jobs/videos";
 import type { ActionResult } from "../types";
@@ -24,7 +34,7 @@ export async function runVideoCollectionAction(): Promise<ActionResult> {
   const r = await collectBrvmVideos(createServiceClient(), new Date().getUTCHours());
   await logAdminAction(ctx, "videotheque_collecte", "brvm_videos", null, { ajoutees: r.added, erreurs: r.errors.length });
   refresh();
-  const summary = `${r.added} nouvelle${r.added > 1 ? "s" : ""} vidéo${r.added > 1 ? "s" : ""}, ${r.channels} chaîne${r.channels > 1 ? "s" : ""} lue${r.channels > 1 ? "s" : ""}.`;
+  const summary = `${r.added} nouvelle${r.added > 1 ? "s" : ""} vidéo${r.added > 1 ? "s" : ""}, ${r.channels} chaîne${r.channels > 1 ? "s" : ""} lue${r.channels > 1 ? "s" : ""}${r.playlists ? `, ${r.playlists} parcours relu${r.playlists > 1 ? "s" : ""}` : ""}.`;
   if (r.errors.length && !r.channels && !r.added) return { ok: false, error: r.errors[0] };
   return { ok: true, message: r.errors.length ? `${summary} Attention : ${r.errors[0]}` : summary };
 }
@@ -140,4 +150,68 @@ export async function setVideoStatusAction(id: string, status: "visible" | "masq
   await logAdminAction(ctx, status === "masquee" ? "videotheque_video_masquee" : "videotheque_video_affichee", "brvm_video", id);
   refresh();
   return { ok: true, message: status === "masquee" ? "Vidéo masquée : elle ne sera plus proposée, même si la recherche la retrouve." : "Vidéo de nouveau visible." };
+}
+
+// -----------------------------------------------------------------------------
+// Parcours pour débuter (playlists YouTube)
+// -----------------------------------------------------------------------------
+
+const playlistSchema = z.object({
+  url: z.string().trim().min(1, "Collez le lien de la playlist.").max(300),
+  description: z
+    .string()
+    .trim()
+    .max(300, "Présentation trop longue (300 caractères au plus).")
+    .optional()
+    .transform((v) => v || null),
+});
+
+/** Ajoute un parcours à partir du lien d'une playlist YouTube (…?list=PL…). */
+export async function addVideoPlaylistAction(input: { url: string; description?: string }): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const parsed = playlistSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
+  const playlistId = parsePlaylistInput(parsed.data.url);
+  if (!playlistId) return { ok: false, error: "Lien non reconnu : collez le lien d'une playlist YouTube (il contient « list=PL… »)." };
+  const info = parseFeedInfo(await fetchFeed(playlistFeedUrl(playlistId)).catch(() => ""));
+  if (!info || info.title.length < 3) return { ok: false, error: "Playlist introuvable sur YouTube (elle doit être publique)." };
+  const { data: last } = await ctx.supabase.from("video_playlists").select("position").order("position", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await ctx.supabase
+    .from("video_playlists")
+    .insert({
+      playlist_id: playlistId,
+      title: info.title.slice(0, 150),
+      channel_title: info.author.slice(0, 120),
+      description: parsed.data.description,
+      position: Math.min(999, (last?.position ?? 0) + 10),
+    })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: error.code === "23505" ? "Ce parcours est déjà dans la liste." : "Ajout impossible." };
+  await logAdminAction(ctx, "videotheque_parcours_ajoute", "video_playlist", data.id, { playlist_id: playlistId });
+  refresh();
+  return { ok: true, message: `Parcours « ${info.title} » ajouté : ses vidéos apparaîtront à la prochaine recherche.` };
+}
+
+export async function setVideoPlaylistEnabledAction(id: string, enabled: boolean): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Parcours inconnu." };
+  const { data, error } = await ctx.supabase.from("video_playlists").update({ is_enabled: Boolean(enabled) }).eq("id", id).select("id").maybeSingle();
+  if (error || !data) return { ok: false, error: "Mise à jour impossible." };
+  await logAdminAction(ctx, enabled ? "videotheque_parcours_active" : "videotheque_parcours_suspendu", "video_playlist", id);
+  refresh();
+  return { ok: true, message: enabled ? "Le parcours est de nouveau affiché." : "Le parcours n'est plus affiché." };
+}
+
+export async function deleteVideoPlaylistAction(id: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Parcours inconnu." };
+  const { data, error } = await ctx.supabase.from("video_playlists").delete().eq("id", id).select("id").maybeSingle();
+  if (error || !data) return { ok: false, error: "Suppression impossible." };
+  await logAdminAction(ctx, "videotheque_parcours_supprime", "video_playlist", id);
+  refresh();
+  return { ok: true, message: "Parcours retiré (ses vidéos restent dans la vidéothèque)." };
 }

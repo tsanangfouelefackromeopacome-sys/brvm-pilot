@@ -4,6 +4,9 @@ import {
   formatDuration,
   isBrvmVideo,
   isHashtagOnlyTitle,
+  parseFeedInfo,
+  parsePlaylistInput,
+  playlistFeedUrl,
   isoDurationSeconds,
   parseChannel,
   parseChannelInput,
@@ -161,5 +164,31 @@ describe("réponses de l'API YouTube", () => {
     expect(formatDuration(3723)).toBe("1:02:03");
     expect(formatDuration(725)).toBe("12:05");
     expect(formatDuration(0)).toBeNull();
+  });
+});
+
+describe("parcours (playlists)", () => {
+  const ID = "PLlNmxX71FV-hQAgfrPHmAA7ucrqta0oxn";
+  it("reconnaît une playlist par son lien ou son identifiant", () => {
+    expect(parsePlaylistInput(ID)).toBe(ID);
+    expect(parsePlaylistInput(`https://www.youtube.com/playlist?list=${ID}`)).toBe(ID);
+    expect(parsePlaylistInput(`https://youtube.com/watch?v=abcdefghijk&list=${ID}&index=3`)).toBe(ID);
+    expect(parsePlaylistInput(`https://m.youtube.com/playlist?list=${ID}`)).toBe(ID);
+  });
+
+  it("refuse les listes automatiques et les autres sites", () => {
+    expect(parsePlaylistInput("https://www.youtube.com/playlist?list=UU0e442RfqOmEntsPWsASx6A")).toBeNull();
+    expect(parsePlaylistInput("https://www.youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk")).toBeNull();
+    expect(parsePlaylistInput(`https://example.com/playlist?list=${ID}`)).toBeNull();
+    expect(parsePlaylistInput(`javascript:alert(1)//list=${ID}`)).toBeNull();
+    expect(parsePlaylistInput("https://www.youtube.com/@RichbourseBRVM")).toBeNull();
+  });
+
+  it("lit le titre et la chaîne d'une playlist dans son flux", () => {
+    expect(playlistFeedUrl(ID)).toBe(`https://www.youtube.com/feeds/videos.xml?playlist_id=${ID}`);
+    const feed = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>INITIATION BRVM</title><author><name>L'ECOLE DE LA BOURSE</name></author></feed>`;
+    expect(parseFeedInfo(feed)).toEqual({ title: "INITIATION BRVM", author: "L'ECOLE DE LA BOURSE" });
+    expect(parseFeedInfo("<html>erreur</html>")).toBeNull();
+    expect(parseFeedInfo("pas du xml <<<")).toBeNull();
   });
 });

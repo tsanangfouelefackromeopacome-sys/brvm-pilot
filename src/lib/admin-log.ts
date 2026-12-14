@@ -45,6 +45,10 @@ const ACTIONS: Record<string, string> = {
   videotheque_video_ajoutee: "Vidéothèque : vidéo ajoutée",
   videotheque_video_masquee: "Vidéothèque : vidéo masquée",
   videotheque_video_affichee: "Vidéothèque : vidéo affichée",
+  videotheque_parcours_ajoute: "Vidéothèque : parcours ajouté",
+  videotheque_parcours_active: "Vidéothèque : parcours réaffiché",
+  videotheque_parcours_suspendu: "Vidéothèque : parcours suspendu",
+  videotheque_parcours_supprime: "Vidéothèque : parcours retiré",
 };
 
 export function adminActionLabel(action: string): string {

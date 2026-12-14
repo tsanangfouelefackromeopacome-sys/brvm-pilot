@@ -1121,6 +1121,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"video_playlist_items": {
+                  Row: {
+                    "playlist_id": string,"position": number,"video_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "playlist_id": string,"position": number,"video_id": string
+                  }
+                  Update: {
+                    "playlist_id"?: string,"position"?: number,"video_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "video_playlist_items_playlist_id_fkey"
+      columns: ["playlist_id"]
+isOneToOne: false
+      referencedRelation: "video_playlists"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "video_playlist_items_video_id_fkey"
+      columns: ["video_id"]
+isOneToOne: false
+      referencedRelation: "brvm_videos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"video_playlists": {
+                  Row: {
+                    "channel_title": string,"created_at": string,"description": string | null,"id": string,"is_enabled": boolean,"last_checked_at": string | null,"last_error": string | null,"playlist_id": string,"position": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel_title"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_enabled"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"playlist_id": string,"position"?: number,"title": string
+                  }
+                  Update: {
+                    "channel_title"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_enabled"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"playlist_id"?: string,"position"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"watched_sectors": {
                   Row: {
                     "created_at": string,"sector": string,"user_id": string

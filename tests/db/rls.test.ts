@@ -231,6 +231,55 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     }
   });
 
+  it("parcours vidéo : un membre lit les parcours actifs, sans les vidéos masquées, et ne peut rien modifier", async () => {
+    const [a] = users;
+    const ids = [`Pa1${suffix}`.slice(0, 11).padEnd(11, "p"), `Pa2${suffix}`.slice(0, 11).padEnd(11, "q")];
+    const plIds = [`PLrlsactif${suffix}`.padEnd(20, "a").slice(0, 30), `PLrlsinactif${suffix}`.padEnd(20, "b").slice(0, 30)];
+    const base = { channel_title: "Chaîne test", published_at: "2026-12-01T10:00:00Z", source: "parcours" as const };
+    try {
+      const { data: vids, error } = await service
+        .from("brvm_videos")
+        .insert([
+          { ...base, youtube_id: ids[0], title: "Leçon 1 : la bourse", status: "visible" },
+          { ...base, youtube_id: ids[1], title: "Leçon 2 : masquée", status: "masquee" },
+        ])
+        .select("id, youtube_id");
+      if (error) throw error;
+      const { data: pls, error: e2 } = await service
+        .from("video_playlists")
+        .insert([
+          { playlist_id: plIds[0], title: "Parcours actif", is_enabled: true },
+          { playlist_id: plIds[1], title: "Parcours suspendu", is_enabled: false },
+        ])
+        .select("id, playlist_id");
+      if (e2) throw e2;
+      const active = pls!.find((p) => p.playlist_id === plIds[0])!.id;
+      const off = pls!.find((p) => p.playlist_id === plIds[1])!.id;
+      const items = vids!.map((v, position) => ({ playlist_id: active, video_id: v.id, position }));
+      await service.from("video_playlist_items").insert([...items, { playlist_id: off, video_id: vids![0].id, position: 0 }]);
+
+      const { data: seen } = await a.client
+        .from("video_playlists")
+        .select("id, video_playlist_items(position, brvm_videos(youtube_id))")
+        .in("playlist_id", plIds);
+      expect(seen?.map((p) => p.id)).toEqual([active]);
+      // L'élément masqué est renvoyé sans vidéo : seule la vidéo visible est lisible
+      expect(seen?.[0].video_playlist_items.flatMap((i) => (i.brvm_videos ? [i.brvm_videos.youtube_id] : []))).toEqual([ids[0]]);
+      expect((await a.client.from("video_playlist_items").select("playlist_id").eq("playlist_id", off)).data ?? []).toEqual([]);
+      expect((await anon.from("video_playlists").select("id").in("playlist_id", plIds)).data ?? []).toEqual([]);
+
+      // Ni ajout, ni modification, ni suppression par un membre
+      expect((await a.client.from("video_playlists").insert({ playlist_id: "PLmembrepirate000000000", title: "Pirate" })).error).not.toBeNull();
+      await a.client.from("video_playlists").update({ is_enabled: true }).eq("id", off);
+      await a.client.from("video_playlist_items").delete().eq("playlist_id", active);
+      expect((await service.from("video_playlists").select("is_enabled").eq("id", off).single()).data?.is_enabled).toBe(false);
+      expect((await service.from("video_playlist_items").select("video_id").eq("playlist_id", active)).data).toHaveLength(2);
+    } finally {
+      await service.from("video_playlists").delete().in("playlist_id", plIds);
+      await service.from("brvm_videos").delete().in("youtube_id", ids);
+    }
+  });
+
   it("l'état public de la source de marché n'expose ni erreur ni configuration", async () => {
     const { data, error } = await anon.rpc("market_source_status", { p_code: "demo_marche" });
     expect(error).toBeNull();

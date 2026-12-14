@@ -149,6 +149,17 @@ signés (voir INTEGRATIONS.md).
 
 - Deux blocs : les vidéos de la chaîne du fondateur (@MrLopulence, identifiant vérifié), puis celles
   des autres chaînes, chacun du plus récent au plus ancien, avec filtre par thème et recherche.
+- Chaînes de référence suivies dès l'installation, à la demande du fondateur : L'École de la Bourse,
+  Richbourse, Sika Finance TV (identifiants vérifiés). D'autres s'ajoutent dans Admin > Vidéothèque par
+  leur nom `@…` ou `UC…`.
+- « Pour bien débuter : les parcours de référence », entre les vidéos du fondateur et celles des autres
+  chaînes : des playlists d'initiation choisies par l'administration (au départ « Initiation BRVM » de
+  L'École de la Bourse, « Initiation aux investissements en bourse (BRVM) » et « Après l'initiation en
+  bourse » de Richbourse). Les vidéos y sont numérotées dans l'ordre fixé par l'auteur de la playlist,
+  et la fenêtre de lecture propose « Précédente / Suivante ». Leurs vidéos ne passent pas par le filtre
+  de mots-clés (la playlist a été choisie pour son contenu) et figurent aussi dans « Les autres vidéos ».
+  La playlist « SIKA ACADEMY » n'a pas été retenue : ce sont des épisodes d'un concours, pas des leçons.
+  Les parcours ne s'affichent pas pendant une recherche ou un filtre par thème.
 - Lecture dans l'application par le lecteur officiel YouTube (`youtube-nocookie.com`, déjà autorisé
   dans la politique de sécurité) ; lien « Voir sur YouTube » si l'auteur interdit l'intégration.
   Aucune vidéo n'est copiée : seuls le titre, un extrait de description, la date et la miniature
@@ -157,7 +168,7 @@ signés (voir INTEGRATIONS.md).
   gratuit de Vercel n'autorise qu'un passage par jour et par tâche) :
   1. flux RSS publics des chaînes suivies (15 dernières vidéos chacune, sans clé) ;
   2. avec `YOUTUBE_API_KEY` (facultative) : recherche « BRVM » sur les 7 derniers jours, reprise de
-     tout l'historique de la chaîne du fondateur, contrôle mensuel des vidéos (supprimées, privées,
+     l'historique de chaque chaîne suivie (une par passage), contrôle mensuel des vidéos (supprimées, privées,
      intégration interdite). Sans clé, ce contrôle passe par oEmbed, sans quota.
 - Filtre strict : une vidéo d'une autre chaîne n'est retenue que si son titre ou sa description cite
   « BRVM » ou « Bourse Régionale des Valeurs Mobilières ». Pour la chaîne du fondateur, le filtre

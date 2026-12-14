@@ -29,7 +29,7 @@ testés et ce qui reste à faire avant ou après la mise en ligne.
 | Sources de données | Réservées aux administrateurs ; l'état public de la source de marché passe par `market_source_status()` (sans message d'erreur ni configuration) |
 | Référentiel, cours, contenus publiés | Lecture publique ; écriture par un administrateur |
 | Avis sur les acteurs agréés (`actor_reviews`) | Chaque membre lit, modifie et retire **son** avis ; un administrateur modère (il ne peut changer que le statut d'un avis). Statut « en attente » imposé en base à la création et après modification du commentaire. Le public n'en voit que des résumés (`actor_rating_summary`) et les commentaires publiés **sans auteur** (`actor_public_reviews`) ; rien n'est lisible sans compte |
-| Vidéothèque (`video_channels`, `brvm_videos`) | Vidéos visibles lisibles par les membres connectés ; chaînes et écriture réservées à l'administrateur ; collecte par le serveur (clé de service, jamais dans le navigateur) |
+| Vidéothèque (`video_channels`, `brvm_videos`, `video_playlists`, `video_playlist_items`) | Vidéos visibles et parcours actifs lisibles par les membres connectés (une vidéo masquée n'apparaît dans aucun parcours) ; chaînes et écriture réservées à l'administrateur ; collecte par le serveur (clé de service, jamais dans le navigateur) |
 
 Les privilèges `TRUNCATE` et `TRIGGER` sont retirés aux rôles `anon` et `authenticated`, et les
 fonctions de déclencheur ne sont pas appelables par l'API (migration `20261215000100_durcissement.sql`).

@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import { Clapperboard, MonitorPlay, Search } from "lucide-react";
+import { Clapperboard, GraduationCap, MonitorPlay, Search } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { Pagination } from "@/components/common/pagination";
 import { VideoCard } from "@/components/videos/video-card";
+import { VideoCourse } from "@/components/videos/video-course";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/session";
 import { COMMUNITY_LINKS, FOUNDER } from "@/lib/founder";
 import { cn } from "@/lib/utils";
 import { VIDEO_THEMES, type VideoTheme } from "@/lib/videos/youtube";
-import { getVideoLibrary, VIDEO_PAGE_SIZE, type LibraryVideo } from "@/server/queries/videos";
+import { getVideoCourses, getVideoLibrary, VIDEO_PAGE_SIZE, type LibraryVideo } from "@/server/queries/videos";
 
 export const metadata: Metadata = { title: "Vidéos BRVM" };
 
@@ -27,7 +28,12 @@ export default async function VideothequePage({ searchParams }: { searchParams: 
   const q = (sp.q ?? "").trim().slice(0, 80);
   const founderPage = page(sp.pf);
   const othersPage = page(sp.pa);
-  const { founder, others, themeCounts, total } = await getVideoLibrary({ theme, q, founderPage, othersPage });
+  const filtered = Boolean(theme || q);
+  const [{ founder, others, themeCounts, total }, courses] = await Promise.all([
+    getVideoLibrary({ theme, q, founderPage, othersPage }),
+    // Les parcours s'affichent sur la vue d'ensemble, pas pendant une recherche ou un filtre
+    filtered ? Promise.resolve([]) : getVideoCourses(),
+  ]);
 
   const href = (change: { theme?: string | null; pf?: number; pa?: number }) => {
     const params = new URLSearchParams();
@@ -47,7 +53,6 @@ export default async function VideothequePage({ searchParams }: { searchParams: 
       "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
       active ? "border-gold bg-gold-soft text-gold-text" : "hover:bg-muted",
     );
-  const filtered = Boolean(theme || q);
 
   return (
     <div className="space-y-6">
@@ -111,6 +116,24 @@ export default async function VideothequePage({ searchParams }: { searchParams: 
           )
         }
       />
+
+      {courses.length > 0 && (
+        <section id="parcours" aria-labelledby="parcours-titre" className="scroll-mt-20 space-y-3">
+          <div>
+            <h2 id="parcours-titre" className="flex items-center gap-2 font-heading text-lg font-semibold">
+              <GraduationCap className="size-5 text-gold-text" aria-hidden /> Pour bien débuter : les parcours de référence
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Des playlists d&apos;initiation de chaînes reconnues sur la BRVM, à suivre dans l&apos;ordre, comme des leçons.
+            </p>
+          </div>
+          <div className="space-y-4">
+            {courses.map((c) => (
+              <VideoCourse key={c.id} course={c} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <Block
         id="autres-videos"

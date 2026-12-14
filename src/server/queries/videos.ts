@@ -5,7 +5,7 @@ import { searchTerms } from "./news";
 
 export const VIDEO_PAGE_SIZE = 12;
 
-const COLUMNS = "id, youtube_id, title, description, channel_title, published_at, is_founder, theme, embeddable, duration_seconds";
+const COLUMNS = "id, youtube_id, title, description, channel_title, published_at, is_founder, theme, embeddable, duration_seconds" as const;
 
 export type LibraryVideo = {
   id: string;
@@ -55,4 +55,39 @@ export async function getVideoLibrary(opts: { theme?: VideoTheme; q?: string; fo
     themeCounts: (Object.keys(VIDEO_THEMES) as VideoTheme[]).map((code) => ({ code, count: counts.get(code) ?? 0 })),
     total: themes.data?.length ?? 0,
   };
+}
+
+export type LibraryCourse = {
+  id: string;
+  playlist_id: string;
+  title: string;
+  channel_title: string;
+  description: string | null;
+  videos: LibraryVideo[];
+};
+
+/**
+ * Parcours pour débuter : playlists actives, dans l'ordre fixé par l'administration, et leurs
+ * vidéos dans l'ordre de la playlist (les vidéos masquées sont exclues par la RLS).
+ */
+export async function getVideoCourses(): Promise<LibraryCourse[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("video_playlists")
+    .select(`id, playlist_id, title, channel_title, description, video_playlist_items(position, brvm_videos(${COLUMNS}))`)
+    .eq("is_enabled", true)
+    .order("position")
+    .order("created_at");
+  return (data ?? [])
+    .map((p) => ({
+      id: p.id,
+      playlist_id: p.playlist_id,
+      title: p.title,
+      channel_title: p.channel_title,
+      description: p.description,
+      videos: [...p.video_playlist_items]
+        .sort((a, b) => a.position - b.position)
+        .flatMap((i) => (i.brvm_videos ? [i.brvm_videos as LibraryVideo] : [])),
+    }))
+    .filter((c) => c.videos.length > 0);
 }

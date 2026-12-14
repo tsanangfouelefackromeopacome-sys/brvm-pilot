@@ -16,6 +16,8 @@ import { z } from "zod";
 
 export const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 export const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
+/** Playlist publique créée par une chaîne (les listes automatiques « RD », « UU »… sont exclues). */
+export const PLAYLIST_ID_RE = /^PL[A-Za-z0-9_-]{16,64}$/;
 const DESCRIPTION_MAX = 600;
 
 export interface YoutubeVideo {
@@ -236,6 +238,46 @@ export function parseYoutubeFeed(source: string): YoutubeVideo[] {
 
 export function channelFeedUrl(channelId: string) {
   return `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+}
+
+/** Flux RSS d'une playlist : ses 15 premières vidéos, dans l'ordre choisi par son auteur. */
+export function playlistFeedUrl(playlistId: string) {
+  return `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`;
+}
+
+/** Titre de la playlist et nom de la chaîne, lus dans l'en-tête de son flux RSS. */
+export function parseFeedInfo(source: string): { title: string; author: string } | null {
+  let doc: Record<string, unknown>;
+  try {
+    doc = xml.parse(source) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const feed = doc.feed as Record<string, unknown> | undefined;
+  if (!feed) return null;
+  const title = clean(text(feed.title), 150);
+  return title ? { title, author: clean(text((feed.author as Record<string, unknown> | undefined)?.name), 120) } : null;
+}
+
+/** Identifiant de playlist à partir d'un lien YouTube (…?list=PL…) ou de l'identifiant seul. */
+export function parsePlaylistInput(input: string): string | null {
+  const s = input.trim();
+  if (PLAYLIST_ID_RE.test(s)) return s;
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  if (host !== "youtube.com" && host !== "youtu.be") return null;
+  const list = u.searchParams.get("list") ?? "";
+  return PLAYLIST_ID_RE.test(list) ? list : null;
+}
+
+export function playlistUrl(playlistId: string) {
+  return `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
 }
 
 // -----------------------------------------------------------------------------

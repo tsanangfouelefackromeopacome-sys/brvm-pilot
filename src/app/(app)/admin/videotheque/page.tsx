@@ -4,20 +4,26 @@ import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { Pagination } from "@/components/common/pagination";
 import { SectionCard } from "@/components/common/section-card";
 import { NativeSelect } from "@/components/forms/native-select";
-import { AddVideoChannelForm, AddVideoForm, RunVideoCollectionButton, VideoThemeSelect } from "@/components/admin/video-library-admin";
+import { AddVideoChannelForm, AddVideoForm, AddVideoPlaylistForm, RunVideoCollectionButton, VideoThemeSelect } from "@/components/admin/video-library-admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { watchUrl } from "@/lib/videos/youtube";
-import { deleteVideoChannelAction, setVideoChannelEnabledAction, setVideoStatusAction } from "@/server/actions/admin/videos";
+import { playlistUrl, watchUrl } from "@/lib/videos/youtube";
+import {
+  deleteVideoChannelAction,
+  deleteVideoPlaylistAction,
+  setVideoChannelEnabledAction,
+  setVideoPlaylistEnabledAction,
+  setVideoStatusAction,
+} from "@/server/actions/admin/videos";
 import { youtubeApiKey } from "@/server/jobs/videos";
 
 export const metadata: Metadata = { title: "Vidéothèque · Administration" };
 
 const PAGE_SIZE = 30;
 const FILTERS: Record<string, string> = { visibles: "Vidéos visibles", masquees: "Vidéos masquées", fondateur: "Vidéos du fondateur", toutes: "Toutes" };
-const SOURCE_LABEL: Record<string, string> = { chaine: "Chaîne suivie", recherche: "Recherche YouTube", manuel: "Ajout manuel" };
+const SOURCE_LABEL: Record<string, string> = { chaine: "Chaîne suivie", recherche: "Recherche YouTube", manuel: "Ajout manuel", parcours: "Parcours" };
 
 export default async function AdminVideothequePage({ searchParams }: { searchParams: Promise<{ filtre?: string; page?: string }> }) {
   const sp = await searchParams;
@@ -32,9 +38,14 @@ export default async function AdminVideothequePage({ searchParams }: { searchPar
   if (filter === "visibles") q = q.eq("status", "visible");
   else if (filter === "masquees") q = q.eq("status", "masquee");
   else if (filter === "fondateur") q = q.eq("is_founder", true);
-  const [{ data: videos, count }, { data: channels }] = await Promise.all([
+  const [{ data: videos, count }, { data: channels }, { data: playlists }] = await Promise.all([
     q,
     supabase.from("video_channels").select("id, channel_id, title, is_founder, is_enabled, last_checked_at, last_error, backfilled_at").order("is_founder", { ascending: false }).order("created_at"),
+    supabase
+      .from("video_playlists")
+      .select("id, playlist_id, title, channel_title, description, is_enabled, last_checked_at, last_error, video_playlist_items(count)")
+      .order("position")
+      .order("created_at"),
   ]);
   const total = count ?? 0;
   const hasKey = Boolean(youtubeApiKey());
@@ -49,7 +60,7 @@ export default async function AdminVideothequePage({ searchParams }: { searchPar
           </p>
           <p className={hasKey ? "text-positive" : "text-muted-foreground"}>
             {hasKey
-              ? "Clé YouTube configurée : les vidéos « BRVM » des autres chaînes sont aussi recherchées sur tout YouTube, et l'historique complet de la chaîne du fondateur est repris."
+              ? "Clé YouTube configurée : les vidéos « BRVM » des autres chaînes sont aussi recherchées sur tout YouTube, et l'historique de chaque chaîne suivie est repris une fois (une chaîne par passage)."
               : "Clé YouTube non configurée : seules les chaînes ci-dessous sont lues (les 15 dernières vidéos de chaque chaîne à chaque passage). Ajoutez YOUTUBE_API_KEY dans Vercel pour chercher sur tout YouTube."}
           </p>
           <RunVideoCollectionButton />
@@ -101,6 +112,54 @@ export default async function AdminVideothequePage({ searchParams }: { searchPar
               </li>
             ))}
           </ul>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Parcours pour débuter">
+        <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">
+            Playlists d&apos;initiation affichées en tête de la rubrique, dans l&apos;ordre choisi par leur auteur (comme des leçons). Leurs
+            vidéos sont reprises sans filtre de mots-clés ; chaque parcours est relu une fois par jour.
+          </p>
+          <ul className="divide-y">
+            {(playlists ?? []).map((p) => {
+              const n = p.video_playlist_items[0]?.count ?? 0;
+              return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {p.title} {!p.is_enabled && <Badge variant="outline">Suspendu</Badge>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {p.channel_title || "Chaîne inconnue"} · {n} vidéo{n > 1 ? "s" : ""} ·{" "}
+                      {p.last_checked_at ? `lu le ${formatDateTime(p.last_checked_at)}` : "pas encore lu"}
+                    </p>
+                    {p.description && <p className="text-xs text-muted-foreground">{p.description}</p>}
+                    {p.last_error && <p className="text-xs text-negative">{p.last_error}</p>}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={playlistUrl(p.playlist_id)}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium hover:bg-muted"
+                    >
+                      Ouvrir <ExternalLink className="size-3" aria-hidden />
+                    </a>
+                    <ConfirmActionButton action={setVideoPlaylistEnabledAction.bind(null, p.id, !p.is_enabled)} label={p.is_enabled ? "Suspendre" : "Réafficher"} />
+                    <ConfirmActionButton
+                      action={deleteVideoPlaylistAction.bind(null, p.id)}
+                      label="Retirer"
+                      destructive
+                      confirmTitle="Retirer ce parcours ?"
+                      confirmText="Le parcours disparaît de la rubrique ; ses vidéos restent dans la vidéothèque."
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <AddVideoPlaylistForm />
         </div>
       </SectionCard>
 

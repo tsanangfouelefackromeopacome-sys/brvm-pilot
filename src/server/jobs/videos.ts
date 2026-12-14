@@ -13,6 +13,7 @@ import {
   parseSearchIds,
   parseVideoDetails,
   parseYoutubeFeed,
+  playlistFeedUrl,
   type YoutubeVideo,
   type YoutubeVideoDetails,
 } from "@/lib/videos/youtube";
@@ -24,8 +25,10 @@ type Service = SupabaseClient<Database>;
  *
  * 1. Flux RSS publics des chaînes suivies (sans clé) : la chaîne du fondateur et
  *    les chaînes ajoutées par l'administration.
+ *    Puis les parcours (playlists choisies par l'administration), relus une fois par jour,
+ *    dans l'ordre fixé par leur auteur.
  * 2. Si YOUTUBE_API_KEY est configurée : recherche des vidéos récentes qui parlent
- *    de la BRVM, puis lecture complète de l'historique de la chaîne du fondateur.
+ *    de la BRVM, puis lecture de l'historique de chaque chaîne suivie (une par passage).
  * 3. Vérification des vidéos les plus anciennement vérifiées : une vidéo retirée de
  *    YouTube est supprimée, une vidéo dont l'intégration est interdite est proposée
  *    en lien (les données issues de l'API sont rafraîchies avant 30 jours).
@@ -35,11 +38,15 @@ const API = "https://www.googleapis.com/youtube/v3";
 const TIME_BUDGET_MS = 45_000;
 const CHANNELS_PER_RUN = 12;
 const REFRESH_AFTER_DAYS = 25;
+const PLAYLISTS_PER_RUN = 3;
+const PLAYLIST_REFRESH_HOURS = 20;
+const PLAYLIST_MAX_PAGES = 4; // 200 vidéos par parcours au plus
 /** Deux recherches à tour de rôle : environ 2 400 unités de quota par jour sur 10 000. */
 const SEARCH_QUERIES = ["BRVM", '"Bourse Régionale des Valeurs Mobilières"'];
 
 export interface VideoCollectResult {
   channels: number;
+  playlists: number;
   added: number;
   updated: number;
   removed: number;
@@ -153,10 +160,48 @@ async function saveVideos(db: Service, rows: Row[]) {
   return { added, updated };
 }
 
+/**
+ * Relit une playlist et remplace la liste ordonnée de ses vidéos. Sans clé : les 15 premières
+ * vidéos de son flux RSS ; avec la clé : toute la playlist (200 vidéos au plus). Les vidéos
+ * privées, supprimées ou en direct sont ignorées. Une playlist vide ne remplace rien.
+ */
+async function collectPlaylist(db: Service, p: { id: string; playlist_id: string }, key: string | null, founderChannel: string | null) {
+  let videos: (YoutubeVideo | YoutubeVideoDetails)[];
+  if (key) {
+    const ids: string[] = [];
+    let page: string | null = null;
+    for (let i = 0; i < PLAYLIST_MAX_PAGES; i++) {
+      const params: Record<string, string> = { part: "contentDetails", playlistId: p.playlist_id, maxResults: "50" };
+      if (page) params.pageToken = page;
+      const res = parsePlaylistPage(await api("playlistItems", params, key));
+      ids.push(...res.ids);
+      page = res.next;
+      if (!page) break;
+    }
+    const details = new Map((await videoDetails([...new Set(ids)], key)).map((v) => [v.youtubeId, v]));
+    videos = ids.map((id) => details.get(id)).filter((v): v is YoutubeVideoDetails => Boolean(v && v.privacy === "public" && v.live === "none"));
+  } else {
+    videos = parseYoutubeFeed(await fetchFeed(playlistFeedUrl(p.playlist_id)));
+  }
+  const order = [...new Set(videos.map((v) => v.youtubeId))];
+  if (!order.length) throw new Error("Playlist vide, privée ou introuvable sur YouTube.");
+  const unique = order.map((id) => videos.find((v) => v.youtubeId === id)!);
+  const saved = await saveVideos(db, unique.map((v) => toRow(v, v.channelId !== null && v.channelId === founderChannel, "parcours")));
+
+  const { data: known } = await db.from("brvm_videos").select("id, youtube_id").in("youtube_id", order);
+  const idOf = new Map((known ?? []).map((k) => [k.youtube_id, k.id]));
+  const items = order.flatMap((y, position) => (idOf.has(y) ? [{ playlist_id: p.id, video_id: idOf.get(y)!, position }] : []));
+  const { error: delError } = await db.from("video_playlist_items").delete().eq("playlist_id", p.id);
+  if (delError) throw new Error(`parcours : ${delError.message}`);
+  const { error } = await db.from("video_playlist_items").insert(items);
+  if (error) throw new Error(`parcours : ${error.message}`);
+  return saved;
+}
+
 export async function collectBrvmVideos(db: Service, passage = 0): Promise<VideoCollectResult> {
   const started = Date.now();
   const key = youtubeApiKey();
-  const result: VideoCollectResult = { channels: 0, added: 0, updated: 0, removed: 0, apiKey: Boolean(key), errors: [] };
+  const result: VideoCollectResult = { channels: 0, playlists: 0, added: 0, updated: 0, removed: 0, apiKey: Boolean(key), errors: [] };
   const keep = (n: { added: number; updated: number }) => {
     result.added += n.added;
     result.updated += n.updated;
@@ -191,6 +236,29 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
     }
   }
 
+  // 1b. Parcours (playlists) dont la dernière lecture date de plus de 20 heures
+  const due = new Date(Date.now() - PLAYLIST_REFRESH_HOURS * 3_600_000).toISOString();
+  const { data: playlists } = await db
+    .from("video_playlists")
+    .select("id, playlist_id, title")
+    .eq("is_enabled", true)
+    .or(`last_checked_at.is.null,last_checked_at.lt.${due}`)
+    .order("last_checked_at", { ascending: true, nullsFirst: true })
+    .limit(PLAYLISTS_PER_RUN);
+  for (const p of playlists ?? []) {
+    if (Date.now() - started > TIME_BUDGET_MS) break;
+    try {
+      const n = await collectPlaylist(db, p, key, founderChannel);
+      keep(n);
+      result.playlists++;
+      await db.from("video_playlists").update({ last_checked_at: new Date().toISOString(), last_error: null }).eq("id", p.id);
+    } catch (e) {
+      const msg = errorText(e);
+      result.errors.push(`Parcours « ${p.title} » : ${msg}`);
+      await db.from("video_playlists").update({ last_checked_at: new Date().toISOString(), last_error: msg.slice(0, 300) }).eq("id", p.id);
+    }
+  }
+
   if (key) {
     try {
       // 2a. Recherche des vidéos récentes (7 derniers jours) qui parlent de la BRVM
@@ -208,10 +276,11 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
         .map((v) => toRow(v, v.channelId === founderChannel, "recherche"));
       keep(await saveVideos(db, rows));
 
-      // 2b. Historique complet de la chaîne du fondateur (une seule fois)
-      const founder = (channels ?? []).find((c) => c.is_founder && !c.backfilled_at);
-      if (founder && Date.now() - started < TIME_BUDGET_MS) {
-        const uploads = `UU${founder.channel_id.slice(2)}`;
+      // 2b. Historique d'une chaîne suivie (une seule fois par chaîne, la chaîne du fondateur
+      // d'abord, puis une autre à chaque passage) : les 500 dernières vidéos, avec le même filtre.
+      const backfill = (channels ?? []).find((c) => !c.backfilled_at);
+      if (backfill && Date.now() - started < TIME_BUDGET_MS) {
+        const uploads = `UU${backfill.channel_id.slice(2)}`;
         let page: string | null = null;
         const all: string[] = [];
         for (let i = 0; i < 10; i++) {
@@ -222,9 +291,11 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
           page = res.next;
           if (!page) break;
         }
-        const history = (await videoDetails(all, key)).filter((v) => v.privacy === "public" && v.live === "none" && isBrvmVideo(v.title, v.description, { founder: true }));
-        keep(await saveVideos(db, history.map((v) => toRow(v, true, "chaine"))));
-        await db.from("video_channels").update({ backfilled_at: new Date().toISOString() }).eq("id", founder.id);
+        const history = (await videoDetails(all, key)).filter(
+          (v) => v.privacy === "public" && v.live === "none" && isBrvmVideo(v.title, v.description, { founder: backfill.is_founder }),
+        );
+        keep(await saveVideos(db, history.map((v) => toRow(v, backfill.is_founder, "chaine"))));
+        await db.from("video_channels").update({ backfilled_at: new Date().toISOString() }).eq("id", backfill.id);
       }
 
       // 3. Vérification des vidéos les plus anciennement vérifiées

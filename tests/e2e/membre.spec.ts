@@ -210,4 +210,27 @@ test.describe("Membre", () => {
     await expect(player).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/);
     await expect(page.getByRole("dialog").getByRole("link", { name: /Voir sur YouTube/ })).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\/watch\?v=/);
   });
+
+  test("vidéos BRVM : un parcours pour débuter se suit dans l'ordre, vidéo par vidéo", async ({ page }) => {
+    await page.goto("/videotheque");
+    const courses = page.getByRole("heading", { level: 2, name: /Pour bien débuter/ });
+    // Les parcours sont remplis par la tâche planifiée (absents d'une base locale neuve)
+    test.skip((await courses.count()) === 0, "Aucun parcours collecté dans la base locale");
+    // Entre les vidéos du fondateur et celles des autres chaînes
+    const founderY = (await page.getByRole("heading", { level: 2, name: /Les vidéos de Roméo Pacôme Tsanang/ }).boundingBox())!.y;
+    const othersY = (await page.getByRole("heading", { level: 2, name: /Les autres vidéos sur la BRVM/ }).boundingBox())!.y;
+    const coursesY = (await courses.boundingBox())!.y;
+    expect(coursesY).toBeGreaterThan(founderY);
+    expect(coursesY).toBeLessThan(othersY);
+
+    await page.getByRole("button", { name: "Commencer le parcours" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/vidéo 1 sur \d+/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Précédente/ })).toBeDisabled();
+    const first = await dialog.locator("iframe").getAttribute("src");
+    await dialog.getByRole("button", { name: /Suivante/ }).click();
+    await expect(dialog.getByText(/vidéo 2 sur \d+/)).toBeVisible();
+    await expect(dialog.locator("iframe")).not.toHaveAttribute("src", first!);
+    await expect(dialog.getByRole("button", { name: /Précédente/ })).toBeEnabled();
+  });
 });
