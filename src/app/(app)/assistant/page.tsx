@@ -20,9 +20,9 @@ import { getConversationMessages, getConversations } from "@/server/queries/assi
 
 export const metadata: Metadata = { title: "Assistant PILOT IA" };
 
-export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ c?: string; q?: string }> }) {
   const { profile } = await requireUser();
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const provider = getAiProvider();
 
   if (!provider) {
@@ -116,6 +116,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
           initialMessages={current?.messages ?? []}
           remaining={usage.remaining}
           limit={usage.limit}
+          initialInput={!conversationId && typeof q === "string" ? q.slice(0, 600) : ""}
         />
       </section>
     </div>

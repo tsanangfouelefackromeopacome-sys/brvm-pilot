@@ -9,6 +9,7 @@ import {
   Newspaper,
   ShieldCheck,
   Sparkles,
+  Star,
   UserCog,
   Wallet,
   type LucideIcon,
@@ -32,6 +33,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
       { href: "/marche", label: "Marché BRVM", icon: ChartCandlestick },
+      { href: "/ma-selection", label: "Ma sélection", icon: Star },
       { href: "/portefeuille", label: "Portefeuille", icon: Wallet },
       { href: "/dividendes", label: "Dividendes", icon: Coins },
       { href: "/outils", label: "Outils", icon: Calculator },

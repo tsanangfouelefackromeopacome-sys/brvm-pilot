@@ -40,16 +40,19 @@ export function AssistantChat({
   initialMessages,
   remaining: initialRemaining,
   limit,
+  initialInput = "",
 }: {
   conversationId: string | null;
   initialMessages: ChatMessage[];
   remaining: number;
   limit: number;
+  /** Question proposée (ex. depuis « Ma sélection ») : pré-remplie, jamais envoyée sans action du membre */
+  initialInput?: string;
 }) {
   const router = useRouter();
   const [conversationId, setConversationId] = useState(initialConversationId);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialInput);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState(initialRemaining);

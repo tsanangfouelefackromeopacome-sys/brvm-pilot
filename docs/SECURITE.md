@@ -19,7 +19,7 @@ testés et ce qui reste à faire avant ou après la mise en ligne.
 | Données | Règle (RLS) |
 |---|---|
 | Profil | Lecture et modification par son propriétaire ; lecture par un administrateur. Colonnes `role` et `suspended` **non modifiables** par l'API (privilèges de colonnes) |
-| Portefeuilles, transactions, dividendes perçus, listes de suivi, favoris | Propriétaire uniquement. L'insertion vérifie que le portefeuille visé appartient à l'utilisateur |
+| Portefeuilles, transactions, dividendes perçus, listes de suivi, secteurs suivis, favoris | Propriétaire uniquement. L'insertion vérifie que le portefeuille visé appartient à l'utilisateur |
 | Conversations IA | Propriétaire uniquement |
 | Notifications | Lecture, marquage et suppression par le destinataire ; création par un administrateur |
 | Paiements, abonnements, commandes | Lecture par le propriétaire ; écriture par un administrateur (fonctions SQL) |

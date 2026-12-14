@@ -36,5 +36,36 @@ export async function toggleWatchlistAction(securityId: string): Promise<ActionR
     if (error) return { ok: false, error: "Impossible d'ajouter le titre." };
   }
   revalidatePath("/marche", "layout");
+  revalidatePath("/ma-selection");
+  return { ok: true, data: { followed: !existing } };
+}
+
+/** Ajoute ou retire un secteur de « Ma sélection » (RLS : propriétaire uniquement, secteur existant). */
+export async function toggleWatchedSectorAction(sector: string): Promise<ActionResult<{ followed: boolean }>> {
+  const parsed = z.string().trim().min(1).max(80).safeParse(sector);
+  if (!parsed.success) return { ok: false, error: "Secteur invalide." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Session expirée." };
+
+  const { data: known } = await supabase.from("companies").select("id").eq("sector", parsed.data).limit(1).maybeSingle();
+  if (!known) return { ok: false, error: "Secteur inconnu." };
+
+  const { data: existing } = await supabase
+    .from("watched_sectors")
+    .select("sector")
+    .eq("user_id", user.id)
+    .eq("sector", parsed.data)
+    .maybeSingle();
+  if (existing) {
+    const { error } = await supabase.from("watched_sectors").delete().eq("user_id", user.id).eq("sector", parsed.data);
+    if (error) return { ok: false, error: "Impossible de retirer le secteur." };
+  } else {
+    const { error } = await supabase.from("watched_sectors").insert({ user_id: user.id, sector: parsed.data });
+    if (error) return { ok: false, error: "Impossible d'ajouter le secteur." };
+  }
+  revalidatePath("/ma-selection");
   return { ok: true, data: { followed: !existing } };
 }

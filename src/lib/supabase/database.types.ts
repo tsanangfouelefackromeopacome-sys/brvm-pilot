@@ -1061,6 +1061,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"watched_sectors": {
+                  Row: {
+                    "created_at": string,"sector": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"sector": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"sector"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "watched_sectors_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"watchlist_items": {
                   Row: {
                     "added_at": string,"security_id": string,"watchlist_id": string

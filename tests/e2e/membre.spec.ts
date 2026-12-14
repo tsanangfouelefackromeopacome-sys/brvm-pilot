@@ -134,4 +134,32 @@ test.describe("Membre", () => {
     await expect(page.getByText("Avant d'investir en actions")).toBeVisible();
     await expect(page.getByText(/Profil\s+prudent/)).toBeVisible();
   });
+
+  test("ma sélection : suivre un secteur et une société, voir l'analyse pédagogique, puis tout retirer", async ({ page }) => {
+    await page.goto("/tableau-de-bord");
+    await page.getByRole("link", { name: "Ma sélection", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ma sélection" })).toBeVisible();
+    // Le membre de démonstration suit déjà des sociétés : tableau et remarques s'affichent
+    await expect(page.getByRole("heading", { name: "Mes sociétés" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ce que disent les chiffres" })).toBeVisible();
+
+    // Secteur : le premier secteur de la cote est ajouté puis retiré
+    const sector = page.getByRole("list", { name: "Secteurs de la cote" }).getByRole("button").first();
+    await expect(sector).toHaveAttribute("aria-pressed", "false");
+    await sector.click();
+    await expect(sector).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: "Mes secteurs" })).toBeVisible();
+
+    // Société : recherche puis suivi d'une société absente de la sélection
+    await page.getByLabel("Rechercher une société cotée").fill("ETIT");
+    await page.getByRole("listitem").filter({ hasText: "ETIT" }).getByRole("button", { name: "Ajouter ETIT aux favoris" }).click();
+    await expect(page.getByRole("table").getByRole("link", { name: "ETIT", exact: true })).toBeVisible();
+
+    // Remise en l'état
+    await page.getByRole("table").getByRole("button", { name: "Retirer ETIT des favoris" }).click();
+    await expect(page.getByRole("table").getByRole("link", { name: "ETIT", exact: true })).toHaveCount(0);
+    await sector.click();
+    await expect(sector).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("heading", { name: "Mes secteurs" })).toHaveCount(0);
+  });
 });

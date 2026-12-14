@@ -18,6 +18,21 @@ describe("buildUserContext", () => {
     expect(ctx).toContain("fictifs");
   });
 
+  it("transmet les chiffres officiels des sociétés citées, datés et sans consigne d'achat", () => {
+    const ctx = buildUserContext({
+      ...base,
+      portfolio: null,
+      quotes: [
+        { symbol: "SNTS", name: "Sonatel", sector: "Télécommunications", date: "2026-12-11", close: 25000, changePct: 1.2, ytdChangePct: null, per: 9.5, netYield: 6.4, suspended: false, isDemo: false },
+      ],
+    });
+    expect(ctx).toContain("Bulletin Officiel de la Cote");
+    expect(ctx).toContain("SNTS (Sonatel, secteur Télécommunications), séance du 2026-12-11");
+    expect(ctx).toContain("cours 25 000 FCFA");
+    expect(ctx).toContain("depuis le 1er janvier non publié");
+    expect(ctx).toContain("aucune recommandation d'achat ou de vente");
+  });
+
   it("n'ajoute aucune ligne Académie sans leçon trouvée", () => {
     expect(buildUserContext({ ...base, portfolio: null, lessons: [] })).not.toContain("Leçons de l'Académie");
   });

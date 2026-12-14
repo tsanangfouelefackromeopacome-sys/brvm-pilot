@@ -2,6 +2,7 @@
 export const PROTECTED_PREFIXES = [
   "/tableau-de-bord",
   "/marche",
+  "/ma-selection",
   "/portefeuille",
   "/dividendes",
   "/outils",

@@ -209,3 +209,10 @@ export async function getWatchlist() {
     securityIds: new Set((data?.watchlist_items ?? []).map((i) => i.security_id)),
   };
 }
+
+/** Secteurs suivis par l'utilisateur (« Ma sélection ») */
+export async function getWatchedSectors() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("watched_sectors").select("sector").order("sector");
+  return (data ?? []).map((r) => r.sector);
+}

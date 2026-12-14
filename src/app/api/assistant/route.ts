@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { findNewsForQuestion } from "@/server/queries/news";
 import { findLessonsForQuestion } from "@/server/queries/academy";
+import { getLatestQuotes } from "@/server/queries/market";
+import { quotesMentioned } from "@/lib/market/mentions";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ASSISTANT_SYSTEM_PROMPT, buildUserContext, conversationTitle } from "@/lib/ai/prompts";
 import { getAiProvider } from "@/lib/ai/provider";
@@ -121,10 +123,24 @@ export async function POST(request: Request) {
       };
     }
   }
-  const [publications, lessons] = await Promise.all([
+  const [publications, lessons, allQuotes] = await Promise.all([
     findNewsForQuestion(body.message).catch(() => []),
     findLessonsForQuestion(body.message).catch(() => []),
+    getLatestQuotes().catch(() => []),
   ]);
+  const quotes = quotesMentioned(body.message, allQuotes).map((q) => ({
+    symbol: q.symbol,
+    name: q.companyName,
+    sector: q.sector,
+    date: q.priceDate,
+    close: q.close,
+    changePct: q.changePct,
+    ytdChangePct: q.ytdChangePct,
+    per: q.per,
+    netYield: q.netYield,
+    suspended: q.suspended,
+    isDemo: q.isDemo,
+  }));
   const context = buildUserContext({
     firstName: profile.full_name?.split(" ")[0] ?? null,
     country: profile.country,
@@ -133,6 +149,7 @@ export async function POST(request: Request) {
     portfolio,
     publications,
     lessons,
+    quotes,
   });
 
   const encoder = new TextEncoder();

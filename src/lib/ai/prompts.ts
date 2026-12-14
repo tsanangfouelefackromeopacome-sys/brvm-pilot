@@ -47,6 +47,22 @@ export interface UserContextInput {
   publications?: ContextPublication[];
   /** Leçons de l'Académie trouvées pour la question posée */
   lessons?: ContextLesson[];
+  /** Chiffres officiels (Bulletin Officiel de la Cote) des sociétés citées dans la question */
+  quotes?: ContextQuote[];
+}
+
+export interface ContextQuote {
+  symbol: string;
+  name: string;
+  sector: string;
+  date: string | null;
+  close: number | null;
+  changePct: number | null;
+  ytdChangePct: number | null;
+  per: number | null;
+  netYield: number | null;
+  suspended: boolean;
+  isDemo: boolean;
 }
 
 export interface ContextLesson {
@@ -73,6 +89,22 @@ function publicationLines(pubs: ContextPublication[] | undefined) {
       (p) => `  - ${p.date} · ${p.source}${p.issuer ? ` · ${p.issuer}` : ""} : « ${p.title} ». ${p.summary.slice(0, 300)}${p.url ? ` (lien : ${p.url})` : ""}`,
     ),
     "  Tu peux t'appuyer sur ces publications en citant leur source et leur date. Tu ne connais que leur titre et ce court résumé : n'invente pas leur contenu, invite l'utilisateur à ouvrir le document officiel pour le détail.",
+  ];
+}
+
+const dec = (n: number | null, suffix = "") =>
+  n == null ? "non publié" : `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, " ")}${suffix}`;
+
+function quoteLines(quotes: ContextQuote[] | undefined) {
+  if (!quotes?.length) return [];
+  const demo = quotes.some((q) => q.isDemo);
+  return [
+    `- Chiffres de la dernière séance pour les sociétés citées dans la question (${demo ? "DONNÉES DE DÉMONSTRATION FICTIVES" : "source : Bulletin Officiel de la Cote publié par la BRVM"}) :`,
+    ...quotes.slice(0, 8).map(
+      (q) =>
+        `  - ${q.symbol} (${q.name}, secteur ${q.sector}), séance du ${q.date ?? "date inconnue"}${q.suspended ? ", COTATION SUSPENDUE" : ""} : cours ${dec(q.close, " FCFA")}, variation du jour ${dec(q.changePct, " %")}, depuis le 1er janvier ${dec(q.ytdChangePct, " %")}, PER ${dec(q.per)}, rendement net ${dec(q.netYield, " %")}.`,
+    ),
+    "  Utilise ces chiffres pour expliquer (ce qu'ils mesurent, ce qu'il faut vérifier) en citant la date de la séance. Ce sont des cours de clôture, pas du temps réel. N'en tire aucune recommandation d'achat ou de vente.",
   ];
 }
 
@@ -103,12 +135,12 @@ export function buildUserContext(input: UserContextInput): string {
   ];
   if (input.portfolio === undefined || input.portfolio === null) {
     lines.push("- Portefeuille : l'utilisateur n'a pas autorisé l'assistant à consulter son portefeuille. Ne fais aucune supposition à son sujet.");
-    return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
+    return [...lines, ...quoteLines(input.quotes), ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
   }
   const p = input.portfolio;
   if (!p.positions.length) {
     lines.push("- Portefeuille (accès autorisé) : aucune position ouverte enregistrée.");
-    return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
+    return [...lines, ...quoteLines(input.quotes), ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
   }
   lines.push(
     `- Portefeuille (accès autorisé par l'utilisateur, saisi par lui-même dans BRVM PILOT) : ${p.positions.length} ligne(s), coût de revient ${fmt(p.investedAmount)} FCFA, valeur estimée ${fmt(p.marketValue)} FCFA, plus/moins-values réalisées ${fmt(p.realizedPnl)} FCFA.`,
@@ -123,7 +155,7 @@ export function buildUserContext(input: UserContextInput): string {
     );
   }
   lines.push("  Utilise ces informations uniquement pour expliquer (diversification, poids des lignes, méthode), jamais pour recommander d'acheter ou de vendre.");
-  return [...lines, ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
+  return [...lines, ...quoteLines(input.quotes), ...lessonLines(input.lessons), ...publicationLines(input.publications)].join("\n");
 }
 
 /** Titre de conversation dérivé du premier message (sans appel IA). */

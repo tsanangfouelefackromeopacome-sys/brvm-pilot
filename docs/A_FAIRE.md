@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 14 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -18,10 +18,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
 
 ## À faire par Claude (prochaines étapes)
 
-1. **Ma sélection** : sociétés et secteurs favoris, avec performances réelles (BOC), PER, rendement,
-   et explication pédagogique (jamais de conseil d'achat ou de vente).
-2. **Académie** : enrichir le programme avec les documents de Roméo (sans recopier les livres).
-3. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
+1. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
 
 ## Fait récemment
@@ -36,3 +33,6 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 12 décembre 202
   sur les données officielles (fourchette ±7,5 %, largeur du marché, carte, classement).
 - Académie : 13 parcours (dont « La méthode de Roméo Pacôme »), 99 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
   évaluation finale par parcours. L'assistant PILOT s'appuie sur ces leçons pour répondre.
+- Ma sélection : sociétés et secteurs suivis par chaque membre, chiffres officiels de la dernière
+  séance (cours, variations, PER, rendement), comparaison aux médianes du marché et remarques
+  pédagogiques reliées aux leçons de l'Académie, sans conseil d'achat ou de vente.

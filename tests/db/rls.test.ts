@@ -128,6 +128,24 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     }
   });
 
+  it("Ma sélection : chacun ne voit et ne modifie que ses propres secteurs suivis", async () => {
+    const [a, b] = users;
+    const { data: company } = await anon.from("companies").select("sector").limit(1).single();
+    const sector = company!.sector;
+    expect((await a.client.from("watched_sectors").insert({ sector })).error).toBeNull();
+    expect((await a.client.from("watched_sectors").select("sector")).data).toEqual([{ sector }]);
+    // Un autre membre ne voit rien, ne peut ni retirer ni écrire au nom d'autrui
+    expect((await b.client.from("watched_sectors").select("*")).data).toEqual([]);
+    await b.client.from("watched_sectors").delete().eq("user_id", a.id);
+    expect((await service.from("watched_sectors").select("sector").eq("user_id", a.id)).data).toEqual([{ sector }]);
+    expect((await b.client.from("watched_sectors").insert({ user_id: a.id, sector })).error).not.toBeNull();
+    // Un secteur absent de la cote est refusé ; un visiteur anonyme ne lit rien
+    expect((await a.client.from("watched_sectors").insert({ sector: "Secteur inventé" })).error).not.toBeNull();
+    expect((await anon.from("watched_sectors").select("*")).data ?? []).toEqual([]);
+    expect((await a.client.from("watched_sectors").delete().eq("sector", sector)).error).toBeNull();
+    expect((await a.client.from("watched_sectors").select("sector")).data).toEqual([]);
+  });
+
   it("l'état public de la source de marché n'expose ni erreur ni configuration", async () => {
     const { data, error } = await anon.rpc("market_source_status", { p_code: "demo_marche" });
     expect(error).toBeNull();

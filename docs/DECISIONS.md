@@ -113,6 +113,21 @@ signés (voir INTEGRATIONS.md).
   impose de renvoyer vers les sources officielles. Les quotas journaliers sont comptés en base.
 - Le contexte de portefeuille n'est envoyé qu'avec le consentement de l'utilisateur, sous forme de
   positions agrégées.
+- Sociétés citées dans une question (symbole en majuscules ou nom complet) : l'assistant reçoit leurs
+  chiffres publics de la dernière séance (BOC), datés, avec la consigne de ne rien recommander. Le
+  bouton « Demander à PILOT » de Ma sélection pré-remplit une question que le membre relit et envoie
+  lui-même ; rien n'est envoyé à son insu.
+
+## Ma sélection
+
+- Sociétés suivies = liste existante « Mes favoris » (étoile) ; secteurs suivis = table
+  `watched_sectors` (RLS : propriétaire seul ; ajout limité aux secteurs présents dans la cote).
+- Les remarques sont calculées par des règles fixes et testées (`src/lib/market/selection.ts`) :
+  concentration par secteur ou par pays, PER et rendement comparés aux **médianes** de la cote (moins
+  sensibles aux valeurs extrêmes que la moyenne), fortes variations depuis janvier, suspensions,
+  niveau déclaré. Chacune explique ce que le chiffre peut signifier et renvoie à une leçon gratuite ;
+  aucune ne recommande d'acheter ou de vendre. Les moyennes affichées sont des moyennes simples,
+  présentées comme telles (ce n'est pas la performance d'un portefeuille).
 
 ## Sécurité
 
