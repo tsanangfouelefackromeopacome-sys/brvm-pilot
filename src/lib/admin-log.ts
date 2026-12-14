@@ -33,6 +33,18 @@ const ACTIONS: Record<string, string> = {
   abonnement_attribue: "Offre activée par un administrateur",
   abonnement_valide: "Demande d'activation validée",
   abonnement_refuse: "Demande d'activation refusée",
+  avis_publie: "Avis sur un acteur publié",
+  avis_rejete: "Avis sur un acteur rejeté",
+  avis_en_attente: "Avis sur un acteur remis en relecture",
+  avis_supprime: "Avis sur un acteur supprimé",
+  videotheque_collecte: "Vidéothèque : recherche lancée",
+  videotheque_chaine_ajoutee: "Vidéothèque : chaîne ajoutée",
+  videotheque_chaine_activee: "Vidéothèque : chaîne reprise",
+  videotheque_chaine_suspendue: "Vidéothèque : chaîne suspendue",
+  videotheque_chaine_supprimee: "Vidéothèque : chaîne retirée",
+  videotheque_video_ajoutee: "Vidéothèque : vidéo ajoutée",
+  videotheque_video_masquee: "Vidéothèque : vidéo masquée",
+  videotheque_video_affichee: "Vidéothèque : vidéo affichée",
 };
 
 export function adminActionLabel(action: string): string {

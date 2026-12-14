@@ -373,6 +373,8 @@ export async function collectOfficialNews(db: Service, passage: number): Promise
               approval_date: a.approvalDate,
               head_office: a.headOffice,
               phone: a.phone,
+              email: a.email,
+              website: a.website,
               is_active: a.isActive,
               synced_at: now,
             })),

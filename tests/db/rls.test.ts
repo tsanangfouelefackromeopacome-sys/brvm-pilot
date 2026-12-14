@@ -146,6 +146,91 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     expect((await a.client.from("watched_sectors").select("sector")).data).toEqual([]);
   });
 
+  it("avis sur les acteurs agréés : chacun gère son avis, les commentaires restent anonymes et relus", async () => {
+    const [a, b] = users;
+    const amfId = 900_000 + Math.floor(Math.random() * 90_000);
+    const { data: actor, error: actorError } = await service
+      .from("market_actors")
+      .insert({ amf_id: amfId, name: `SGI RLS ${suffix}`, type_label: "Sociétés de Gestion et d'Intermédiation (SGI)" })
+      .select("id")
+      .single();
+    if (actorError) throw actorError;
+    const actorId = actor.id;
+    try {
+      // Le membre ne peut pas se publier lui-même ni écrire au nom d'un autre
+      expect((await a.client.from("actor_reviews").insert({ actor_id: actorId, rating: 4, comment: "Accueil rapide.", status: "publie" })).error).toBeNull();
+      expect((await b.client.from("actor_reviews").insert({ actor_id: actorId, user_id: a.id, rating: 1 })).error).not.toBeNull();
+      const mine = await a.client.from("actor_reviews").select("rating, comment, status").eq("actor_id", actorId).single();
+      expect(mine.data).toEqual({ rating: 4, comment: "Accueil rapide.", status: "en_attente" });
+      await a.client.from("actor_reviews").update({ status: "publie" }).eq("actor_id", actorId);
+      expect((await service.from("actor_reviews").select("status").eq("actor_id", actorId).single()).data?.status).toBe("en_attente");
+
+      // Un autre membre ne voit pas l'avis brut, ne peut ni le modifier ni le supprimer
+      expect((await b.client.from("actor_reviews").select("*").eq("actor_id", actorId)).data).toEqual([]);
+      await b.client.from("actor_reviews").update({ rating: 1 }).eq("actor_id", actorId).eq("user_id", a.id);
+      await b.client.from("actor_reviews").delete().eq("actor_id", actorId).eq("user_id", a.id);
+      expect((await service.from("actor_reviews").select("rating").eq("actor_id", actorId).single()).data?.rating).toBe(4);
+
+      // La note compte tout de suite ; le commentaire attend la relecture
+      const summary = (await b.client.rpc("actor_rating_summary")).data?.find((r) => r.actor_id === actorId);
+      expect(summary).toMatchObject({ reviews: 1, stars: [0, 0, 0, 1, 0] });
+      expect(Number(summary?.average)).toBe(4);
+      expect((await b.client.rpc("actor_public_reviews", { p_actor: actorId })).data).toEqual([]);
+
+      // Modération : un administrateur publie, sans pouvoir changer la note du membre
+      await service.from("profiles").update({ role: "administrateur" }).eq("id", b.id);
+      const moderated = await b.client.from("actor_reviews").update({ status: "publie", rating: 1 }).eq("actor_id", actorId).eq("user_id", a.id).select("status, rating, moderated_by").single();
+      expect(moderated.data).toEqual({ status: "publie", rating: 4, moderated_by: b.id });
+      await service.from("profiles").update({ role: "gratuit" }).eq("id", b.id);
+      const published = (await b.client.rpc("actor_public_reviews", { p_actor: actorId })).data ?? [];
+      expect(published).toHaveLength(1);
+      expect(published[0]).toMatchObject({ rating: 4, comment: "Accueil rapide." });
+      expect(Object.keys(published[0]).sort()).toEqual(["comment", "rating", "updated_at"]);
+
+      // Un commentaire modifié repasse en relecture ; un visiteur anonyme ne lit rien
+      await a.client.from("actor_reviews").update({ comment: "Accueil rapide, frais clairs." }).eq("actor_id", actorId);
+      expect((await service.from("actor_reviews").select("status").eq("actor_id", actorId).single()).data?.status).toBe("en_attente");
+      expect((await anon.rpc("actor_rating_summary")).error).not.toBeNull();
+      expect((await anon.from("actor_reviews").select("*")).data ?? []).toEqual([]);
+
+      // Un avis rejeté ne compte plus ; le membre peut retirer son avis
+      await service.from("actor_reviews").update({ status: "rejete" }).eq("actor_id", actorId);
+      expect((await b.client.rpc("actor_rating_summary")).data?.find((r) => r.actor_id === actorId)).toBeUndefined();
+      expect((await a.client.from("actor_reviews").delete().eq("actor_id", actorId)).error).toBeNull();
+      expect((await service.from("actor_reviews").select("rating").eq("actor_id", actorId)).data).toEqual([]);
+    } finally {
+      await service.from("market_actors").delete().eq("id", actorId);
+    }
+  });
+
+  it("vidéothèque : un membre ne lit que les vidéos visibles et ne peut rien modifier", async () => {
+    const [a] = users;
+    const ids = [`Rls${suffix}`.slice(0, 11).padEnd(11, "x"), `Msk${suffix}`.slice(0, 11).padEnd(11, "y")];
+    const base = { channel_title: "Chaîne test", published_at: "2026-12-01T10:00:00Z", source: "manuel" as const };
+    const { error } = await service.from("brvm_videos").insert([
+      { ...base, youtube_id: ids[0], title: "BRVM : vidéo visible", status: "visible" },
+      { ...base, youtube_id: ids[1], title: "BRVM : vidéo masquée", status: "masquee" },
+    ]);
+    if (error) throw error;
+    try {
+      const seen = (await a.client.from("brvm_videos").select("youtube_id").in("youtube_id", ids)).data ?? [];
+      expect(seen.map((v) => v.youtube_id)).toEqual([ids[0]]);
+      expect((await anon.from("brvm_videos").select("youtube_id").in("youtube_id", ids)).data ?? []).toEqual([]);
+      // Ni ajout, ni modification, ni suppression par un membre
+      expect((await a.client.from("brvm_videos").insert({ ...base, youtube_id: "zzzzzzzzzzz", title: "BRVM : ajout" })).error).not.toBeNull();
+      await a.client.from("brvm_videos").update({ status: "visible" }).eq("youtube_id", ids[1]);
+      await a.client.from("brvm_videos").delete().eq("youtube_id", ids[0]);
+      const after = (await service.from("brvm_videos").select("youtube_id, status").in("youtube_id", ids).order("youtube_id")).data ?? [];
+      expect(after).toHaveLength(2);
+      expect(after.find((v) => v.youtube_id === ids[1])?.status).toBe("masquee");
+      // Les chaînes suivies (et leurs erreurs de lecture) restent réservées à l'administration
+      expect((await a.client.from("video_channels").select("*")).data ?? []).toEqual([]);
+      expect((await a.client.from("video_channels").insert({ channel_id: "UC0000000000000000000009" })).error).not.toBeNull();
+    } finally {
+      await service.from("brvm_videos").delete().in("youtube_id", ids);
+    }
+  });
+
   it("l'état public de la source de marché n'expose ni erreur ni configuration", async () => {
     const { data, error } = await anon.rpc("market_source_status", { p_code: "demo_marche" });
     expect(error).toBeNull();

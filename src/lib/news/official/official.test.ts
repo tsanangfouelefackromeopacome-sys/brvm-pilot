@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAmfActors, parseAmfPublications } from "./amf";
+import { parseAmfActors, parseAmfPublications, publicEmail, publicWebsite } from "./amf";
 import { brvmSummary, classifyBrvm, parseBrvmCompanies, parseBrvmMediaNews, parseBrvmTable, sentenceCase } from "./brvm";
 import { matchCompany, type CompanyRef } from "./companies";
 import { cleanText, clip, findFrenchDate } from "./text";
@@ -137,7 +137,7 @@ describe("amf-umoa.org", () => {
 
   it("ne garde que les personnes morales et jamais leurs codes internes", () => {
     const actors = parseAmfActors([
-      { id: 1, lib: "SGI TEST", typeLib: "Sociétés de Gestion et d'Intermédiation (SGI)", paysLib: "CÔTE D'IVOIRE", formeJuridiqueLib: "SA", agrement: "SGI/2020-01", dateAgrement: "2020-05-01T00:00:00Z", siege: "Plateau", bp: "01 BP 1 Abidjan", telephone: "+225 27 00 00 00", actif: true, validite: true, codeSecret: "ABC" },
+      { id: 1, lib: "SGI TEST", typeLib: "Sociétés de Gestion et d'Intermédiation (SGI)", paysLib: "CÔTE D'IVOIRE", formeJuridiqueLib: "SA", agrement: "SGI/2020-01", dateAgrement: "2020-05-01T00:00:00Z", siege: "Plateau", bp: "01 BP 1 Abidjan", telephone: "+225 27 00 00 00", mail: " info@sgitest.ci", siteWeb: "www.sgitest.ci", actif: true, validite: true, codeSecret: "ABC", dirigeants: [{ nom: "Dirigeant" }] },
       { id: 2, lib: "M. PERSONNE", typeLib: "Apporteurs d'Affaires (AA)", formeJuridiqueLib: "Personne Physique", mail: "x@y.z", telephone: "000" },
       { id: 3, lib: "RETIRÉE", typeLib: "SGI", actif: false },
     ]);
@@ -152,10 +152,42 @@ describe("amf-umoa.org", () => {
       approvalDate: "2020-05-01",
       headOffice: "Plateau, 01 BP 1 Abidjan",
       phone: "+225 27 00 00 00",
+      email: "info@sgitest.ci",
+      website: "https://www.sgitest.ci",
       isActive: true,
     });
     expect(JSON.stringify(actors)).not.toContain("ABC");
+    expect(JSON.stringify(actors)).not.toContain("Dirigeant");
     expect(actors[1].isActive).toBe(false);
+  });
+});
+
+describe("coordonnées des acteurs agréés", () => {
+  it("ne reprend que l'adresse e-mail de la société, jamais une adresse personnelle", () => {
+    expect(publicEmail("sgbourse@sgbci.net")).toBe("sgbourse@sgbci.net");
+    expect(publicEmail(" info.CDI@sc.com ")).toBe("info.cdi@sc.com");
+    expect(publicEmail("uca@ucasgi.com/fabien.hounyovi@ucasgi.com")).toBe("uca@ucasgi.com");
+    expect(publicEmail("serge.mian@orabank.net")).toBeNull();
+    expect(publicEmail("jean_dupont@sgi.ci")).toBeNull();
+    expect(publicEmail("contactsgi@gmail.com")).toBeNull();
+    expect(publicEmail("societe@yahoo.fr")).toBeNull();
+    expect(publicEmail("N/A")).toBeNull();
+    expect(publicEmail("")).toBeNull();
+    expect(publicEmail(null)).toBeNull();
+    expect(publicEmail("serge.mian@orabank.net; contact@orabank.net")).toBe("contact@orabank.net");
+  });
+
+  it("normalise le site web et écarte les adresses invalides", () => {
+    expect(publicWebsite("www.ubagroup.com")).toBe("https://www.ubagroup.com");
+    expect(publicWebsite("https://versusbank.ci/")).toBe("https://versusbank.ci");
+    expect(publicWebsite("www.sgbci.ci/Sogebourse")).toBe("https://www.sgbci.ci/Sogebourse");
+    expect(publicWebsite("http://exemple.sn")).toBe("http://exemple.sn");
+    expect(publicWebsite("www.sgbci/sogespar")).toBeNull();
+    expect(publicWebsite("nsiabanque.ci@groupensia.com")).toBeNull();
+    expect(publicWebsite("javascript:alert(1)")).toBeNull();
+    expect(publicWebsite("ftp://exemple.ci")).toBeNull();
+    expect(publicWebsite("")).toBeNull();
+    expect(publicWebsite(null)).toBeNull();
   });
 });
 

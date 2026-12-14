@@ -31,6 +31,8 @@ const serverSchema = z.object({
   EMAIL_FROM: z.string().default("BRVM PILOT <no-reply@example.com>"),
   RESEND_API_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
+  /** Vidéothèque BRVM : clé de l'API YouTube Data v3 (recherche « BRVM »). Sans clé : flux RSS des chaînes suivies. */
+  YOUTUBE_API_KEY: z.string().optional(),
   // « desactives » : aucun e-mail d'authentification (inscription sans confirmation,
   // pas de réinitialisation par e-mail). À aligner avec Supabase (Confirm email).
   AUTH_EMAILS: z.enum(["actifs", "desactives"]).default("actifs"),

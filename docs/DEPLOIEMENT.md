@@ -98,6 +98,8 @@ BOC est donc déclaré six fois.
 | `/api/cron/matin` | 06:17 tous les jours | Citation du jour, alertes dividendes, expiration des abonnements |
 | `/api/cron/sync-marche` | 17:43 du lundi au vendredi | Synchronisation du flux de marché licencié (si configuré), import RSS en brouillon, puis notification « Bilan de la séance » (une seule par séance réelle, jamais avec les données de démonstration) |
 | `/api/cron/boc/1` à `/api/cron/boc/6` | 16:20, 19:20, 22:20 (lun.–ven.), 07:40 et 11:40 (mar.–sam.), 14:40 (lun.–ven.) | Import du Bulletin Officiel de la Cote dès sa publication (avec `MARKET_DATA_PROVIDER=boc`), puis notification « Bilan de la séance ». Un passage sans nouveau bulletin ne fait rien |
+| `/api/cron/actus/1` à `/api/cron/actus/16` | minute 05, de 06:05 à 21:05 | Publications officielles de la BRVM et de l'AMF-UMOA (une rubrique à tour de rôle) |
+| `/api/cron/videos/1` à `/api/cron/videos/24` | minute 35, toutes les heures | Vidéothèque BRVM : nouvelles vidéos des chaînes suivies (et recherche YouTube si `YOUTUBE_API_KEY` est définie) |
 
 Vercel envoie automatiquement l'en-tête `Authorization: Bearer <CRON_SECRET>` quand la variable
 `CRON_SECRET` est définie. Sans elle, les routes répondent 503 ; avec un mauvais secret, 401.

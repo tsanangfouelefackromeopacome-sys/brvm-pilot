@@ -162,4 +162,52 @@ test.describe("Membre", () => {
     await expect(sector).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("heading", { name: "Mes secteurs" })).toHaveCount(0);
   });
+  test("acteurs agréés : les SGO suivent les SGI, la fiche s'ouvre, le membre note puis retire son avis", async ({ page }) => {
+    await page.goto("/actualites/agrees");
+    await expect(page.getByRole("heading", { level: 1, name: "Acteurs agréés par l'AMF-UMOA" })).toBeVisible();
+    const cards = page.getByRole("button", { name: /Voir la fiche et les avis/ });
+    // La liste officielle n'est pas dans les données de démonstration : elle vient de la tâche planifiée
+    test.skip((await cards.count()) === 0, "Liste AMF-UMOA absente de la base locale");
+
+    const filters = page.getByRole("navigation", { name: "Types d'acteurs" }).getByRole("link");
+    const labels = await filters.allTextContents();
+    if (labels.includes("SGO")) expect(labels.indexOf("SGO")).toBe(labels.indexOf("SGI") + 1);
+
+    await page.getByRole("link", { name: "Pays", exact: true }).click();
+    await expect(page).toHaveURL(/tri=pays/);
+
+    await cards.first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Agréé par l'AMF-UMOA")).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Avis des membres" })).toBeVisible();
+    await dialog.getByRole("radio", { name: /^5 étoiles/ }).click();
+    await dialog.getByRole("button", { name: "Publier ma note" }).click();
+    await expect(page.getByText("Merci ! Votre note est enregistrée.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Retirer mon avis" })).toBeVisible();
+
+    // Remise en l'état
+    await dialog.getByRole("button", { name: "Retirer mon avis" }).click();
+    await expect(page.getByText("Votre avis a été retiré.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Publier ma note" })).toBeVisible();
+  });
+  test("vidéos BRVM : la rubrique s'ouvre depuis le menu, deux blocs, lecture dans l'application", async ({ page }) => {
+    await page.goto("/tableau-de-bord");
+    await page.getByRole("link", { name: "Vidéos BRVM", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Vidéos BRVM" })).toBeVisible();
+    const founder = page.getByRole("heading", { level: 2, name: /Les vidéos de Roméo Pacôme Tsanang/ });
+    const others = page.getByRole("heading", { level: 2, name: /Les autres vidéos sur la BRVM/ });
+    await expect(founder).toBeVisible();
+    await expect(others).toBeVisible();
+    // Les vidéos du fondateur viennent en premier
+    expect((await founder.boundingBox())!.y).toBeLessThan((await others.boundingBox())!.y);
+    await expect(page.getByRole("navigation", { name: "Thèmes des vidéos" }).getByRole("link", { name: /Tous les thèmes/ })).toBeVisible();
+
+    // Les vidéos sont trouvées par la tâche planifiée (absentes d'une base locale neuve)
+    const videos = page.locator("main").getByRole("button", { name: /./ }).filter({ has: page.locator("img") });
+    test.skip((await videos.count()) === 0, "Aucune vidéo collectée dans la base locale");
+    await videos.first().click();
+    const player = page.getByRole("dialog").locator("iframe");
+    await expect(player).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/);
+    await expect(page.getByRole("dialog").getByRole("link", { name: /Voir sur YouTube/ })).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\/watch\?v=/);
+  });
 });

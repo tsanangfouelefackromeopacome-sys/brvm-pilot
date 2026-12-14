@@ -6,6 +6,7 @@ import {
   Coins,
   GraduationCap,
   LayoutDashboard,
+  MonitorPlay,
   Newspaper,
   ShieldCheck,
   Sparkles,
@@ -44,6 +45,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/inspiration", label: "BRVM Inspiration", icon: Sparkles },
       { href: "/academie", label: "Académie", icon: GraduationCap },
+      { href: "/videotheque", label: "Vidéos BRVM", icon: MonitorPlay },
       { href: "/assistant", label: "Assistant PILOT IA", icon: Bot },
       { href: "/actualites", label: "Actualités", icon: Newspaper },
     ],

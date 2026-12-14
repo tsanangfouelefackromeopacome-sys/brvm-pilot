@@ -15,6 +15,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 14 décembre 202
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un achat Chariow** | Vérifier l'activation automatique | Chariow > Pulses > Deliveries : rejouer une vente, ou faire un achat test |
+| 10 | **Clé YouTube Data API v3** (facultative, gratuite) | Trouver automatiquement les vidéos BRVM des autres chaînes et reprendre tout l'historique de votre chaîne (sans elle : vos 15 dernières vidéos et les chaînes ajoutées à la main) | console.cloud.google.com > API et services > activer « YouTube Data API v3 » > Identifiants > Clé API, puis Vercel : `YOUTUBE_API_KEY` (type Secret) |
 
 ## À faire par Claude (prochaines étapes)
 
@@ -36,3 +37,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 14 décembre 202
 - Ma sélection : sociétés et secteurs suivis par chaque membre, chiffres officiels de la dernière
   séance (cours, variations, PER, rendement), comparaison aux médianes du marché et remarques
   pédagogiques reliées aux leçons de l'Académie, sans conseil d'achat ou de vente.
+- Acteurs agréés : fiche complète au clic (agrément, adresse et carte, téléphone, e-mail, site),
+  notes en étoiles et avis des membres (relus dans Administration > Avis), classement alphabétique,
+  par pays ou par note ; les SGO suivent les SGI.
+- Vidéos BRVM : rubrique en deux blocs (vos vidéos, puis celles des autres), par date et par thème,
+  lecture dans l'application, collecte toutes les heures (Administration > Vidéothèque).

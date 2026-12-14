@@ -10,6 +10,9 @@ describe("buildCsp", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("connect-src 'self' https://proj.supabase.co wss://proj.supabase.co");
     expect(csp).toContain("upgrade-insecure-requests");
+    // Vidéothèque : lecteur YouTube sans cookie et miniatures, rien d'autre
+    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://player.vimeo.com;");
+    expect(csp).toContain("img-src 'self' blob: data: https://i.ytimg.com https://proj.supabase.co;");
   });
 
   it("assouplit uniquement ce qui est nécessaire en développement", () => {

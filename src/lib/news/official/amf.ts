@@ -106,6 +106,8 @@ const actorSchema = z.object({
   siege: z.string().nullish(),
   bp: z.string().nullish(),
   telephone: z.string().nullish(),
+  mail: z.string().nullish(),
+  siteWeb: z.string().nullish(),
   actif: z.boolean().nullish(),
   validite: z.boolean().nullish(),
   isDeleted: z.boolean().nullish(),
@@ -121,7 +123,54 @@ export interface AmfActor {
   approvalDate: string | null;
   headOffice: string | null;
   phone: string | null;
+  /** Adresse générique de la société (jamais l'adresse nominative d'un salarié). */
+  email: string | null;
+  website: string | null;
   isActive: boolean;
+}
+
+/** Messageries grand public : une adresse chez elles est souvent personnelle. */
+const PERSONAL_MAIL_DOMAIN =
+  /(^|\.)(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|gmx|proton|protonmail|yandex|laposte|caramail)\.[a-z.]{2,}$/i;
+/** Premier mot d'une adresse de service (info.cdi@…, contact-sgi@…). */
+const ROLE_WORD =
+  /^(info|infos|contact|contacts|sgi|sgo|bourse|service|services|client|clients|clientele|accueil|admin|direction|secretariat|courrier|hello|support|invest|investissement|investisseurs|commercial|conformite|compliance|titres|conservation|operations|communication)$/i;
+const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
+
+/**
+ * Adresse e-mail publiée par l'AMF-UMOA, reprise seulement si elle désigne la société :
+ * une messagerie grand public ou une adresse « prénom.nom@… » n'est pas reprise.
+ * Plusieurs adresses (séparées par « ; », « / », « , ») : la première adresse de service.
+ */
+export function publicEmail(raw: string | null | undefined): string | null {
+  for (const part of (raw ?? "").split(/[;,/\s]+/)) {
+    const email = part.trim().replace(/[.]+$/, "").toLowerCase();
+    if (email.length > 120 || !EMAIL_RE.test(email)) continue;
+    const [local, domain] = email.split("@");
+    if (PERSONAL_MAIL_DOMAIN.test(domain)) continue;
+    const words = local.split(/[._-]+/).filter(Boolean);
+    if (words.length > 1 && !ROLE_WORD.test(words[0])) continue;
+    return email;
+  }
+  return null;
+}
+
+/** Site web publié par l'AMF-UMOA, normalisé en lien http(s) valide ; sinon null. */
+export function publicWebsite(raw: string | null | undefined): string | null {
+  const s = cleanText(raw);
+  if (!s || s.includes("@") || /\s/.test(s) || s.length > 190) return null;
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.port) return null;
+  const labels = u.hostname.split(".");
+  // « www.sgbci » n'est pas un nom de domaine complet (il manque l'extension)
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/i.test(u.hostname) || (labels[0] === "www" && labels.length < 3)) return null;
+  const path = u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "");
+  return `${u.protocol}//${u.hostname.toLowerCase()}${path}`.slice(0, 200);
 }
 
 function titleCaseCountry(s: string) {
@@ -157,6 +206,8 @@ export function parseAmfActors(json: unknown): AmfActor[] {
       approvalDate: isoDay(a.dateAgrement),
       headOffice: uniqueOffice.length ? clip(uniqueOffice.join(", ").replace(/[,\s]+$/, ""), 240) : null,
       phone: a.telephone && cleanText(a.telephone).length >= 6 ? clip(cleanText(a.telephone), 80) : null,
+      email: publicEmail(a.mail),
+      website: publicWebsite(a.siteWeb),
       isActive: a.actif !== false && a.validite !== false,
     });
   }

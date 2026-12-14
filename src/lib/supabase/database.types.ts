@@ -23,7 +23,39 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "admin_logs": {
+            "actor_reviews": {
+                  Row: {
+                    "actor_id": string,"comment": string | null,"created_at": string,"moderated_at": string | null,"moderated_by": string | null,"rating": number,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"comment"?: string | null,"created_at"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"rating": number,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string,"comment"?: string | null,"created_at"?: string,"moderated_at"?: string | null,"moderated_by"?: string | null,"rating"?: number,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "actor_reviews_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "market_actors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "actor_reviews_moderated_by_fkey"
+      columns: ["moderated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "actor_reviews_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_logs": {
                   Row: {
                     "action": string,"admin_id": string | null,"created_at": string,"details": NonNullable<Json>,"entity_id": string | null,"entity_type": string,"id": number
                   }
@@ -108,6 +140,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"brvm_videos": {
+                  Row: {
+                    "channel_id": string | null,"channel_title": string,"checked_at": string,"created_at": string,"description": string,"duration_seconds": number | null,"embeddable": boolean,"id": string,"is_founder": boolean,"published_at": string,"search": unknown,"source": string,"status": string,"theme": string,"theme_locked": boolean,"title": string,"updated_at": string,"youtube_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel_id"?: string | null,"channel_title"?: string,"checked_at"?: string,"created_at"?: string,"description"?: string,"duration_seconds"?: number | null,"embeddable"?: boolean,"id"?: string,"is_founder"?: boolean,"published_at": string,"search"?: never,"source": string,"status"?: string,"theme"?: string,"theme_locked"?: boolean,"title": string,"updated_at"?: string,"youtube_id": string
+                  }
+                  Update: {
+                    "channel_id"?: string | null,"channel_title"?: string,"checked_at"?: string,"created_at"?: string,"description"?: string,"duration_seconds"?: number | null,"embeddable"?: boolean,"id"?: string,"is_founder"?: boolean,"published_at"?: string,"search"?: never,"source"?: string,"status"?: string,"theme"?: string,"theme_locked"?: boolean,"title"?: string,"updated_at"?: string,"youtube_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"companies": {
                   Row: {
@@ -511,14 +557,14 @@ isOneToOne: false
                   ]
                 },"market_actors": {
                   Row: {
-                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"country": string | null,"head_office": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"synced_at": string,"type_label": string
+                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"country": string | null,"email": string | null,"head_office": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"synced_at": string,"type_label": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"synced_at"?: string,"type_label": string
+                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"email"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"synced_at"?: string,"type_label": string,"website"?: string | null
                   }
                   Update: {
-                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"synced_at"?: string,"type_label"?: string
+                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"email"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"synced_at"?: string,"type_label"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -1061,6 +1107,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"video_channels": {
+                  Row: {
+                    "backfilled_at": string | null,"channel_id": string,"created_at": string,"id": string,"is_enabled": boolean,"is_founder": boolean,"last_checked_at": string | null,"last_error": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "backfilled_at"?: string | null,"channel_id": string,"created_at"?: string,"id"?: string,"is_enabled"?: boolean,"is_founder"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"title"?: string
+                  }
+                  Update: {
+                    "backfilled_at"?: string | null,"channel_id"?: string,"created_at"?: string,"id"?: string,"is_enabled"?: boolean,"is_founder"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"watched_sectors": {
                   Row: {
                     "created_at": string,"sector": string,"user_id": string
@@ -1179,7 +1239,17 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_broadcast_notification":
+            "actor_public_reviews":
+{ Args: { "p_actor": string,"p_limit"?: number }; Returns: {
+              "comment": string,"rating": number,"updated_at": string
+            }[]
+                           },
+"actor_rating_summary":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "actor_id": string,"average": number,"reviews": number,"stars": (number)[]
+            }[]
+                           },
+"admin_broadcast_notification":
 { Args: { "p_body": string,"p_kind": string,"p_link": string,"p_preference"?: string,"p_title": string }; Returns: number
                            },
 "admin_grant_subscription":

@@ -242,11 +242,28 @@ Collecte automatique, sans clé ni abonnement, des publications **gratuites et p
   (« Publications ») et les membres qui détiennent ou suivent la société sont prévenus (préférence
   « Actualités »), uniquement pour les publications de moins de 3 jours.
 - Acteurs agréés : personnes morales uniquement (les apporteurs d'affaires personnes physiques et leurs
-  coordonnées ne sont pas repris). Un acteur absent de la dernière liste n'est plus affiché.
+  coordonnées ne sont pas repris). Un acteur absent de la dernière liste n'est plus affiché. Pour
+  chaque acteur : téléphone, adresse, site et e-mail **institutionnel** seulement (messageries
+  gratuites et adresses nominatives écartées) ; dirigeants et actionnaires jamais repris.
 - Recherche : colonne `news_articles.search` (texte sans accents, dictionnaire français), utilisée par
   la page Actualités et par l'assistant PILOT IA, qui reçoit les publications liées à la question.
 - Si une page change de mise en page, la source passe « En erreur » avec le message exact dans
   Admin > Sources ; rien n'est inventé ni supprimé.
+
+## Vidéos BRVM (YouTube)
+
+| Variable | Rôle |
+|---|---|
+| `YOUTUBE_API_KEY` | Facultative. Clé « YouTube Data API v3 » (Google Cloud > API et services > Identifiants > Clé API ; restreindre la clé à cette API). Quota gratuit de 10 000 unités par jour : la collecte en utilise environ 2 500 |
+
+- Sans clé : flux RSS publics des chaînes suivies (15 dernières vidéos de chacune) et contrôle des
+  vidéos par oEmbed. La chaîne du fondateur (`UC0e442RfqOmEntsPWsASx6A`) est suivie dès l'installation ;
+  d'autres chaînes s'ajoutent dans Admin > Vidéothèque par leur identifiant `UC…`.
+- Avec clé : en plus, recherche « BRVM » sur 7 jours à chaque passage, reprise de tout l'historique
+  de la chaîne du fondateur, ajout d'une chaîne par son nom `@…`, contrôle mensuel des vidéos.
+- La clé reste côté serveur ; elle n'apparaît jamais dans les messages d'erreur enregistrés.
+- Lecture par le lecteur officiel `youtube-nocookie.com` (seul cadre autorisé par la politique de
+  sécurité) ; miniatures servies par `i.ytimg.com`.
 
 ## Actualités (flux RSS autorisés)
 

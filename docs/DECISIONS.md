@@ -129,6 +129,43 @@ signés (voir INTEGRATIONS.md).
   aucune ne recommande d'acheter ou de vendre. Les moyennes affichées sont des moyennes simples,
   présentées comme telles (ce n'est pas la performance d'un portefeuille).
 
+## Acteurs agréés : fiche, avis et classement
+
+- Les coordonnées viennent de l'annuaire officiel de l'AMF-UMOA (nom, type, pays, forme juridique,
+  référence et date d'agrément, siège, boîte postale, téléphone, e-mail, site). Les champs
+  `dirigeants`, `detenteurs` et `codeSecret` ne sont jamais lus ni enregistrés.
+- L'e-mail n'est gardé que s'il est institutionnel : les messageries gratuites (gmail, yahoo,
+  hotmail…) et les adresses au nom d'une personne sont écartées (`publicEmail`, testé). Le site est
+  normalisé en `https://domaine/chemin` et rejeté s'il est mal formé (`publicWebsite`, testé).
+- Ordre des types : SGI, puis SGO (sociétés de gestion d'OPCVM), SICAV, SGP, puis les autres. Trois
+  classements : alphabétique, par pays, par note (moyenne puis nombre d'avis).
+- Avis : un seul par membre et par acteur (note de 1 à 5 étoiles, commentaire facultatif). La note
+  compte tout de suite ; le commentaire n'est visible qu'après relecture (Administration > Avis), et
+  repasse en relecture s'il est modifié. Les commentaires publiés sont anonymes (« Avis d'un membre »).
+  Les avis rejetés et ceux des comptes suspendus ne comptent pas. Les liens sont refusés dans les
+  commentaires. Une note reflète l'expérience d'un membre, pas une évaluation officielle.
+
+## Vidéos BRVM
+
+- Deux blocs : les vidéos de la chaîne du fondateur (@MrLopulence, identifiant vérifié), puis celles
+  des autres chaînes, chacun du plus récent au plus ancien, avec filtre par thème et recherche.
+- Lecture dans l'application par le lecteur officiel YouTube (`youtube-nocookie.com`, déjà autorisé
+  dans la politique de sécurité) ; lien « Voir sur YouTube » si l'auteur interdit l'intégration.
+  Aucune vidéo n'est copiée : seuls le titre, un extrait de description, la date et la miniature
+  YouTube sont enregistrés.
+- Collecte toutes les heures (`/api/cron/videos/1` à `/24`, minute 35 ; déclarée 24 fois car le plan
+  gratuit de Vercel n'autorise qu'un passage par jour et par tâche) :
+  1. flux RSS publics des chaînes suivies (15 dernières vidéos chacune, sans clé) ;
+  2. avec `YOUTUBE_API_KEY` (facultative) : recherche « BRVM » sur les 7 derniers jours, reprise de
+     tout l'historique de la chaîne du fondateur, contrôle mensuel des vidéos (supprimées, privées,
+     intégration interdite). Sans clé, ce contrôle passe par oEmbed, sans quota.
+- Filtre strict : une vidéo d'une autre chaîne n'est retenue que si son titre ou sa description cite
+  « BRVM » ou « Bourse Régionale des Valeurs Mobilières ». Pour la chaîne du fondateur, le filtre
+  accepte aussi les sujets bourse/investissement. L'administrateur peut ajouter une vidéo à la main,
+  en masquer une, ou corriger son thème (le thème corrigé n'est plus modifié par la collecte).
+- Thèmes attribués par mots-clés (testés) : débuter, analyse, dividendes, stratégie, fonds (OPCVM),
+  obligations, opérations (introductions, augmentations de capital), actualité du marché, autres.
+
 ## Sécurité
 
 - CSP à nonce plutôt que `'unsafe-inline'` pour les scripts. Les styles en ligne restent autorisés

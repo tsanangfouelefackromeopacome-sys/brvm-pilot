@@ -8,6 +8,7 @@ export const PROTECTED_PREFIXES = [
   "/outils",
   "/inspiration",
   "/academie",
+  "/videotheque",
   "/assistant",
   "/actualites",
   "/notifications",

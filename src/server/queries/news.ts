@@ -1,5 +1,6 @@
 import "server-only";
 import { NEWS_CATEGORY_LABEL } from "@/lib/content/constants";
+import type { ActorRating } from "@/lib/news/actors";
 import { createClient } from "@/lib/supabase/server";
 
 export const NEWS_PAGE_SIZE = 10;
@@ -142,11 +143,18 @@ export async function getMarketActors() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("market_actors")
-    .select("id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, is_active, synced_at")
+    .select("id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, email, website, is_active, synced_at")
     .eq("is_active", true)
     .order("type_label")
     .order("name");
   return data ?? [];
+}
+
+/** Moyenne des étoiles données par les membres à chaque acteur agréé (avis rejetés exclus). */
+export async function getActorRatings(): Promise<Map<string, ActorRating>> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("actor_rating_summary");
+  return new Map((data ?? []).map((r) => [r.actor_id, { reviews: r.reviews, average: Number(r.average), stars: r.stars }]));
 }
 
 /** Liste d'administration (tous statuts). La RLS réserve les brouillons aux administrateurs. */
