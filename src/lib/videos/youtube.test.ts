@@ -3,6 +3,7 @@ import {
   classifyVideo,
   formatDuration,
   isBrvmVideo,
+  isHashtagOnlyTitle,
   isoDurationSeconds,
   parseChannel,
   parseChannelInput,
@@ -74,6 +75,17 @@ describe("filtre BRVM", () => {
     expect(isBrvmVideo("1 million + 100 000 F par mois pendant 25 ans : la puissance de la bourse", "", { founder: true })).toBe(true);
     expect(isBrvmVideo("Apprends à investir pour faire fructifier ton argent.", "", { founder: true })).toBe(true);
     expect(isBrvmVideo("Joyeux anniversaire maman", "", { founder: true })).toBe(false);
+  });
+
+  it("écarte les titres faits uniquement de hashtags (sauf sur la chaîne du fondateur)", () => {
+    expect(isHashtagOnlyTitle("#bourseafricaine #brvm #trading")).toBe(true);
+    expect(isHashtagOnlyTitle("  #BRVM #Investissement 🔥📈 #shorts")).toBe(true);
+    expect(isHashtagOnlyTitle("Shorts #brvm #bourse")).toBe(true);
+    expect(isHashtagOnlyTitle("Technique pour allouer capital Brvm #investissement")).toBe(false);
+    expect(isHashtagOnlyTitle("brvm")).toBe(false);
+    expect(isHashtagOnlyTitle("Analyse de la BRVM du 7 au 11 décembre")).toBe(false);
+    expect(isBrvmVideo("#bourseafricaine #brvm #investissement", "Investir à la BRVM")).toBe(false);
+    expect(isBrvmVideo("#Investissement #BRVM #NGX", "", { founder: true })).toBe(true);
   });
 });
 

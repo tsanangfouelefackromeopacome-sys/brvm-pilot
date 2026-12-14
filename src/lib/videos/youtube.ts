@@ -111,8 +111,21 @@ const FOUNDER_TOPIC_RE = /\bbrvm\b|bourse|\bactions?\b|dividende|invest|\bsgi\b|
  * et l'investissement suffit.
  */
 export function isBrvmVideo(title: string, description: string, { founder = false } = {}) {
+  if (!founder && isHashtagOnlyTitle(title)) return false;
   const text = normalizeText(`${title} ${description}`);
   return (founder ? FOUNDER_TOPIC_RE : BRVM_RE).test(text);
+}
+
+/**
+ * Vrai si le titre n'est qu'une suite de hashtags (« #brvm #bourse #trading »), éventuellement
+ * avec « shorts », des émojis ou de la ponctuation : il n'apprend rien sur le contenu. Ces vidéos
+ * des autres chaînes sont écartées ; celles du fondateur restent (c'est sa chaîne).
+ */
+export function isHashtagOnlyTitle(title: string) {
+  const rest = normalizeText(title)
+    .replace(/#[\p{L}\p{N}_]+/gu, " ")
+    .replace(/\bshorts?\b/g, " ");
+  return !/\p{L}{2,}/u.test(rest);
 }
 
 // -----------------------------------------------------------------------------

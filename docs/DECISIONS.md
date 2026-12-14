@@ -161,8 +161,10 @@ signés (voir INTEGRATIONS.md).
      intégration interdite). Sans clé, ce contrôle passe par oEmbed, sans quota.
 - Filtre strict : une vidéo d'une autre chaîne n'est retenue que si son titre ou sa description cite
   « BRVM » ou « Bourse Régionale des Valeurs Mobilières ». Pour la chaîne du fondateur, le filtre
-  accepte aussi les sujets bourse/investissement. L'administrateur peut ajouter une vidéo à la main,
-  en masquer une, ou corriger son thème (le thème corrigé n'est plus modifié par la collecte).
+  accepte aussi les sujets bourse/investissement. Les vidéos des autres chaînes dont le titre n'est
+  qu'une suite de hashtags (« #brvm #bourse #trading ») sont écartées : ce titre n'apprend rien sur
+  leur contenu. L'administrateur peut ajouter une vidéo à la main, en masquer une, ou corriger son
+  thème (le thème corrigé n'est plus modifié par la collecte).
 - Thèmes attribués par mots-clés (testés) : débuter, analyse, dividendes, stratégie, fonds (OPCVM),
   obligations, opérations (introductions, augmentations de capital), actualité du marché, autres.
 
