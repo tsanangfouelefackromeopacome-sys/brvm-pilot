@@ -17,7 +17,7 @@ export default function ConfidentialitePage() {
         <p>
           <LegalValue value={info.publisherName} />
           {info.address && <> — {info.address}</>}. Pour toute question :{" "}
-          <Link href="/contact" className="text-gold-text hover:underline">
+          <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">
             formulaire de contact
           </Link>{" "}
           (objet « Données personnelles »).
@@ -110,7 +110,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="Vos droits">
         <ul>
           <li>
-            <strong>Accès et rectification</strong> : depuis <Link href="/profil" className="text-gold-text hover:underline">Profil et paramètres</Link>.
+            <strong>Accès et rectification</strong> : depuis <Link href="/profil" className="text-gold-text underline underline-offset-2 hover:decoration-2">Profil et paramètres</Link>.
           </li>
           <li>
             <strong>Portabilité</strong> : export CSV de vos transactions depuis la page Portefeuille.
@@ -120,7 +120,7 @@ export default function ConfidentialitePage() {
           </li>
           <li>
             <strong>Autres demandes</strong> (opposition, limitation, question) : via le{" "}
-            <Link href="/contact" className="text-gold-text hover:underline">
+            <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">
               formulaire de contact
             </Link>
             .

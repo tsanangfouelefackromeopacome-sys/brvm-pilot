@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { problemesAccessibilite } from "./accessibilite";
 import { inscrire } from "./inscription";
 
 test.describe("Visiteur", () => {
@@ -42,6 +43,12 @@ test.describe("Visiteur", () => {
     expect(xml).toContain("/tarifs</loc>");
     expect(xml).toMatch(/\/lexique\/[a-z0-9-]+<\/loc>/);
     expect(xml).not.toMatch(/\/(admin|portefeuille|tableau-de-bord)/);
+  });
+
+  test("les pages publiques respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const pages = ["/", "/tarifs", "/ebook", "/contact", "/mentions-legales", "/conditions", "/confidentialite", "/connexion", "/inscription", "/mot-de-passe-oublie", "/lexique/dividende"];
+    expect(await problemesAccessibilite(page, pages)).toEqual([]);
   });
 
   test("les pages privées redirigent vers la connexion", async ({ page }) => {

@@ -55,11 +55,14 @@ export default async function ArchivesPage({ searchParams }: { searchParams: SP 
       {posts.length === 0 ? (
         <EmptyState icon={Archive} title="Aucune publication" description="Aucune publication ne correspond à ces critères." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {posts.map((p) => (
-            <PostCard key={p.id} post={p} isFavorite={favs.has(p.id)} />
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">Publications</h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {posts.map((p) => (
+              <PostCard key={p.id} post={p} isFavorite={favs.has(p.id)} />
+            ))}
+          </div>
+        </>
       )}
 
       {pages > 1 && (

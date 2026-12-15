@@ -136,7 +136,7 @@ export function GlossaryQuiz({ terms }: { terms: Term[] }) {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
           <p className="text-sm">
             {picked === q.answer.slug ? "Bonne réponse !" : `La bonne réponse était « ${q.answer.term} ».`}{" "}
-            <Link href={`/inspiration/lexique#${q.answer.slug}`} className="text-gold-text hover:underline">
+            <Link href={`/inspiration/lexique#${q.answer.slug}`} className="text-gold-text underline underline-offset-2 hover:decoration-2">
               Lire la fiche
             </Link>
           </p>

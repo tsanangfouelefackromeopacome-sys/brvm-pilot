@@ -1,6 +1,21 @@
+import { problemesAccessibilite } from "./accessibilite";
 import { expect, test } from "./fixtures";
 
 test.describe("Membre", () => {
+  test("les pages de l'espace membre respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
+    test.setTimeout(240_000);
+    const pages = [
+      "/tableau-de-bord", "/marche", "/marche/SNTS", "/ma-selection", "/portefeuille", "/dividendes",
+      "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
+      "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
+      "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
+      "/inspiration/favoris", "/academie", "/academie/comprendre-la-brvm", "/academie/comprendre-la-brvm/quest-ce-que-la-brvm",
+      "/videotheque", "/assistant", "/actualites", "/actualites/societes", "/actualites/agrees", "/notifications", "/profil",
+      "/profil/abonnement",
+    ];
+    expect(await problemesAccessibilite(page, pages)).toEqual([]);
+  });
+
   test("le tableau de bord et le marché s'affichent, les données de démonstration sont signalées", async ({ page }) => {
     await page.goto("/tableau-de-bord");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -152,7 +167,7 @@ test.describe("Membre", () => {
 
     // Société : recherche puis suivi d'une société absente de la sélection
     await page.getByLabel("Rechercher une société cotée").fill("ETIT");
-    await page.getByRole("listitem").filter({ hasText: "ETIT" }).getByRole("button", { name: "Ajouter ETIT aux favoris" }).click();
+    await page.getByRole("listitem").filter({ hasText: "ETIT" }).getByRole("button", { name: "Suivre ETIT : ajouter aux favoris" }).click();
     await expect(page.getByRole("table").getByRole("link", { name: "ETIT", exact: true })).toBeVisible();
 
     // Remise en l'état

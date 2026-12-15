@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
 type Params = Promise<{ symbole: string }>;
 
@@ -112,7 +113,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                   : "Aucun dividende enregistré pour cette société."}
               </p>
             ) : (
-              <div className="relative -mx-1 overflow-x-auto">
+              <ScrollRegion label="Dividendes, tableau défilant" className="relative -mx-1 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
                   <thead className="text-xs text-muted-foreground">
                     <tr className="border-b">
@@ -155,7 +156,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                   </tbody>
                 </table>
                 <p className="mt-3 text-xs text-muted-foreground">* Rendement calculé sur le dernier cours connu ({price ? formatFCFA(price) : "—"}).</p>
-              </div>
+              </ScrollRegion>
             )}
           </SectionCard>
 
@@ -163,7 +164,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
             {financials.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aucune donnée financière enregistrée. Consultez les états financiers publiés par la société.</p>
             ) : (
-              <div className="relative -mx-1 overflow-x-auto">
+              <ScrollRegion label="Données financières, tableau défilant" className="relative -mx-1 overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">
                   <thead className="text-xs text-muted-foreground">
                     <tr className="border-b">
@@ -188,7 +189,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             )}
           </SectionCard>
         </div>

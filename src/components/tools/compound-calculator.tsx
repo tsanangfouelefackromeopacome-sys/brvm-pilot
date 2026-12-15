@@ -5,6 +5,7 @@ import { SectionCard } from "@/components/common/section-card";
 import { formatFCFA, formatNumber } from "@/lib/format";
 import { compoundSchedule, doublingYears } from "@/lib/tools/compound";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
 export function CompoundCalculator() {
   const [initial, setInitial] = useState("500 000");
@@ -75,7 +76,7 @@ export function CompoundCalculator() {
             </SectionCard>
 
             <SectionCard title="Année par année" contentClassName="p-0">
-              <div className="max-h-[420px] overflow-auto">
+              <ScrollRegion label="Année par année, tableau défilant" className="max-h-[420px] overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 border-b bg-card text-xs text-muted-foreground">
                     <tr>
@@ -96,7 +97,7 @@ export function CompoundCalculator() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </SectionCard>
           </>
         ) : (

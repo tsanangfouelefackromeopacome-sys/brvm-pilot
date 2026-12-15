@@ -111,11 +111,11 @@ export default async function ActualitesPage({ searchParams }: { searchParams: S
       {symbol && (
         <p className="text-sm text-muted-foreground" role="status">
           Annonces de <span className="text-foreground">{company?.name ?? symbol}</span> ({symbol}) ·{" "}
-          <Link href={`/marche/${symbol}`} className="text-gold-text hover:underline">
+          <Link href={`/marche/${symbol}`} className="text-gold-text underline underline-offset-2 hover:decoration-2">
             Voir la fiche
           </Link>{" "}
           ·{" "}
-          <Link href={href(1, category, q, "")} className="text-gold-text hover:underline">
+          <Link href={href(1, category, q, "")} className="text-gold-text underline underline-offset-2 hover:decoration-2">
             Toutes les sociétés
           </Link>
         </p>
@@ -125,7 +125,7 @@ export default async function ActualitesPage({ searchParams }: { searchParams: S
         <p className="text-sm text-muted-foreground" role="status">
           {total === 0 ? "Aucun résultat" : `${total} résultat${total > 1 ? "s" : ""}`} pour « <span className="text-foreground">{q}</span> »
           {category && ` dans ${NEWS_CATEGORY_LABEL[category]}`}.{" "}
-          <Link href={href(1, category, "")} className="text-gold-text hover:underline">
+          <Link href={href(1, category, "")} className="text-gold-text underline underline-offset-2 hover:decoration-2">
             Effacer la recherche
           </Link>
         </p>

@@ -15,7 +15,7 @@ export default function SuspendedPage() {
       <h1 className="text-xl font-semibold">Compte suspendu</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         L&apos;accès à votre compte a été suspendu par l&apos;équipe BRVM PILOT. Si vous pensez qu&apos;il s&apos;agit d&apos;une
-        erreur, <Link href="/contact" className="text-gold-text hover:underline">contactez-nous</Link>.
+        erreur, <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">contactez-nous</Link>.
       </p>
       <form action={signOutAction} className="mt-6">
         <Button type="submit" variant="outline">Se déconnecter</Button>

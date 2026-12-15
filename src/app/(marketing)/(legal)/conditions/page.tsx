@@ -48,7 +48,7 @@ export default function ConditionsPage() {
         <ul>
           <li>
             La formule Gratuit est accessible sans limite de durée. Les offres « Premium + e-book » et « Accompagnement » sont décrites sur la page{" "}
-            <Link href="/tarifs" className="text-gold-text hover:underline">
+            <Link href="/tarifs" className="text-gold-text underline underline-offset-2 hover:decoration-2">
               Tarifs
             </Link>
             ; chaque achat donne accès aux fonctionnalités correspondantes pendant 12 mois, renouvelables par un nouvel achat (l&apos;e-book acheté reste acquis). Un numéro de commande n&apos;active qu&apos;un seul compte. Les prix peuvent évoluer pour les achats futurs.
@@ -90,7 +90,7 @@ export default function ConditionsPage() {
       <LegalSection title="9. Évolution des conditions">
         <p>
           Ces conditions peuvent évoluer. La date de dernière mise à jour figure en haut de cette page. Pour toute question :{" "}
-          <Link href="/contact" className="text-gold-text hover:underline">
+          <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">
             nous contacter
           </Link>
           .

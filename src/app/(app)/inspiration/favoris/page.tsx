@@ -48,11 +48,16 @@ export default async function FavoritesPage() {
         </SectionCard>
       )}
       {posts.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {posts.map((p) => (
-            <PostCard key={p.id} post={p} isFavorite />
-          ))}
-        </div>
+        <section aria-labelledby="favoris-publications" className="space-y-3">
+          <h2 id="favoris-publications" className="sr-only">
+            Publications
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {posts.map((p) => (
+              <PostCard key={p.id} post={p} isFavorite />
+            ))}
+          </div>
+        </section>
       )}
       {terms.length > 0 && (
         <SectionCard title="Termes du lexique">

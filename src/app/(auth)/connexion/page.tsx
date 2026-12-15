@@ -22,7 +22,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <SignInForm next={next} notice={notice} />
       <p className="mt-8 text-center text-sm text-muted-foreground">
         Pas encore de compte ?{" "}
-        <Link href="/inscription" className="font-medium text-gold-text hover:underline">
+        <Link href="/inscription" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
           Créer mon compte
         </Link>
       </p>

@@ -118,7 +118,7 @@ export function SessionRecapCard({
               <p className="mt-1 text-sm text-muted-foreground">
                 {hasHoldings ? "Aucun de vos titres n'a été coté à cette séance." : "Ajoutez vos titres pour voir chaque soir l'effet de la séance sur votre portefeuille."}{" "}
                 {!hasHoldings && (
-                  <Link href="/portefeuille?ajouter=1" className="text-gold-text hover:underline">Ajouter une transaction</Link>
+                  <Link href="/portefeuille?ajouter=1" className="text-gold-text underline underline-offset-2 hover:decoration-2">Ajouter une transaction</Link>
                 )}
               </p>
             )}

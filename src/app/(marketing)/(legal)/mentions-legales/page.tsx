@@ -23,7 +23,7 @@ export default function MentionsLegalesPage() {
             Adresse : <LegalValue value={info.address} />
           </li>
           <li>
-            Contact : {info.email ? <a href={`mailto:${info.email}`} className="text-gold-text hover:underline">{info.email}</a> : <Link href="/contact" className="text-gold-text hover:underline">formulaire de contact</Link>}
+            Contact : {info.email ? <a href={`mailto:${info.email}`} className="text-gold-text underline underline-offset-2 hover:decoration-2">{info.email}</a> : <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">formulaire de contact</Link>}
           </li>
           <li>
             Directeur de la publication : <LegalValue value={info.director} />
@@ -62,7 +62,7 @@ export default function MentionsLegalesPage() {
 
       <LegalSection title="Données personnelles">
         <p>
-          Le traitement de vos données est décrit dans la <Link href="/confidentialite" className="text-gold-text hover:underline">politique de confidentialité</Link>.
+          Le traitement de vos données est décrit dans la <Link href="/confidentialite" className="text-gold-text underline underline-offset-2 hover:decoration-2">politique de confidentialité</Link>.
         </p>
       </LegalSection>
     </LegalPage>

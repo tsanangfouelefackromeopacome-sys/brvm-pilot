@@ -1,8 +1,19 @@
+import { problemesAccessibilite } from "./accessibilite";
 import { expect, test, waitForStreamedContent } from "./fixtures";
 import { MEMBRE } from "./comptes";
 import { inscrire, seConnecter } from "./inscription";
 
 test.describe("Administrateur", () => {
+  test("les pages d'administration respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
+    test.setTimeout(180_000);
+    const pages = [
+      "/admin", "/admin/utilisateurs", "/admin/paiements", "/admin/messages", "/admin/avis", "/admin/acteurs", "/admin/actualites",
+      "/admin/sources", "/admin/inspiration", "/admin/inspiration/citations", "/admin/inspiration/lexique", "/admin/inspiration/videos",
+      "/admin/academie", "/admin/ebook", "/admin/videotheque", "/admin/notifications", "/admin/journal",
+    ];
+    expect(await problemesAccessibilite(page, pages)).toEqual([]);
+  });
+
   test("la vue d'ensemble et la liste des comptes s'affichent", async ({ page }) => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Espace administrateur" })).toBeVisible();

@@ -39,7 +39,15 @@ export function WatchButton({
       onClick={toggle}
       disabled={pending}
       aria-pressed={optimistic}
-      aria-label={optimistic ? `Retirer ${symbol} des favoris` : `Ajouter ${symbol} aux favoris`}
+      aria-label={
+        withLabel
+          ? optimistic
+            ? `Suivi : retirer ${symbol} des favoris`
+            : `Suivre ${symbol} : ajouter aux favoris`
+          : optimistic
+            ? `Retirer ${symbol} des favoris`
+            : `Ajouter ${symbol} aux favoris`
+      }
       className={cn(
         "inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         withLabel ? "h-9 border px-3 hover:bg-muted" : "size-9 justify-center hover:bg-muted",

@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           )}
         </div>
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          <Link href="/connexion" className="font-medium text-gold-text hover:underline">
+          <Link href="/connexion" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
             Retour à la connexion
           </Link>
         </p>

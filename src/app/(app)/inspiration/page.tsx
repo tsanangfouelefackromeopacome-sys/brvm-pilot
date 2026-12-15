@@ -131,7 +131,7 @@ export default async function InspirationPage() {
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">
             La publication « {theme.theme} » du jour n'est pas encore disponible. Retrouvez les précédentes dans les{" "}
-            <Link href="/inspiration/archives" className="text-gold-text hover:underline">
+            <Link href="/inspiration/archives" className="text-gold-text underline underline-offset-2 hover:decoration-2">
               archives
             </Link>
             .

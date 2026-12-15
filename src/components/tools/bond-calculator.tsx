@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { AMORTIZATION_LABEL, averageLife, bondSchedule, PERIODICITY_LABEL, validateBond, yieldToMaturity, type Amortization } from "@/lib/tools/bonds";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
 const money = (v: number) => formatNumber(v, Number.isInteger(Math.round(v * 100) / 100) ? 0 : 2);
 
@@ -101,7 +102,7 @@ export function BondCalculator() {
           </SectionCard>
 
           <SectionCard title="Échéancier" description={`${schedule.rows.length} échéance${schedule.rows.length > 1 ? "s" : ""}, montants en FCFA pour ${formatNumber(input.quantity)} titre${input.quantity > 1 ? "s" : ""}`} contentClassName="p-0">
-            <div className="max-h-[480px] overflow-auto">
+            <ScrollRegion label="Échéancier, tableau défilant" className="max-h-[480px] overflow-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="sticky top-0 border-b bg-card text-xs text-muted-foreground">
                   <tr>
@@ -136,7 +137,7 @@ export function BondCalculator() {
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </ScrollRegion>
           </SectionCard>
 
           <FormulaNote>

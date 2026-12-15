@@ -24,6 +24,9 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 
 ## Fait récemment
 
+- Visibilité sur Google : `robots.txt` et plan du site (`sitemap.xml`) pour les pages publiques et le lexique.
+- Accessibilité : contrôle axe (WCAG 2.2 AA) sans aucun problème sur 62 pages, thèmes sombre et clair,
+  ordinateur et téléphone ; contrôle ajouté aux tests automatiques.
 - Cours réels : import automatique du Bulletin Officiel de la Cote, toujours la version la plus récente
   (un bulletin corrigé par la BRVM remplace l'ancien), source et date affichées.
 - Offres : Gratuit, Premium + e-book (5 000 FCFA), Accompagnement (30 000 FCFA), activation par la

@@ -109,7 +109,7 @@ export default async function TarifsPage() {
 
       <p className="mx-auto mt-6 max-w-3xl text-center text-sm text-muted-foreground">
         {ACTIVATION_STEPS}{" "}
-        <Link href="/contact" className="font-medium text-gold-text hover:underline">
+        <Link href="/contact" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
           Contacter le fondateur
         </Link>
       </p>

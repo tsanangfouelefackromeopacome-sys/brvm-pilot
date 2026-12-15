@@ -116,7 +116,13 @@ function Table({ lines }: { lines: string[] }) {
   );
 }
 
-export function Markdown({ content, className }: { content: string; className?: string }) {
+/**
+ * headingLevel : niveau HTML des titres « ## » (3 par défaut, sous un titre de section) ;
+ * 2 quand le texte suit directement le titre principal de la page (leçon).
+ */
+export function Markdown({ content, className, headingLevel = 3 }: { content: string; className?: string; headingLevel?: 2 | 3 }) {
+  const H = headingLevel === 2 ? "h2" : "h3";
+  const Sub = headingLevel === 2 ? "h3" : "h4";
   const blocks = content.replace(/\r\n/g, "\n").split(/\n{2,}/);
   return (
     <div className={cn("space-y-4 text-[15px] leading-7 text-foreground/85", className)}>
@@ -124,10 +130,10 @@ export function Markdown({ content, className }: { content: string; className?: 
         const trimmed = block.trim();
         if (!trimmed) return null;
         if (trimmed.startsWith("### ")) {
-          return <h4 key={i} className="pt-2 text-base font-semibold text-foreground">{inline(trimmed.slice(4))}</h4>;
+          return <Sub key={i} className="pt-2 text-base font-semibold text-foreground">{inline(trimmed.slice(4))}</Sub>;
         }
         if (trimmed.startsWith("## ")) {
-          return <h3 key={i} className="pt-3 text-lg font-semibold text-foreground">{inline(trimmed.slice(3))}</h3>;
+          return <H key={i} className="pt-3 text-lg font-semibold text-foreground">{inline(trimmed.slice(3))}</H>;
         }
         const lines = trimmed.split("\n");
         if (lines.every((l) => l.trim().startsWith(">") || !l.trim())) {

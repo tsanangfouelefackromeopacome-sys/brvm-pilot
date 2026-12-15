@@ -64,7 +64,7 @@ export function GlossaryList({ terms, favoriteIds, siteUrl, ebookPromo }: { term
                           <span key={r}>
                             {i > 0 && ", "}
                             {target ? (
-                              <a href={`#${target.slug}`} className="text-gold-text hover:underline">
+                              <a href={`#${target.slug}`} className="text-gold-text underline underline-offset-2 hover:decoration-2">
                                 {r}
                               </a>
                             ) : (

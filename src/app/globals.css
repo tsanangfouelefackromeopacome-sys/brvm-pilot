@@ -62,16 +62,18 @@
 
 /* -------------------------------------------------------------------------
    Mode clair
+   Textes (or, hausse, baisse, texte secondaire) : contraste d'au moins 4,5:1
+   sur les fonds de cartes et les fonds teintés (WCAG AA), vérifié avec axe.
    ------------------------------------------------------------------------- */
 :root {
   --radius: 0.75rem;
 
   --gold: #d4af65;
-  --gold-text: #8f6c25;
+  --gold-text: #806121;
   --gold-soft: rgb(212 175 101 / 14%);
-  --positive: #128a59;
+  --positive: #0f7249;
   --positive-soft: rgb(22 163 106 / 12%);
-  --negative: #c43d3d;
+  --negative: #af3535;
   --negative-soft: rgb(220 75 75 / 12%);
 
   --background: #f3f4f6;
@@ -89,7 +91,7 @@
   --muted-foreground: #5d616b;
   --accent: #f1ead9;
   --accent-foreground: #101114;
-  --destructive: #dc4b4b;
+  --destructive: #bf2525;
   --border: #dfe1e6;
   --input: #d5d8de;
   --ring: #d4af65;
@@ -117,9 +119,9 @@
   --gold: #d4af65;
   --gold-text: #d4af65;
   --gold-soft: rgb(212 175 101 / 12%);
-  --positive: #16a36a;
+  --positive: #18b576;
   --positive-soft: rgb(22 163 106 / 14%);
-  --negative: #dc4b4b;
+  --negative: #e57a7a;
   --negative-soft: rgb(220 75 75 / 14%);
 
   --background: #101114;
@@ -134,10 +136,10 @@
   --secondary: #23262d;
   --secondary-foreground: #f3f4f6;
   --muted: #1f2127;
-  --muted-foreground: #858993;
+  --muted-foreground: #9da0a8;
   --accent: #2a2619;
   --accent-foreground: #f3f4f6;
-  --destructive: #dc4b4b;
+  --destructive: #e57a7a;
   --border: rgb(255 255 255 / 8%);
   --input: rgb(255 255 255 / 12%);
   --ring: #d4af65;

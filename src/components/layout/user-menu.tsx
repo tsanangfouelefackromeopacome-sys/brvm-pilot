@@ -34,10 +34,12 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="rounded-full" aria-label="Menu du compte" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="rounded-full" />}>
         <Avatar className="size-8 border border-gold/40">
           <AvatarFallback className="bg-gold-soft text-xs font-semibold text-gold-text">{initials(name, email)}</AvatarFallback>
         </Avatar>
+        {/* Nom accessible qui contient le texte visible (initiales) : « DM, menu du compte ». */}
+        <span className="sr-only">, menu du compte</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>

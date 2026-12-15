@@ -8,6 +8,7 @@ import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { breakEvenPrice, capitalGainAt, capitalGainScenarios, validateCapitalGain } from "@/lib/tools/capital-gain";
 import { cn } from "@/lib/utils";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
 export interface ToolQuote {
   symbol: string;
@@ -104,7 +105,7 @@ export function CapitalGainCalculator({ quotes }: { quotes: ToolQuote[] }) {
         )}
         {scenarios.length > 0 && (
           <SectionCard title="Selon l'évolution du cours" description="Gain total pour différents cours de vente, frais, impôt et dividendes compris" contentClassName="p-0">
-            <div className="overflow-x-auto">
+            <ScrollRegion label="Gain selon le cours de vente, tableau défilant" className="overflow-x-auto">
               <table className="w-full min-w-[420px] text-sm">
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
@@ -125,7 +126,7 @@ export function CapitalGainCalculator({ quotes }: { quotes: ToolQuote[] }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </SectionCard>
         )}
         <FormulaNote>

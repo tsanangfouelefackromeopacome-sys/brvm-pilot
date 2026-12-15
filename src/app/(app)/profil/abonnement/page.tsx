@@ -98,7 +98,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
           )}
           <p className="mt-5 border-t pt-4 text-sm text-muted-foreground">
             Vous avez acheté mais vous n'avez pas de code, ou vous préférez qu'on s'en occupe ?{" "}
-            <Link href="/contact" className="font-medium text-gold-text hover:underline">
+            <Link href="/contact" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
               Contactez le fondateur
             </Link>{" "}
             : il vérifie votre achat et active votre accès.
@@ -108,7 +108,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         <SectionCard title="Activer Premium ou l'Accompagnement">
           <p className="text-sm text-muted-foreground">
             L'achat en ligne n'est pas encore ouvert. En attendant, toutes les fonctionnalités gratuites restent accessibles ;{" "}
-            <Link href="/contact" className="font-medium text-gold-text hover:underline">
+            <Link href="/contact" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
               contactez le fondateur
             </Link>{" "}
             pour toute question.

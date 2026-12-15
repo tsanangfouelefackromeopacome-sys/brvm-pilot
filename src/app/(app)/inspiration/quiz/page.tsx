@@ -12,7 +12,7 @@ export default async function QuizPage() {
       <GlossaryQuiz terms={terms.map((t) => ({ term: t.term, slug: t.slug, definition: t.simple_definition }))} />
       <p className="text-center text-xs text-muted-foreground">
         Envie d'aller plus loin ? Les cours de l'
-        <Link href="/academie" className="text-gold-text hover:underline">
+        <Link href="/academie" className="text-gold-text underline underline-offset-2 hover:decoration-2">
           Académie
         </Link>{" "}
         proposent des quiz notés et suivis dans votre progression.

@@ -329,6 +329,21 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Le plan du site lit le lexique publié avec la clé publique (RLS), sans session, et garde les pages
   publiques si la base ne répond pas.
 
+## Accessibilité (WCAG 2.2 AA)
+
+- Contrôle automatique avec axe (`@axe-core/playwright`) dans les tests de bout en bout : pages
+  publiques, espace membre et administration, en thème sombre et clair. Un problème WCAG A ou AA
+  fait échouer la CI (`tests/e2e/accessibilite.ts`).
+- Couleurs de texte ajustées pour un contraste d'au moins 4,5:1, y compris sur les fonds teintés :
+  or `#806121`, hausse `#0f7249`, baisse `#af3535` en clair ; hausse `#18b576`, baisse `#e57a7a`,
+  texte secondaire `#9da0a8` en sombre. Même teinte, seule la luminosité change.
+- Liens placés dans une phrase : soulignés (la couleur seule ne suffit pas à les distinguer).
+- Tableaux qui défilent : zone nommée et atteignable au clavier (`ScrollRegion`).
+- Boutons à icône : le nom lu par les lecteurs d'écran contient le texte visible (initiales du
+  compte, nombre de notifications, « Suivre » / « Suivi »).
+- Pages de connexion : zones `main` et `aside` ; titres sans saut de niveau (états vides en h2,
+  sous-titres des leçons en h2).
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

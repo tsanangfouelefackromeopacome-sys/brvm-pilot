@@ -11,6 +11,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { breadthRows, breadthSummary, VERDICT_LABEL, type BreadthVerdict } from "@/lib/tools/market-breadth";
 import { cn } from "@/lib/utils";
 import { getBreadthSessions } from "@/server/queries/tools";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
 export const metadata: Metadata = { title: "Largeur du marché" };
 
@@ -72,7 +73,7 @@ export default async function MarketBreadthPage() {
           </SectionCard>
 
           <SectionCard title="Détail par séance" contentClassName="p-0">
-            <div className="overflow-x-auto">
+            <ScrollRegion label="Détail par séance, tableau défilant" className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
@@ -103,7 +104,7 @@ export default async function MarketBreadthPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </SectionCard>
         </>
       )}

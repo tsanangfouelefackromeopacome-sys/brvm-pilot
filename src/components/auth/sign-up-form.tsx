@@ -82,11 +82,11 @@ export function SignUpForm() {
           />
           <label htmlFor="acceptTerms" className="text-sm leading-snug text-muted-foreground">
             J&apos;accepte les{" "}
-            <Link href="/conditions" className="text-gold-text hover:underline" target="_blank">
+            <Link href="/conditions" className="text-gold-text underline underline-offset-2 hover:decoration-2" target="_blank">
               conditions d&apos;utilisation
             </Link>{" "}
             et la{" "}
-            <Link href="/confidentialite" className="text-gold-text hover:underline" target="_blank">
+            <Link href="/confidentialite" className="text-gold-text underline underline-offset-2 hover:decoration-2" target="_blank">
               politique de confidentialité
             </Link>
             . Je comprends que BRVM PILOT est une plateforme éducative.

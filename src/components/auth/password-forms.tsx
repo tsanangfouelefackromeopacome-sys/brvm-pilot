@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
         {pending && <Loader2 className="animate-spin" />} Recevoir le lien de réinitialisation
       </Button>
       <p className="text-center text-sm text-muted-foreground">
-        <Link href="/connexion" className="text-gold-text hover:underline">
+        <Link href="/connexion" className="text-gold-text underline underline-offset-2 hover:decoration-2">
           Retour à la connexion
         </Link>
       </p>

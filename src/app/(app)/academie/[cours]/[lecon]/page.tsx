@@ -85,7 +85,7 @@ export default async function LessonPage({ params }: { params: Params }) {
           )}
 
           <article className="rounded-xl border bg-card p-5 sm:p-7">
-            <Markdown content={lesson.content || "Le contenu de cette leçon sera bientôt disponible."} />
+            <Markdown headingLevel={2} content={lesson.content || "Le contenu de cette leçon sera bientôt disponible."} />
             {lesson.pdf_url && (
               <a
                 href={lesson.pdf_url}

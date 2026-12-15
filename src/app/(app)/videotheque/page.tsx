@@ -153,7 +153,7 @@ export default async function VideothequePage({ searchParams }: { searchParams: 
         Vidéos publiques hébergées par YouTube et lues dans son lecteur officiel. Elles sont retenues automatiquement parce
         qu&apos;elles parlent de la BRVM ; leurs auteurs restent seuls responsables de leurs propos, qui ne constituent pas une
         recommandation d&apos;investissement. Une vidéo hors sujet ?{" "}
-        <Link href="/contact" className="text-gold-text hover:underline">
+        <Link href="/contact" className="text-gold-text underline underline-offset-2 hover:decoration-2">
           Signalez-la
         </Link>
         .
@@ -203,7 +203,7 @@ function Block({
       ) : (
         <EmptyState icon={id === "videos-fondateur" ? MonitorPlay : Clapperboard} title="Pas encore de vidéo ici" description={empty} />
       )}
-      <Pagination page={current} pages={Math.max(1, Math.ceil(data.total / VIDEO_PAGE_SIZE))} href={href} />
+      <Pagination page={current} pages={Math.max(1, Math.ceil(data.total / VIDEO_PAGE_SIZE))} href={href} label={`Pagination : ${title}`} />
     </section>
   );
 }

@@ -14,7 +14,7 @@ export default function SignUpPage() {
       <SignUpForm />
       <p className="mt-8 text-center text-sm text-muted-foreground">
         Déjà inscrit ?{" "}
-        <Link href="/connexion" className="font-medium text-gold-text hover:underline">
+        <Link href="/connexion" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
           Se connecter
         </Link>
       </p>
