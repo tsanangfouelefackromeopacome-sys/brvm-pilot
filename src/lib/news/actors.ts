@@ -122,14 +122,58 @@ export function websiteLabel(url: string) {
   }
 }
 
+export interface ActorContactFields {
+  website: string | null;
+  email: string | null;
+  phone: string | null;
+  head_office: string | null;
+  website_verified?: string | null;
+  website_verified_on?: string | null;
+  website_hidden?: boolean | null;
+  email_override?: string | null;
+  phone_override?: string | null;
+  head_office_override?: string | null;
+}
+
 /**
- * Site affiché pour un acteur : celui publié par l'AMF-UMOA en priorité, sinon celui vérifié
- * par l'équipe BRVM PILOT (avec sa date de vérification).
+ * Site affiché pour un acteur : celui vérifié ou corrigé par l'équipe BRVM PILOT en priorité
+ * (l'annuaire de l'AMF-UMOA n'est pas toujours à jour), sinon celui publié par l'AMF-UMOA,
+ * sauf si l'administrateur l'a masqué.
  */
-export function actorWebsite(actor: { website: string | null; website_verified?: string | null; website_verified_on?: string | null }) {
-  if (actor.website) return { url: actor.website, verifiedOn: null };
-  if (actor.website_verified) return { url: actor.website_verified, verifiedOn: actor.website_verified_on ?? null };
+export function actorWebsite(actor: Pick<ActorContactFields, "website" | "website_verified" | "website_verified_on" | "website_hidden">) {
+  if (actor.website_verified) {
+    return {
+      url: actor.website_verified,
+      verifiedOn: actor.website_verified_on ?? null,
+      replacesOfficial: Boolean(actor.website) && actor.website !== actor.website_verified,
+    };
+  }
+  if (actor.website && !actor.website_hidden) return { url: actor.website, verifiedOn: null, replacesOfficial: false };
   return null;
+}
+
+/** Coordonnées affichées (corrections de l'équipe en priorité) et liste des informations corrigées. */
+export function actorCoordinates(actor: ActorContactFields) {
+  const site = actorWebsite(actor);
+  const corrected = [
+    site?.verifiedOn ? "le site internet" : null,
+    actor.email_override ? "l'e-mail" : null,
+    actor.phone_override ? "le téléphone" : null,
+    actor.head_office_override ? "l'adresse" : null,
+  ].filter((x): x is string => x !== null);
+  return {
+    site,
+    siteHidden: !site && Boolean(actor.website) && Boolean(actor.website_hidden),
+    email: actor.email_override || actor.email,
+    phone: actor.phone_override || actor.phone,
+    headOffice: actor.head_office_override || actor.head_office,
+    corrected,
+  };
+}
+
+/** « a », « a et b », « a, b et c ». */
+export function joinFr(items: string[]) {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} et ${items[items.length - 1]}`;
 }
 
 export const actorReviewSchema = z.object({

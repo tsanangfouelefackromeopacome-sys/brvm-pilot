@@ -557,17 +557,23 @@ isOneToOne: false
                   ]
                 },"market_actors": {
                   Row: {
-                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"country": string | null,"email": string | null,"head_office": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"synced_at": string,"type_label": string,"website": string | null,"website_verified": string | null,"website_verified_on": string | null
+                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"corrected_at": string | null,"corrected_by": string | null,"country": string | null,"email": string | null,"email_override": string | null,"head_office": string | null,"head_office_override": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"phone_override": string | null,"synced_at": string,"type_label": string,"website": string | null,"website_check_note": string | null,"website_check_status": string | null,"website_checked_at": string | null,"website_failing_since": string | null,"website_hidden": boolean,"website_verified": string | null,"website_verified_on": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"email"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"synced_at"?: string,"type_label": string,"website"?: string | null,"website_verified"?: string | null,"website_verified_on"?: string | null
+                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label": string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
                   }
                   Update: {
-                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"country"?: string | null,"email"?: string | null,"head_office"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"synced_at"?: string,"type_label"?: string,"website"?: string | null,"website_verified"?: string | null,"website_verified_on"?: string | null
+                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label"?: string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "market_actors_corrected_by_fkey"
+      columns: ["corrected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"market_import_runs": {
                   Row: {

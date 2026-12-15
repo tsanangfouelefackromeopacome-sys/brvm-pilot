@@ -59,6 +59,23 @@ test.describe("Administrateur", () => {
     }
   });
 
+  test("acteurs agréés : contrôle des liens et formulaire de correction", async ({ page }) => {
+    await page.goto("/admin/acteurs");
+    await expect(page.getByRole("button", { name: /Vérifier les liens maintenant/ })).toBeVisible();
+    await expect(page.getByText(/acteurs actifs/)).toBeVisible();
+    // La liste vient de l'AMF-UMOA : elle peut être vide sur une base de test neuve
+    const modifier = page.getByRole("button", { name: /Modifier les coordonnées de/ });
+    if (await modifier.count()) {
+      await modifier.first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(/Site internet/).fill("http://site-non-securise.ci");
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog.getByText("Seuls les sites sécurisés (https://) sont acceptés.")).toBeVisible();
+      await dialog.getByRole("button", { name: "Annuler" }).click();
+      await expect(dialog).toBeHidden();
+    }
+  });
+
   test("le journal d'audit est consultable", async ({ page }) => {
     await page.goto("/admin/journal");
     await expect(page.getByText(/Journal en ajout seul/)).toBeVisible();

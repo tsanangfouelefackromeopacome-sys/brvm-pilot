@@ -14,18 +14,20 @@ type Stats = Record<string, number>;
 
 export default async function AdminHomePage() {
   const supabase = await createClient();
-  const [{ data: raw, error }, logs, reviews] = await Promise.all([
+  const [{ data: raw, error }, logs, reviews, brokenLinks] = await Promise.all([
     supabase.rpc("admin_stats"),
     supabase.from("admin_logs").select("id, action, entity_type, created_at, profiles(email)").order("created_at", { ascending: false }).limit(8),
     supabase.from("actor_reviews").select("actor_id", { count: "exact", head: true }).eq("status", "en_attente").not("comment", "is", null),
+    supabase.from("market_actors").select("id", { count: "exact", head: true }).eq("is_active", true).eq("website_check_status", "erreur"),
   ]);
-  const s: Stats = { ...((raw ?? {}) as Stats), avis_a_relire: reviews.count ?? 0 };
+  const s: Stats = { ...((raw ?? {}) as Stats), avis_a_relire: reviews.count ?? 0, liens_acteurs_en_panne: brokenLinks.count ?? 0 };
   const n = (k: string) => formatNumber(Number(s[k] ?? 0));
 
   const todo = [
     { key: "demandes_abonnement", label: "Demandes d'abonnement à vérifier", href: "/admin/paiements" },
     { key: "messages_contact", label: "Messages de contact à traiter", href: "/admin/messages" },
     { key: "avis_a_relire", label: "Avis sur les acteurs agréés à relire", href: "/admin/avis" },
+    { key: "liens_acteurs_en_panne", label: "Sites d'acteurs agréés en panne", href: "/admin/acteurs?statut=panne" },
     { key: "actualites_brouillons", label: "Actualités en brouillon", href: "/admin/actualites?statut=brouillon" },
     { key: "suggestions_ia", label: "Suggestions IA à relire", href: "/admin/inspiration?ia=1" },
     { key: "sources_en_erreur", label: "Sources de données en erreur", href: "/admin/sources" },

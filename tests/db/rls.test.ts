@@ -238,6 +238,68 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     }
   });
 
+  it("acteurs agréés : seul un administrateur corrige les coordonnées, jamais le nom ni l'agrément", async () => {
+    const [a, b] = users;
+    const amfId = 900_000 + Math.floor(Math.random() * 90_000);
+    const base = { amf_id: amfId, name: `SGI Corr ${suffix}`, type_label: "Sociétés de Gestion et d'Intermédiation (SGI)" };
+    const { data: actor, error } = await service
+      .from("market_actors")
+      .insert({ ...base, website: "https://www.ancien-site.ci", email: "info@ancien-site.ci", approval_ref: "SGI/2000-01" })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const cols = "name, approval_ref, website, website_verified, website_verified_on, email_override, corrected_at, corrected_by, website_check_status, website_failing_since";
+    const read = async () => (await service.from("market_actors").select(cols).eq("id", actor.id).single()).data;
+    try {
+      // Un membre ne peut rien corriger
+      await a.client.from("market_actors").update({ email_override: "contact@autre.ci" }).eq("id", actor.id);
+      expect((await read())?.email_override).toBeNull();
+
+      await service.from("profiles").update({ role: "administrateur" }).eq("id", b.id);
+      // L'administrateur ne touche ni au nom ni à l'agrément, ni à l'état du contrôle des liens
+      expect((await b.client.from("market_actors").update({ name: "Autre nom" }).eq("id", actor.id)).error).not.toBeNull();
+      expect((await b.client.from("market_actors").update({ approval_ref: "X" }).eq("id", actor.id)).error).not.toBeNull();
+      expect((await b.client.from("market_actors").update({ website_check_status: "ok" }).eq("id", actor.id)).error).not.toBeNull();
+
+      // Un lien en panne, puis la correction de l'administrateur : date, auteur, contrôle remis à zéro
+      await service.from("market_actors").update({ website_check_status: "erreur", website_failing_since: "2026-12-01T00:00:00Z" }).eq("id", actor.id);
+      const fix = await b.client
+        .from("market_actors")
+        .update({ website_verified: "https://nouveau-site.ci", email_override: "contact@nouveau-site.ci" })
+        .eq("id", actor.id)
+        .select("id");
+      expect(fix.error).toBeNull();
+      expect(fix.data).toHaveLength(1);
+      const after = await read();
+      expect(after).toMatchObject({
+        name: base.name,
+        approval_ref: "SGI/2000-01",
+        website: "https://www.ancien-site.ci",
+        website_verified: "https://nouveau-site.ci",
+        email_override: "contact@nouveau-site.ci",
+        corrected_by: b.id,
+        website_check_status: null,
+        website_failing_since: null,
+      });
+      expect(after?.website_verified_on).toBe(new Date().toISOString().slice(0, 10));
+      expect(after?.corrected_at).not.toBeNull();
+      // Valeurs invalides refusées en base
+      expect((await b.client.from("market_actors").update({ email_override: "pas-un-email" }).eq("id", actor.id)).error).not.toBeNull();
+      expect((await b.client.from("market_actors").update({ phone_override: "abc" }).eq("id", actor.id)).error).not.toBeNull();
+
+      // La lecture quotidienne de l'AMF-UMOA ne remplace pas les corrections
+      await service.from("market_actors").upsert({ ...base, website: "https://www.ancien-site.ci", email: "info@ancien-site.ci", synced_at: new Date().toISOString() }, { onConflict: "amf_id" });
+      expect(await read()).toMatchObject({ website_verified: "https://nouveau-site.ci", email_override: "contact@nouveau-site.ci" });
+
+      // Vider la correction rend la valeur officielle
+      await b.client.from("market_actors").update({ website_verified: null, email_override: null }).eq("id", actor.id);
+      expect(await read()).toMatchObject({ website_verified: null, website_verified_on: null, email_override: null });
+    } finally {
+      await service.from("profiles").update({ role: "gratuit" }).eq("id", b.id);
+      await service.from("market_actors").delete().eq("id", actor.id);
+    }
+  });
+
   it("vidéothèque : un membre ne lit que les vidéos visibles et ne peut rien modifier", async () => {
     const [a] = users;
     const ids = [`Rls${suffix}`.slice(0, 11).padEnd(11, "x"), `Msk${suffix}`.slice(0, 11).padEnd(11, "y")];

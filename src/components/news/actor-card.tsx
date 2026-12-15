@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
-import { actorWebsite, mapLink, phoneLinks, REVIEW_STATUS_LABEL, websiteLabel, type ActorRating } from "@/lib/news/actors";
+import { actorCoordinates, joinFr, mapLink, phoneLinks, REVIEW_STATUS_LABEL, websiteLabel, type ActorRating } from "@/lib/news/actors";
 import { deleteActorReviewAction, loadActorReviewsAction, saveActorReviewAction, type ActorReviewsData } from "@/server/actions/actor-reviews";
 import { formatRating, StarInput, Stars } from "./star-rating";
 
@@ -26,6 +26,10 @@ export interface ActorCardData {
   website: string | null;
   website_verified: string | null;
   website_verified_on: string | null;
+  website_hidden: boolean;
+  email_override: string | null;
+  phone_override: string | null;
+  head_office_override: string | null;
 }
 
 const linkClass = "inline-flex items-center gap-1 break-all text-gold-text hover:underline";
@@ -33,7 +37,7 @@ const linkClass = "inline-flex items-center gap-1 break-all text-gold-text hover
 /** Carte d'un acteur agréé : un clic ouvre sa fiche complète (coordonnées, agrément, avis des membres). */
 export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
   const [open, setOpen] = useState(false);
-  const site = actorWebsite(actor);
+  const { site, siteHidden, phone, email } = actorCoordinates(actor);
   return (
     <>
       <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors has-[button:hover]:border-gold/50">
@@ -64,12 +68,12 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
                 <BadgeCheck className="size-3.5 text-gold-text" aria-hidden /> {actor.approval_ref}
               </span>
             )}
-            {actor.phone && (
+            {phone && (
               <span className="inline-flex items-center gap-1">
                 <Phone className="size-3.5" aria-hidden /> Téléphone
               </span>
             )}
-            {actor.email && (
+            {email && (
               <span className="inline-flex items-center gap-1">
                 <Mail className="size-3.5" aria-hidden /> E-mail
               </span>
@@ -91,7 +95,7 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
           </a>
         ) : (
           <p className="flex items-center gap-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
-            <Globe className="size-3.5 shrink-0" aria-hidden /> Site non publié par l&apos;AMF-UMOA
+            <Globe className="size-3.5 shrink-0" aria-hidden /> {siteHidden ? "Site internet indisponible pour le moment" : "Site non publié par l'AMF-UMOA"}
           </p>
         )}
       </div>
@@ -113,9 +117,9 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
 }
 
 function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
-  const phones = phoneLinks(actor.phone);
-  const map = mapLink([actor.name, actor.head_office, actor.country]);
-  const site = actorWebsite(actor);
+  const { site, email, phone, headOffice, corrected } = actorCoordinates(actor);
+  const phones = phoneLinks(phone);
+  const map = mapLink([actor.name, headOffice, actor.country]);
   return (
     <div className="space-y-5">
       <dl className="grid gap-3 text-sm">
@@ -129,9 +133,9 @@ function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; ratin
           </span>
         </Row>
         {actor.legal_form && <Row label="Forme juridique">{actor.legal_form}</Row>}
-        {(actor.head_office || actor.country) && (
+        {(headOffice || actor.country) && (
           <Row label="Adresse" icon={MapPin}>
-            <span>{[actor.head_office, actor.country].filter(Boolean).join(", ")}</span>
+            <span>{[headOffice, actor.country].filter(Boolean).join(", ")}</span>
             {map && (
               <a href={map} target="_blank" rel="noopener noreferrer nofollow" className={`${linkClass} mt-1 text-xs`}>
                 Voir sur la carte <ExternalLink className="size-3" aria-hidden />
@@ -155,10 +159,10 @@ function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; ratin
             </span>
           </Row>
         )}
-        {actor.email && (
+        {email && (
           <Row label="E-mail" icon={Mail}>
-            <a href={`mailto:${actor.email}`} className={linkClass}>
-              {actor.email}
+            <a href={`mailto:${email}`} className={linkClass}>
+              {email}
             </a>
           </Row>
         )}
@@ -170,18 +174,23 @@ function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; ratin
             </a>
             {site.verifiedOn && (
               <span className="mt-1 text-xs text-muted-foreground">
-                Vérifié par l&apos;équipe BRVM PILOT le {formatDate(site.verifiedOn)}, l&apos;AMF-UMOA ne publiant pas de site pour cet acteur.
+                Vérifié par l&apos;équipe BRVM PILOT le {formatDate(site.verifiedOn)}
+                {site.replacesOfficial
+                  ? ", à la place de l'adresse publiée par l'AMF-UMOA, qui n'est plus à jour."
+                  : actor.website
+                    ? "."
+                    : ", l'AMF-UMOA ne publiant pas de site pour cet acteur."}
               </span>
             )}
           </Row>
         )}
       </dl>
-      {!actor.email && !site && !actor.phone && (
+      {!email && !site && !phone && (
         <p className="text-xs text-muted-foreground">La liste officielle ne donne pas encore de coordonnées pour cet acteur.</p>
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">
         Coordonnées publiées par l&apos;AMF-UMOA{syncedAt && ` (liste lue le ${formatDate(syncedAt)})`}
-        {site?.verifiedOn && ", sauf le site internet indiqué ci-dessus"}. Seules les adresses de la société sont
+        {corrected.length > 0 && `, sauf ${joinFr(corrected)}, mis à jour par l'équipe BRVM PILOT`}. Seules les adresses de la société sont
         reprises. Vérifiez-les auprès de l&apos;acteur avant tout versement : BRVM PILOT n&apos;est ni une SGI ni un conseiller agréé.
       </p>
       <Reviews actorId={actor.id} rating={rating} />

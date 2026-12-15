@@ -48,6 +48,8 @@
     { "path": "/api/cron/videos/21", "schedule": "35 20 * * *" },
     { "path": "/api/cron/videos/22", "schedule": "35 21 * * *" },
     { "path": "/api/cron/videos/23", "schedule": "35 22 * * *" },
-    { "path": "/api/cron/videos/24", "schedule": "35 23 * * *" }
+    { "path": "/api/cron/videos/24", "schedule": "35 23 * * *" },
+    { "path": "/api/cron/sites-acteurs/1", "schedule": "23 3 * * 1" },
+    { "path": "/api/cron/sites-acteurs/2", "schedule": "23 4 * * 1" }
   ]
 }

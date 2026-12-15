@@ -149,14 +149,26 @@ signés (voir INTEGRATIONS.md).
   hotmail…) et les adresses au nom d'une personne sont écartées (`publicEmail`, testé). Le site est
   normalisé en `https://domaine/chemin` et rejeté s'il est mal formé (`publicWebsite`, testé).
 - Sites vérifiés (15 décembre 2026) : quand l'AMF-UMOA ne publie pas de site, la fiche peut afficher
-  un site vérifié par l'équipe (colonne `website_verified`, avec sa date `website_verified_on`). Le
-  site publié par l'AMF-UMOA reste prioritaire, et la lecture quotidienne ne touche jamais cette
-  colonne. Chaque adresse a été ouverte et lue : le site répond et se présente bien comme celui de la
-  société. Les listes de Richbourse (SGI en PDF fourni par le fondateur, SGO lue une fois, page
-  autorisée par son robots.txt) n'ont servi que de pistes : seule l'adresse du site est reprise.
-  Écartés : site en panne ou introuvable, page « en construction », certificat de sécurité refusé.
-  Pas de lecture automatique de Richbourse ni de Sika Finance : leurs contenus sont protégés.
-  Ajout ou correction d'un site vérifié : par migration, après la même vérification.
+  un site vérifié par l'équipe (colonne `website_verified`, avec sa date `website_verified_on`). Chaque
+  adresse a été ouverte et lue : le site répond et se présente bien comme celui de la société. Les
+  listes de Richbourse (SGI en PDF fourni par le fondateur, SGO lue une fois, page autorisée par son
+  robots.txt) n'ont servi que de pistes : seule l'adresse du site est reprise. Écartés : site en panne
+  ou introuvable, page « en construction », certificat de sécurité refusé. Pas de lecture automatique
+  de Richbourse ni de Sika Finance : leurs contenus sont protégés.
+- Corrections par l'administrateur (Administration > Acteurs agréés) : site, e-mail, téléphone et
+  adresse. La correction passe AVANT la valeur de l'AMF-UMOA (annuaire parfois en retard : NSIA
+  Capital y figure encore sous biao.ci) et la lecture quotidienne ne la touche jamais (colonnes
+  `*_override`, `website_verified`, `website_hidden`). Champ vide = valeur officielle. Le nom, le type
+  et l'agrément ne sont pas modifiables. En base : droit de mise à jour limité à ces colonnes et RLS
+  réservée aux administrateurs ; un déclencheur date la correction, note son auteur et remet à zéro
+  le contrôle du lien quand l'adresse affichée change. Chaque correction est inscrite au journal.
+  La fiche publique indique ce qui a été mis à jour par l'équipe.
+- Contrôle des liens : chaque lundi (03 h 23 UTC, second passage 04 h 23 pour les sites restants),
+  la page d'accueil de chaque site affiché est ouverte une fois (10 s au plus, 8 en parallèle).
+  401, 403 et 429 = le site répond (il filtre seulement les robots). Les liens en panne, avec la
+  raison et la date de début de panne, apparaissent dans « À traiter » et dans Administration >
+  Acteurs agréés, qui a aussi un bouton de contrôle immédiat. Un lien en panne reste affiché aux
+  membres tant que l'administrateur ne le corrige ou ne le masque pas (une panne peut être passagère).
 - Ordre des types : SGI, puis SGO (sociétés de gestion d'OPCVM), SICAV, SGP, puis les autres. Trois
   classements : alphabétique, par pays, par note (moyenne puis nombre d'avis).
 - Avis : un seul par membre et par acteur (note de 1 à 5 étoiles, commentaire facultatif). La note

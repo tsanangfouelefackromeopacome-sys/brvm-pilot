@@ -145,14 +145,22 @@ export async function getMarketActors() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("market_actors")
-    .select(`${ACTOR_COLUMNS}, website_verified, website_verified_on`)
+    .select(`${ACTOR_COLUMNS}, website_verified, website_verified_on, website_hidden, email_override, phone_override, head_office_override`)
     .eq("is_active", true)
     .order("type_label")
     .order("name");
   if (!error) return data ?? [];
-  // Base pas encore à jour (colonnes des sites vérifiés absentes) : la liste officielle reste affichée
+  // Base pas encore à jour (colonnes de correction absentes) : la liste officielle reste affichée
   const { data: official } = await supabase.from("market_actors").select(ACTOR_COLUMNS).eq("is_active", true).order("type_label").order("name");
-  return (official ?? []).map((a) => ({ ...a, website_verified: null, website_verified_on: null }));
+  return (official ?? []).map((a) => ({
+    ...a,
+    website_verified: null,
+    website_verified_on: null,
+    website_hidden: false,
+    email_override: null,
+    phone_override: null,
+    head_office_override: null,
+  }));
 }
 
 /** Moyenne des étoiles données par les membres à chaque acteur agréé (avis rejetés exclus). */

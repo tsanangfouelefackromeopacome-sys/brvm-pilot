@@ -42,6 +42,9 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
   par pays ou par note ; les SGO suivent les SGI.
 - Sites internet des acteurs (15 décembre 2026) : 22 sites ajoutés (14 SGI, 8 SGO) quand l'AMF-UMOA
   n'en publie pas, chacun vérifié sur le site de la société ; la fiche l'indique.
+- Administration > Acteurs agréés : l'administrateur corrige le site, l'e-mail, le téléphone ou
+  l'adresse d'un acteur quand l'AMF-UMOA n'est pas à jour (prioritaire, jamais effacé). Les liens des
+  sites sont contrôlés chaque lundi ; ceux en panne apparaissent dans « À traiter ».
 - Clé YouTube Data API v3 configurée dans Vercel (14 décembre 2026) : recherche « BRVM » sur tout
   YouTube et historique complet des chaînes suivies.
 - Vidéos BRVM : vos vidéos, puis « Pour bien débuter » (parcours d'initiation de L'École de la Bourse

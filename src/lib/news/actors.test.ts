@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   actorReviewSchema,
+  actorCoordinates,
   actorTypeShort,
   actorWebsite,
   groupByCountry,
+  joinFr,
   mapLink,
   parseActorSort,
   phoneLinks,
@@ -95,12 +97,38 @@ describe("coordonnées", () => {
     expect(websiteLabel("https://versusbank.ci")).toBe("versusbank.ci");
   });
 
-  it("préfère le site publié par l'AMF-UMOA au site vérifié par l'équipe", () => {
-    const verified = { website_verified: "https://www.sgi-exemple.ci", website_verified_on: "2026-12-15" };
-    expect(actorWebsite({ website: "https://amf-exemple.ci", ...verified })).toEqual({ url: "https://amf-exemple.ci", verifiedOn: null });
-    expect(actorWebsite({ website: null, ...verified })).toEqual({ url: "https://www.sgi-exemple.ci", verifiedOn: "2026-12-15" });
+  it("affiche d'abord le site vérifié ou corrigé par l'équipe, puis celui de l'AMF-UMOA s'il n'est pas masqué", () => {
+    const verified = { website_verified: "https://nsiacapital.com", website_verified_on: "2026-12-15" };
+    expect(actorWebsite({ website: "https://www.biao.ci", ...verified })).toEqual({
+      url: "https://nsiacapital.com",
+      verifiedOn: "2026-12-15",
+      replacesOfficial: true,
+    });
+    expect(actorWebsite({ website: null, ...verified })).toEqual({ url: "https://nsiacapital.com", verifiedOn: "2026-12-15", replacesOfficial: false });
+    expect(actorWebsite({ website: "https://amf-exemple.ci", website_verified: null })).toEqual({
+      url: "https://amf-exemple.ci",
+      verifiedOn: null,
+      replacesOfficial: false,
+    });
+    expect(actorWebsite({ website: "https://amf-exemple.ci", website_hidden: true })).toBeNull();
     expect(actorWebsite({ website: null, website_verified: null, website_verified_on: null })).toBeNull();
-    expect(actorWebsite({ website: null })).toBeNull();
+  });
+
+  it("applique les corrections de l'équipe aux coordonnées et les liste", () => {
+    const official = { website: "https://www.biao.ci", email: "info@biao.ci", phone: "20 31 21 21", head_office: "Plateau, Abidjan" };
+    expect(actorCoordinates(official)).toMatchObject({ email: "info@biao.ci", phone: "20 31 21 21", headOffice: "Plateau, Abidjan", corrected: [] });
+    const fixed = actorCoordinates({
+      ...official,
+      website_verified: "https://nsiacapital.com",
+      website_verified_on: "2026-12-15",
+      email_override: "contact@nsiacapital.com",
+      head_office_override: "Immeuble NSIA, Plateau, Abidjan",
+    });
+    expect(fixed).toMatchObject({ email: "contact@nsiacapital.com", phone: "20 31 21 21", headOffice: "Immeuble NSIA, Plateau, Abidjan" });
+    expect(fixed.corrected).toEqual(["le site internet", "l'e-mail", "l'adresse"]);
+    expect(joinFr(fixed.corrected)).toBe("le site internet, l'e-mail et l'adresse");
+    expect(joinFr(["le téléphone"])).toBe("le téléphone");
+    expect(actorCoordinates({ ...official, website_hidden: true })).toMatchObject({ site: null, siteHidden: true });
   });
 });
 

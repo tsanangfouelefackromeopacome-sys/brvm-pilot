@@ -37,6 +37,8 @@ const ACTIONS: Record<string, string> = {
   avis_rejete: "Avis sur un acteur rejeté",
   avis_en_attente: "Avis sur un acteur remis en relecture",
   avis_supprime: "Avis sur un acteur supprimé",
+  acteur_corrige: "Coordonnées d'un acteur agréé corrigées",
+  liens_acteurs_controles: "Liens des sites des acteurs contrôlés",
   videotheque_collecte: "Vidéothèque : recherche lancée",
   videotheque_chaine_ajoutee: "Vidéothèque : chaîne ajoutée",
   videotheque_chaine_activee: "Vidéothèque : chaîne reprise",

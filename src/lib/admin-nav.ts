@@ -5,6 +5,7 @@ export const ADMIN_NAV = [
   { href: "/admin/paiements", label: "Paiements" },
   { href: "/admin/messages", label: "Messages" },
   { href: "/admin/avis", label: "Avis" },
+  { href: "/admin/acteurs", label: "Acteurs agréés" },
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/inspiration", label: "Inspiration" },
   { href: "/admin/actualites", label: "Actualités" },
