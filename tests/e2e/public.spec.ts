@@ -29,6 +29,21 @@ test.describe("Visiteur", () => {
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 
+  test("robots.txt et le plan du site guident les moteurs vers les seules pages publiques", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Allow: /");
+    expect(robots).toContain("Disallow: /admin");
+    expect(robots).toContain("Disallow: /portefeuille");
+    expect(robots).toMatch(/Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/);
+
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.ok()).toBe(true);
+    const xml = await sitemap.text();
+    expect(xml).toContain("/tarifs</loc>");
+    expect(xml).toMatch(/\/lexique\/[a-z0-9-]+<\/loc>/);
+    expect(xml).not.toMatch(/\/(admin|portefeuille|tableau-de-bord)/);
+  });
+
   test("les pages privées redirigent vers la connexion", async ({ page }) => {
     await page.goto("/portefeuille");
     await expect(page).toHaveURL(/\/connexion\?suivant=%2Fportefeuille/);

@@ -320,6 +320,15 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - L'image d'une citation publiée est lisible sans compte (aperçu des liens WhatsApp/Facebook, notification) et mise en cache ; le paramètre `v` (date de modification) la renouvelle dès que la citation change. Une citation masquée n'est visible que par l'administrateur, sans cache.
 - La notification du matin ouvre la page de la citation (texte, image à télécharger ou partager, vidéo). Sur téléphone : photo du fondateur dans le coin ; grande image sous le texte sur Android (l'iPhone n'affiche pas cette image). Un « widget » sur l'écran d'accueil n'est pas possible pour un site web : il faudrait une application native (Play Store / App Store).
 
+## Référencement : robots.txt et plan du site
+
+- Seules les pages publiques sont proposées aux moteurs ; les préfixes privés viennent de
+  `PROTECTED_PREFIXES` (`src/lib/auth/routes.ts`), source unique aussi utilisée par le proxy.
+- Le robots.txt dépend de l'en-tête `Host` : il n'ouvre le site que sur l'adresse officielle
+  (`NEXT_PUBLIC_SITE_URL`) et ferme les alias pour éviter le contenu en double.
+- Le plan du site lit le lexique publié avec la clé publique (RLS), sans session, et garde les pages
+  publiques si la base ne répond pas.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

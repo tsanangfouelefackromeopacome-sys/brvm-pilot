@@ -135,6 +135,7 @@ Un membre ne peut jamais modifier son propre rôle : la colonne n'est pas modifi
 - [ ] Ebook et accompagnement : liens de la boutique dans Admin > Ebook
 - [ ] Assistant : une question de test une fois `ANTHROPIC_API_KEY` renseignée
 - [ ] Les comptes `@brvmpilot.local` n'existent **pas** en production
+- [ ] Google : `/robots.txt` et `/sitemap.xml` répondent sur l'adresse officielle (voir section 6)
 
 ## 5. Mises à jour
 
@@ -142,3 +143,17 @@ Un membre ne peut jamais modifier son propre rôle : la colonne n'est pas modifi
 2. Les migrations sont additives et transactionnelles. En cas de problème, corrigez par une nouvelle
    migration plutôt qu'en modifiant une migration déjà appliquée.
 3. Vercel redéploie à chaque push sur la branche de production ; la CI doit être verte avant.
+
+## 6. Référencement (Google)
+
+- `/robots.txt` ouvre aux moteurs de recherche les seules pages publiques (accueil, tarifs, e-book,
+  contact, pages légales, définitions du lexique) et ferme les espaces membres, l'administration,
+  les pages de compte, `/api/` et `/videos/` (ce lien compte les clics : un robot fausserait la statistique).
+- `/sitemap.xml` liste ces pages et chaque définition publiée du lexique (`/lexique/<terme>`). Il est
+  régénéré au plus une fois par jour.
+- Le site n'est ouvert à Google que sur l'adresse de `NEXT_PUBLIC_SITE_URL`. Sur toute autre adresse
+  du même site (alias `*.vercel.app`, prévisualisations), `robots.txt` répond `Disallow: /` pour éviter
+  les doublons. **Après le branchement d'un nom de domaine, mettre à jour `NEXT_PUBLIC_SITE_URL`**
+  (sinon le nouveau domaine resterait fermé à Google), puis redéployer.
+- Pour accélérer l'indexation : Google Search Console > Ajouter une propriété (l'adresse du site) >
+  vérifier (balise ou DNS) > Sitemaps > saisir `sitemap.xml`.

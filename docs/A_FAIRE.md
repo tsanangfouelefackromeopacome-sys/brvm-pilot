@@ -15,6 +15,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
+| 10 | **Google Search Console** (facultatif) | Faire connaître le site à Google plus vite (le plan du site est prêt) | search.google.com/search-console : ajouter l'adresse du site, la vérifier, puis Sitemaps > `sitemap.xml` |
 
 ## À faire par Claude (prochaines étapes)
 
