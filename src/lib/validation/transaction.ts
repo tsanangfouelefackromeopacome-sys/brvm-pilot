@@ -48,12 +48,7 @@ export const transactionSchema = z.object({
 export type TransactionInput = z.input<typeof transactionSchema>;
 export type TransactionValues = z.output<typeof transactionSchema>;
 
-/** Montant brut (hors frais) et montant total d'une opération. */
-export function transactionAmounts(side: "achat" | "vente", quantity: number, unitPrice: number, fees: number) {
-  const gross = Math.round(quantity * unitPrice * 100) / 100;
-  const total = side === "achat" ? gross + fees : gross - fees;
-  return { gross, total: Math.round(total * 100) / 100 };
-}
+export { transactionAmounts } from "@/lib/finance/transaction-amounts";
 
 export const portfolioNameSchema = z.object({
   name: z.string().trim().min(1, "Nom requis.").max(80, "80 caractères maximum.").regex(/^[^<>]*$/, "Caractères non autorisés."),

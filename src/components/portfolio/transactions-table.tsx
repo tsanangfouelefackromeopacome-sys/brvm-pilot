@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatFCFA, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { transactionAmounts } from "@/lib/validation/transaction";
+import { transactionAmounts } from "@/lib/finance/transaction-amounts";
 import { deleteTransactionAction } from "@/server/actions/portfolio";
 import { TransactionDialog } from "./transaction-dialog";
 import type { EditableTransaction, PortfolioOption, SecurityOption } from "./types";

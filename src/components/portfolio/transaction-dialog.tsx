@@ -1,12 +1,26 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TransactionForm } from "./transaction-form";
 import type { EditableTransaction, PortfolioOption, SecurityOption } from "./types";
+
+/**
+ * Le formulaire (validation, champs) n'est téléchargé qu'à l'ouverture de la fenêtre :
+ * la page du portefeuille s'affiche plus vite sur téléphone. Le code est préchargé dès que
+ * le doigt ou la souris approche du bouton.
+ */
+const loadForm = () => import("./transaction-form");
+const TransactionForm = dynamic(() => loadForm().then((m) => m.TransactionForm), {
+  loading: () => (
+    <p className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground" role="status">
+      <Loader2 className="size-4 animate-spin" aria-hidden /> Chargement du formulaire…
+    </p>
+  ),
+});
 
 export function AddTransactionButton({
   securities,
@@ -31,7 +45,7 @@ export function AddTransactionButton({
 
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}>
+      <Button size="lg" onClick={() => setOpen(true)} onPointerEnter={loadForm} onFocus={loadForm} onTouchStart={loadForm}>
         <Plus /> Ajouter une transaction
       </Button>
       <TransactionDialog

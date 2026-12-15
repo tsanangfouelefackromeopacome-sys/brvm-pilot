@@ -344,6 +344,20 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Pages de connexion : zones `main` et `aside` ; titres sans saut de niveau (états vides en h2,
   sous-titres des leçons en h2).
 
+## Vitesse sur téléphone à connexion lente
+
+- Mesure (15 décembre 2026, build de production local, « 4G lente » : 1,6 Mbit/s, 562 ms de
+  latence, processeur 4 fois plus lent) : contenu principal affiché en 1,6 à 2,4 s sur l'accueil,
+  les tarifs, la connexion, le tableau de bord, le marché, une fiche société, le portefeuille,
+  l'Académie et les acteurs agréés (seuil « bon » de Google : 2,5 s). Lighthouse mobile : 100 sur
+  les pages publiques. Serveur Vercel (`cdg1`) et base Supabase (`eu-west-3`) sont tous deux à Paris.
+- La bibliothèque de graphiques (environ 120 Ko compressés) est chargée après le reste de la page
+  (`next/dynamic`, `ssr: false`) : le cadre du graphique garde sa hauteur, rien ne bouge à l'écran.
+  Fichiers : `*-plot.tsx` (tracé) et le composant parent (titre, périodes, légende).
+- Le formulaire de transaction (validation zod, react-hook-form) n'est téléchargé qu'à l'ouverture
+  de la fenêtre, préchargé dès que le doigt ou la souris approche du bouton.
+- La police à chasse fixe (administration uniquement) n'est plus préchargée sur chaque page.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |
