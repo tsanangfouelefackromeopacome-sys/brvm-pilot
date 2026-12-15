@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   actorReviewSchema,
   actorTypeShort,
+  actorWebsite,
   groupByCountry,
   mapLink,
   parseActorSort,
@@ -92,6 +93,14 @@ describe("coordonnées", () => {
     expect(mapLink([null, ""])).toBeNull();
     expect(websiteLabel("https://www.sgbci.ci/Sogebourse")).toBe("sgbci.ci/Sogebourse");
     expect(websiteLabel("https://versusbank.ci")).toBe("versusbank.ci");
+  });
+
+  it("préfère le site publié par l'AMF-UMOA au site vérifié par l'équipe", () => {
+    const verified = { website_verified: "https://www.sgi-exemple.ci", website_verified_on: "2026-12-15" };
+    expect(actorWebsite({ website: "https://amf-exemple.ci", ...verified })).toEqual({ url: "https://amf-exemple.ci", verifiedOn: null });
+    expect(actorWebsite({ website: null, ...verified })).toEqual({ url: "https://www.sgi-exemple.ci", verifiedOn: "2026-12-15" });
+    expect(actorWebsite({ website: null, website_verified: null, website_verified_on: null })).toBeNull();
+    expect(actorWebsite({ website: null })).toBeNull();
   });
 });
 

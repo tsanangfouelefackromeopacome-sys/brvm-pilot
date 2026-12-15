@@ -40,6 +40,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 - Acteurs agréés : fiche complète au clic (agrément, adresse et carte, téléphone, e-mail, site),
   notes en étoiles et avis des membres (relus dans Administration > Avis), classement alphabétique,
   par pays ou par note ; les SGO suivent les SGI.
+- Sites internet des acteurs (15 décembre 2026) : 22 sites ajoutés (14 SGI, 8 SGO) quand l'AMF-UMOA
+  n'en publie pas, chacun vérifié sur le site de la société ; la fiche l'indique.
 - Clé YouTube Data API v3 configurée dans Vercel (14 décembre 2026) : recherche « BRVM » sur tout
   YouTube et historique complet des chaînes suivies.
 - Vidéos BRVM : vos vidéos, puis « Pour bien débuter » (parcours d'initiation de L'École de la Bourse

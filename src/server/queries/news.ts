@@ -143,7 +143,7 @@ export async function getMarketActors() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("market_actors")
-    .select("id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, email, website, is_active, synced_at")
+    .select("id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, email, website, website_verified, website_verified_on, is_active, synced_at")
     .eq("is_active", true)
     .order("type_label")
     .order("name");

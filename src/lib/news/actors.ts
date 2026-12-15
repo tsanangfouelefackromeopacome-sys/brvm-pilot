@@ -122,6 +122,16 @@ export function websiteLabel(url: string) {
   }
 }
 
+/**
+ * Site affiché pour un acteur : celui publié par l'AMF-UMOA en priorité, sinon celui vérifié
+ * par l'équipe BRVM PILOT (avec sa date de vérification).
+ */
+export function actorWebsite(actor: { website: string | null; website_verified?: string | null; website_verified_on?: string | null }) {
+  if (actor.website) return { url: actor.website, verifiedOn: null };
+  if (actor.website_verified) return { url: actor.website_verified, verifiedOn: actor.website_verified_on ?? null };
+  return null;
+}
+
 export const actorReviewSchema = z.object({
   actorId: z.uuid({ error: "Acteur inconnu." }),
   rating: z.number({ error: "Choisissez une note." }).int().min(1, { error: "Choisissez une note de 1 à 5 étoiles." }).max(5),

@@ -203,6 +203,41 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     }
   });
 
+  it("acteurs agréés : le site vérifié est public, daté, en https et ni un membre ni la lecture quotidienne ne le modifient", async () => {
+    const [a] = users;
+    const amfId = 900_000 + Math.floor(Math.random() * 90_000);
+    const base = { amf_id: amfId, name: `SGO RLS ${suffix}`, type_label: "Sociétés de Gestion d'OPCVM" };
+    const site = "https://www.sgo-exemple.ci";
+    const { data: actor, error } = await service
+      .from("market_actors")
+      .insert({ ...base, website_verified: site, website_verified_on: "2026-12-15" })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const read = async () =>
+      (await service.from("market_actors").select("website, website_verified, website_verified_on").eq("id", actor.id).single()).data;
+    try {
+      expect((await anon.from("market_actors").select("website_verified, website_verified_on").eq("id", actor.id).single()).data).toEqual({
+        website_verified: site,
+        website_verified_on: "2026-12-15",
+      });
+      // Un membre ne peut pas changer l'adresse
+      await a.client.from("market_actors").update({ website_verified: "https://autre-site.example.com" }).eq("id", actor.id);
+      expect((await read())?.website_verified).toBe(site);
+      // Adresse non sécurisée, ou sans date de vérification : refusée
+      expect((await service.from("market_actors").update({ website_verified: "http://www.sgo-exemple.ci" }).eq("id", actor.id)).error).not.toBeNull();
+      expect((await service.from("market_actors").update({ website_verified_on: null }).eq("id", actor.id)).error).not.toBeNull();
+      // La lecture quotidienne de l'AMF-UMOA (mêmes colonnes que la tâche planifiée) ne l'efface pas
+      const sync = await service
+        .from("market_actors")
+        .upsert({ ...base, website: null, is_active: true, synced_at: new Date().toISOString() }, { onConflict: "amf_id" });
+      expect(sync.error).toBeNull();
+      expect(await read()).toEqual({ website: null, website_verified: site, website_verified_on: "2026-12-15" });
+    } finally {
+      await service.from("market_actors").delete().eq("id", actor.id);
+    }
+  });
+
   it("vidéothèque : un membre ne lit que les vidéos visibles et ne peut rien modifier", async () => {
     const [a] = users;
     const ids = [`Rls${suffix}`.slice(0, 11).padEnd(11, "x"), `Msk${suffix}`.slice(0, 11).padEnd(11, "y")];

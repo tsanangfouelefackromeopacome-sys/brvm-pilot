@@ -148,6 +148,15 @@ signés (voir INTEGRATIONS.md).
 - L'e-mail n'est gardé que s'il est institutionnel : les messageries gratuites (gmail, yahoo,
   hotmail…) et les adresses au nom d'une personne sont écartées (`publicEmail`, testé). Le site est
   normalisé en `https://domaine/chemin` et rejeté s'il est mal formé (`publicWebsite`, testé).
+- Sites vérifiés (15 décembre 2026) : quand l'AMF-UMOA ne publie pas de site, la fiche peut afficher
+  un site vérifié par l'équipe (colonne `website_verified`, avec sa date `website_verified_on`). Le
+  site publié par l'AMF-UMOA reste prioritaire, et la lecture quotidienne ne touche jamais cette
+  colonne. Chaque adresse a été ouverte et lue : le site répond et se présente bien comme celui de la
+  société. Les listes de Richbourse (SGI en PDF fourni par le fondateur, SGO lue une fois, page
+  autorisée par son robots.txt) n'ont servi que de pistes : seule l'adresse du site est reprise.
+  Écartés : site en panne ou introuvable, page « en construction », certificat de sécurité refusé.
+  Pas de lecture automatique de Richbourse ni de Sika Finance : leurs contenus sont protégés.
+  Ajout ou correction d'un site vérifié : par migration, après la même vérification.
 - Ordre des types : SGI, puis SGO (sociétés de gestion d'OPCVM), SICAV, SGP, puis les autres. Trois
   classements : alphabétique, par pays, par note (moyenne puis nombre d'avis).
 - Avis : un seul par membre et par acteur (note de 1 à 5 étoiles, commentaire facultatif). La note

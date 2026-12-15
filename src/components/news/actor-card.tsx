@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
-import { mapLink, phoneLinks, REVIEW_STATUS_LABEL, websiteLabel, type ActorRating } from "@/lib/news/actors";
+import { actorWebsite, mapLink, phoneLinks, REVIEW_STATUS_LABEL, websiteLabel, type ActorRating } from "@/lib/news/actors";
 import { deleteActorReviewAction, loadActorReviewsAction, saveActorReviewAction, type ActorReviewsData } from "@/server/actions/actor-reviews";
 import { formatRating, StarInput, Stars } from "./star-rating";
 
@@ -24,6 +24,8 @@ export interface ActorCardData {
   phone: string | null;
   email: string | null;
   website: string | null;
+  website_verified: string | null;
+  website_verified_on: string | null;
 }
 
 const linkClass = "inline-flex items-center gap-1 break-all text-gold-text hover:underline";
@@ -31,6 +33,7 @@ const linkClass = "inline-flex items-center gap-1 break-all text-gold-text hover
 /** Carte d'un acteur agréé : un clic ouvre sa fiche complète (coordonnées, agrément, avis des membres). */
 export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
   const [open, setOpen] = useState(false);
+  const site = actorWebsite(actor);
   return (
     <>
       <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors has-[button:hover]:border-gold/50">
@@ -74,15 +77,15 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
           </span>
           <span className="mt-auto pt-3 text-xs font-medium text-gold-text">Voir la fiche et les avis</span>
         </button>
-        {actor.website ? (
+        {site ? (
           <a
-            href={actor.website}
+            href={site.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
             className="flex items-center gap-1.5 border-t px-4 py-2.5 text-xs text-gold-text transition-colors outline-none hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
           >
             <Globe className="size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">{websiteLabel(actor.website)}</span>
+            <span className="min-w-0 truncate">{websiteLabel(site.url)}</span>
             <ExternalLink className="size-3 shrink-0" aria-hidden />
             <span className="sr-only">(site de {actor.name}, nouvel onglet)</span>
           </a>
@@ -112,6 +115,7 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
 function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
   const phones = phoneLinks(actor.phone);
   const map = mapLink([actor.name, actor.head_office, actor.country]);
+  const site = actorWebsite(actor);
   return (
     <div className="space-y-5">
       <dl className="grid gap-3 text-sm">
@@ -158,20 +162,26 @@ function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; ratin
             </a>
           </Row>
         )}
-        {actor.website && (
+        {site && (
           <Row label="Site web" icon={Globe}>
-            <a href={actor.website} target="_blank" rel="noopener noreferrer nofollow" className={linkClass}>
-              {websiteLabel(actor.website)} <ExternalLink className="size-3 shrink-0" aria-hidden />
+            <a href={site.url} target="_blank" rel="noopener noreferrer nofollow" className={linkClass}>
+              {websiteLabel(site.url)} <ExternalLink className="size-3 shrink-0" aria-hidden />
               <span className="sr-only">(nouvel onglet)</span>
             </a>
+            {site.verifiedOn && (
+              <span className="mt-1 text-xs text-muted-foreground">
+                Vérifié par l&apos;équipe BRVM PILOT le {formatDate(site.verifiedOn)}, l&apos;AMF-UMOA ne publiant pas de site pour cet acteur.
+              </span>
+            )}
           </Row>
         )}
       </dl>
-      {!actor.email && !actor.website && !actor.phone && (
+      {!actor.email && !site && !actor.phone && (
         <p className="text-xs text-muted-foreground">La liste officielle ne donne pas encore de coordonnées pour cet acteur.</p>
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Coordonnées publiées par l&apos;AMF-UMOA{syncedAt && ` (liste lue le ${formatDate(syncedAt)})`}. Seules les adresses de la société sont
+        Coordonnées publiées par l&apos;AMF-UMOA{syncedAt && ` (liste lue le ${formatDate(syncedAt)})`}
+        {site?.verifiedOn && ", sauf le site internet indiqué ci-dessus"}. Seules les adresses de la société sont
         reprises. Vérifiez-les auprès de l&apos;acteur avant tout versement : BRVM PILOT n&apos;est ni une SGI ni un conseiller agréé.
       </p>
       <Reviews actorId={actor.id} rating={rating} />
