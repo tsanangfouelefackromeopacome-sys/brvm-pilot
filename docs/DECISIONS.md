@@ -293,3 +293,14 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 | Bout en bout | Playwright | Parcours visiteur, membre, administrateur ; en-têtes ; mobile |
 
 La CI exécute les trois niveaux sur une base locale jetable : aucun test ne touche la production.
+
+Les specs Playwright importent `test` et `expect` depuis `tests/e2e/fixtures.ts`, pas depuis
+`@playwright/test`. Raison : pendant un chargement complet d'une page de l'espace membre, Next.js
+envoie d'abord le squelette de `loading.tsx`, puis la page dans un bloc caché `<div hidden id="S:0">`.
+React 19.2 regroupe ces mises en place et peut attendre jusqu'à environ 300 ms (davantage juste après
+le début de la navigation). Si React affiche la page entre-temps, la copie cachée reste quelques
+instants dans le document. Le visiteur ne voit rien, mais les sélecteurs stricts de Playwright comptent
+aussi les éléments cachés et trouvaient deux éléments au lieu d'un (tests instables). Le `page` de ce
+fichier attend donc, après `goto` et `reload`, qu'aucun bloc `S:…` ne reste. Pour un autre chargement
+complet (formulaire GET), appeler `waitForStreamedContent(page)` après la navigation. Aucune relance
+automatique n'est utilisée pour masquer ce cas en local.

@@ -1,4 +1,4 @@
-import { expect, test as setup } from "@playwright/test";
+import { expect, test as setup } from "./fixtures";
 import { ADMIN, MEMBRE } from "./comptes";
 
 for (const [fichier, compte] of [

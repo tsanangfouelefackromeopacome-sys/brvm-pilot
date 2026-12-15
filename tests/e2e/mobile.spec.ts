@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test.describe("Mobile", () => {
   test("aucune page principale ne défile horizontalement", async ({ page }) => {

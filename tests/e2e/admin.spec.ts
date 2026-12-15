@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, waitForStreamedContent } from "./fixtures";
 import { MEMBRE } from "./comptes";
 import { inscrire, seConnecter } from "./inscription";
 
@@ -11,6 +11,9 @@ test.describe("Administrateur", () => {
     await page.goto("/admin/utilisateurs");
     await page.getByPlaceholder("Nom ou e-mail").fill(MEMBRE.email);
     await page.getByRole("button", { name: "Rechercher" }).click();
+    // Formulaire GET classique : rechargement complet de la page, donc même attente qu'après un goto.
+    await page.waitForURL(/[?&]q=/);
+    await waitForStreamedContent(page);
     await expect(page.getByText(MEMBRE.email)).toBeVisible();
   });
 
