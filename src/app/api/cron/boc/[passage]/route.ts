@@ -6,7 +6,8 @@ import { announceSessionRecap } from "@/server/jobs/session-recap";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+/** brvm.org peut mettre plus d'une minute à envoyer un bulletin (voir boc-import.ts). */
+export const maxDuration = 300;
 
 /**
  * Import du Bulletin Officiel de la Cote, plusieurs passages par jour (voir vercel.json) :

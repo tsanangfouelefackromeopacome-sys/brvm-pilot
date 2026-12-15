@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash } from "lucide-react";
 import { BocImportButton } from "@/components/admin/boc-import-button";
+import { BocUploadForm } from "@/components/admin/boc-upload-form";
 import { NewsSourceDialog, SyncSourceButton } from "@/components/admin/news-source-form";
 import { OfficialNewsButton } from "@/components/admin/official-news-button";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
@@ -12,6 +13,8 @@ import { setOfficialSourceEnabledAction } from "@/server/actions/admin/official-
 import { getBocImportRuns, getDataSources } from "@/server/queries/news";
 
 export const metadata: Metadata = { title: "Sources de données · Administration" };
+/** « Importer le dernier BOC » : brvm.org peut mettre plus d'une minute à envoyer un bulletin. */
+export const maxDuration = 300;
 
 const KIND_LABEL: Record<string, string> = { marche: "Marché", actualites: "Actualités", dividendes: "Dividendes" };
 const PROVIDER_LABEL: Record<string, string> = {
@@ -64,6 +67,7 @@ export default async function AdminSourcesPage() {
           </div>
           {bocActive && <BocImportButton />}
         </div>
+        {bocActive && <BocUploadForm />}
         {runs.length > 0 ? (
           <ul className="divide-y text-sm">
             {runs.map((r) => {

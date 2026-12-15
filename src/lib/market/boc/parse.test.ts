@@ -56,6 +56,15 @@ describe("Bulletin Officiel de la Cote", () => {
     expect(boc.quotes.find((q) => q.symbol === "NTLC")).toMatchObject({ previousClose: 12005, close: 12700, changePct: 5.79 });
   });
 
+  it("recolle un montant renvoyé à la ligne dans sa cellule (BOC du 14 décembre 2026)", () => {
+    const boc = parseBoc(pages("boc_20261214.pages.json"));
+    expect(validateBoc(boc, "2026-12-14")).toEqual([]);
+    expect(boc.number).toBe(238);
+    expect(boc.totals).toEqual({ volume: 716237, tradedValue: 1945647488 });
+    // « 1 394 374 » sur la ligne de SONATEL, « 965 » juste en dessous
+    expect(boc.quotes.find((q) => q.symbol === "SNTS")).toMatchObject({ volume: 357562, tradedValue: 1394374965, close: 3925 });
+  });
+
   it("refuse un bulletin altéré plutôt que d'importer une donnée fausse", () => {
     const altered = pages("boc_20261207.pages.json").map((p) => p.map((i) => (i.s === "73 053" ? { ...i, s: "73 054" } : i)));
     const problems = validateBoc(parseBoc(altered), "2026-12-07");

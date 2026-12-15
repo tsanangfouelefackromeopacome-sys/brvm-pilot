@@ -22,7 +22,7 @@ export function BocImportButton() {
         })
       }
     >
-      <Download className={pending ? "animate-pulse" : undefined} aria-hidden /> {pending ? "Import en cours…" : "Importer le dernier BOC"}
+      <Download className={pending ? "animate-pulse" : undefined} aria-hidden /> {pending ? "Import en cours (jusqu'à 3 min)…" : "Importer le dernier BOC"}
     </Button>
   );
 }

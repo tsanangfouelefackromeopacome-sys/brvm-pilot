@@ -16,9 +16,19 @@ type Trigger = "planifie" | "administrateur";
 type Outcome = "importe" | "a_jour" | "en_attente" | "erreur" | "format_inconnu" | "desactive";
 
 const USER_AGENT = "BRVM-PILOT/1.0 (application educative ; lecture du BOC public)";
-const MAX_PDF_BYTES = 20 * 1024 * 1024;
-/** Bulletins rattrapés au plus par passage (chaque bulletin prend quelques secondes). */
+export const MAX_PDF_BYTES = 20 * 1024 * 1024;
+/** Bulletins rattrapés au plus par passage. */
 const MAX_IMPORTS_PER_RUN = 3;
+/**
+ * Délais : brvm.org répond lentement (parfois moins de 60 Ko/s) et un bulletin pèse de 1 à 4 Mo.
+ * Les fonctions Vercel du projet peuvent durer 300 s : un nouveau téléchargement n'est commencé
+ * que s'il peut se terminer dans ce temps ; les bulletins restants sont pris au passage suivant.
+ */
+const LISTING_TIMEOUT_MS = 45_000;
+/** brvm.org demande 10 s entre deux requêtes (robots.txt : Crawl-delay: 10). */
+const CRAWL_DELAY_MS = 10_000;
+const PDF_TIMEOUT_MS = 150_000;
+const RUN_BUDGET_MS = 280_000;
 /** Fenêtre de rattrapage : bulletins des 30 derniers jours seulement. */
 const BACKFILL_DAYS = 30;
 
@@ -60,16 +70,85 @@ async function fetchWithTimeout(url: string, ms: number) {
   return fetch(url, { headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(ms), redirect: "error" });
 }
 
+/** Contrôle d'un fichier avant lecture : taille raisonnable et en-tête PDF. */
+export function checkPdfBytes(bytes: Uint8Array) {
+  if (bytes.byteLength > MAX_PDF_BYTES) throw new BocFormatError("Bulletin trop volumineux (20 Mo au maximum).");
+  if (bytes.byteLength < 1024 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") throw new BocFormatError("Le fichier n'est pas un PDF.");
+}
+
 async function downloadPdf(entry: BocListingEntry): Promise<Uint8Array> {
   if (!BOC_FILE_RE.test(entry.url)) throw new BocFormatError(`Adresse de bulletin inattendue : ${entry.url}`);
-  const res = await fetchWithTimeout(entry.url, 30_000);
-  if (!res.ok) throw new Error(`Téléchargement du bulletin refusé (HTTP ${res.status}).`);
-  const length = Number(res.headers.get("content-length") ?? 0);
-  if (length > MAX_PDF_BYTES) throw new Error("Bulletin trop volumineux.");
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.byteLength > MAX_PDF_BYTES) throw new Error("Bulletin trop volumineux.");
-  if (String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") throw new BocFormatError("Le fichier téléchargé n'est pas un PDF.");
-  return bytes;
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(entry.url, PDF_TIMEOUT_MS);
+    if (!res.ok) throw new Error(`Téléchargement du bulletin refusé (HTTP ${res.status}).`);
+    const length = Number(res.headers.get("content-length") ?? 0);
+    if (length > MAX_PDF_BYTES) throw new BocFormatError("Bulletin trop volumineux (20 Mo au maximum).");
+    // Lecture par morceaux : on s'arrête dès que la taille maximale est dépassée
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("Réponse vide du site de la BRVM.");
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_PDF_BYTES) {
+        await reader.cancel();
+        throw new BocFormatError("Bulletin trop volumineux (20 Mo au maximum).");
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const c of chunks) {
+      bytes.set(c, offset);
+      offset += c.byteLength;
+    }
+    checkPdfBytes(bytes);
+    return bytes;
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new Error(
+        `Téléchargement trop lent depuis brvm.org (plus de ${PDF_TIMEOUT_MS / 1000} s). Nouvel essai au prochain passage ; vous pouvez aussi envoyer le PDF vous-même.`,
+      );
+    }
+    throw error;
+  }
+}
+
+/** Lecture du texte d'un bulletin PDF. */
+async function readBoc(bytes: Uint8Array) {
+  return parseBoc(await extractPdfPages(bytes));
+}
+
+/** Contrôles d'un bulletin lu, puis enregistrement (cours, indices, synthèse de séance). */
+async function saveBoc(db: Service, boc: BocData, sourceUrl: string, expectedDate?: string) {
+  const problems = validateBoc(boc, expectedDate);
+  if (problems.length) throw new BocFormatError(problems.join(" "));
+  const payload = toImportPayload(boc, sourceUrl);
+  const { data, error } = await db.rpc("import_boc_session", {
+    p_session: payload.session as Json,
+    p_quotes: payload.quotes as Json,
+    p_indices: payload.indices as Json,
+    // Données réelles : les cours fictifs de démonstration sont supprimés au premier import
+    p_purge_demo: true,
+  });
+  if (error) throw new Error(`Enregistrement impossible : ${error.message}`);
+  const r = data as { prices?: number; created_securities?: number; purged_demo?: boolean } | null;
+  const summary =
+    `Séance du ${formatDate(boc.sessionDate!)} : ${r?.prices ?? 0} cours, ${payload.indices.length} indices` +
+    (r?.created_securities ? `, ${r.created_securities} nouvelle(s) société(s)` : "") +
+    (r?.purged_demo ? ". Données de démonstration supprimées." : ".");
+  return { sessionDate: boc.sessionDate!, summary };
+}
+
+/**
+ * Version d'un bulletin déjà importé. Un PDF envoyé par l'administrateur (source : page des
+ * bulletins) compte comme la version 1 : une version corrigée (« _2 ») publiée ensuite le remplace.
+ */
+function importedVersion(sourceUrl: string | null | undefined) {
+  return sourceUrl === BOC_LISTING_URL ? 1 : bocVersion(sourceUrl);
 }
 
 /** Données envoyées à la fonction SQL import_boc_session (noms de colonnes de la base). */
@@ -186,7 +265,7 @@ export async function importLatestBoc(
   // 1. Liste publique des bulletins
   let entries: BocListingEntry[];
   try {
-    const res = await fetchWithTimeout(BOC_LISTING_URL, 20_000);
+    const res = await fetchWithTimeout(BOC_LISTING_URL, LISTING_TIMEOUT_MS);
     if (!res.ok) throw new Error(`Page des bulletins indisponible (HTTP ${res.status}).`);
     entries = parseBocListing(await res.text());
   } catch (error) {
@@ -209,7 +288,10 @@ export async function importLatestBoc(
   const recent = entries.filter((e) => businessDaysBetween(e.date, today) <= BACKFILL_DAYS && e.date <= today);
   const { data: done } = await db.from("market_sessions").select("session_date, source_url").in("session_date", recent.map((e) => e.date));
   const doneSources = new Map((done ?? []).map((d) => [d.session_date, d.source_url]));
-  const isNewer = (e: BocListingEntry) => doneSources.has(e.date) && bocVersion(e.url) > bocVersion(doneSources.get(e.date)) && bocVersion(doneSources.get(e.date)) > 0;
+  const isNewer = (e: BocListingEntry) => {
+    const done = importedVersion(doneSources.get(e.date));
+    return doneSources.has(e.date) && done > 0 && bocVersion(e.url) > done;
+  };
   const pending = recent.filter((e) => !doneSources.has(e.date) || isNewer(e)).slice(0, opts.maxImports ?? MAX_IMPORTS_PER_RUN);
 
   if (!pending.length) {
@@ -236,32 +318,17 @@ export async function importLatestBoc(
 
   // 3. Téléchargement, lecture, contrôles, enregistrement
   const imported: string[] = [];
+  const started = Date.now();
   for (const entry of pending) {
+    // Pas assez de temps pour un téléchargement complet : la suite au prochain passage
+    if (imported.length && Date.now() - started > RUN_BUDGET_MS - PDF_TIMEOUT_MS - CRAWL_DELAY_MS) break;
+    await new Promise((resolve) => setTimeout(resolve, CRAWL_DELAY_MS));
     try {
+      const corrected = isNewer(entry);
       const bytes = await downloadPdf(entry);
-      const boc = parseBoc(await extractPdfPages(bytes));
-      const problems = validateBoc(boc, entry.date);
-      if (problems.length) throw new BocFormatError(problems.join(" "));
-      const payload = toImportPayload(boc, entry.url);
-      const { data, error } = await db.rpc("import_boc_session", {
-        p_session: payload.session as Json,
-        p_quotes: payload.quotes as Json,
-        p_indices: payload.indices as Json,
-        // Données réelles : les cours fictifs de démonstration sont supprimés au premier import
-        p_purge_demo: true,
-      });
-      if (error) throw new Error(`Enregistrement impossible : ${error.message}`);
-      const r = data as { prices?: number; created_securities?: number; purged_demo?: boolean } | null;
+      const { summary } = await saveBoc(db, await readBoc(bytes), entry.url, entry.date);
       imported.push(entry.date);
-      await logRun(
-        db,
-        trigger,
-        "importe",
-        `${isNewer(entry) ? "Version corrigée publiée par la BRVM — " : ""}Séance du ${formatDate(entry.date)} : ${r?.prices ?? 0} cours, ${payload.indices.length} indices` +
-          (r?.created_securities ? `, ${r.created_securities} nouvelle(s) société(s)` : "") +
-          (r?.purged_demo ? ". Données de démonstration supprimées." : "."),
-        entry.date,
-      );
+      await logRun(db, trigger, "importe", `${corrected ? "Version corrigée publiée par la BRVM — " : ""}${summary}`, entry.date);
     } catch (error) {
       const formatProblem = error instanceof BocFormatError;
       const message = `${entry.title} : ${error instanceof Error ? redactErrorMessage(error.message, 1500) : "erreur inconnue"}`;
@@ -281,6 +348,47 @@ export async function importLatestBoc(
     }
   }
   return { outcome: "importe", imported, message: `Séance(s) importée(s) : ${imported.map(formatDate).join(", ")}.` };
+}
+
+/**
+ * Import d'un bulletin envoyé par un administrateur (PDF officiel téléchargé par ses soins),
+ * quand l'import automatique n'a encore rien trouvé sur brvm.org.
+ * Mêmes contrôles que l'import automatique ; la date est celle écrite dans le bulletin.
+ * Une séance déjà importée n'est pas remplacée.
+ */
+export async function importUploadedBoc(db: Service, bytes: Uint8Array, opts: { now?: Date; fileName?: string } = {}): Promise<BocImportResult> {
+  const now = opts.now ?? new Date();
+  const today = now.toISOString().slice(0, 10);
+  const label = `Fichier envoyé${opts.fileName ? ` (${opts.fileName.slice(0, 80)})` : ""}`;
+  if (process.env.MARKET_DATA_PROVIDER !== "boc") {
+    return { outcome: "desactive", imported: [], message: "Import du BOC désactivé (MARKET_DATA_PROVIDER différent de « boc »)." };
+  }
+  try {
+    checkPdfBytes(bytes);
+    const boc = await readBoc(bytes);
+    const date = boc.sessionDate;
+    if (!date) throw new BocFormatError("Date de séance introuvable : ce fichier n'est pas un Bulletin Officiel de la Cote de la BRVM.");
+    if (date > today) throw new BocFormatError(`Date de séance (${formatDate(date)}) postérieure à aujourd'hui.`);
+    const { data: existing } = await db.from("market_sessions").select("session_date").eq("session_date", date).maybeSingle();
+    if (existing) {
+      const message = `La séance du ${formatDate(date)} est déjà importée : rien n'a été modifié.`;
+      await logRun(db, "administrateur", "a_jour", `${label} : ${message}`, date);
+      return { outcome: "a_jour", imported: [], message };
+    }
+    const { summary } = await saveBoc(db, boc, BOC_LISTING_URL, date);
+    await logRun(db, "administrateur", "importe", `${label} — ${summary}`, date);
+    return { outcome: "importe", imported: [date], message: `Bulletin importé. ${summary}` };
+  } catch (error) {
+    const formatProblem = error instanceof BocFormatError;
+    const detail = error instanceof Error ? redactErrorMessage(error.message, 1500) : "erreur inconnue";
+    // L'administrateur voit l'erreur tout de suite : pas d'alerte, et l'état de l'import automatique ne change pas
+    await logRun(db, "administrateur", formatProblem ? "format_inconnu" : "erreur", `${label} : ${detail}`);
+    return {
+      outcome: formatProblem ? "format_inconnu" : "erreur",
+      imported: [],
+      message: formatProblem ? `Bulletin refusé, aucune donnée modifiée : ${detail}` : detail,
+    };
+  }
 }
 
 /** Une erreur réseau isolée est normale ; trois échecs de suite déclenchent une alerte. */

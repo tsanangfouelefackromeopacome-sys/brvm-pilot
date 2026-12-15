@@ -287,6 +287,16 @@ function parseQuoteRow(page: PdfPage, layout: Layout, ticker: PdfItem, compartme
     if (cells.has(col)) throw new FormatError(`${ticker.s} : deux valeurs dans la colonne « ${col} ».`);
     cells.set(col, item.s);
   }
+  // Montant trop long pour sa cellule : le PDF renvoie la fin à la ligne (« 1 394 374 » puis « 965 » juste dessous).
+  // On recolle ce morceau s'il est aligné sur la même cellule « Volume » ou « Valeur ».
+  const rowCells = row.filter((i) => i.x >= firstNumberX);
+  for (const part of below.filter((i) => i.x >= firstNumberX && i.y > ticker.y - 9 && /^\d{3}( \d{3})*$/.test(i.s))) {
+    const col = nearestColumn(layout, part);
+    if (col !== "volume" && col !== "value") continue;
+    const head = rowCells.find((i) => nearestColumn(layout, i) === col);
+    if (!head || !isPlainNumber(head.s) || Math.abs(rightEdge(head) - rightEdge(part)) > 6) continue;
+    cells.set(col, `${cells.get(col)} ${part.s}`);
+  }
   const num = (col: Column) => {
     const v = cells.get(col);
     if (v === undefined) return null;

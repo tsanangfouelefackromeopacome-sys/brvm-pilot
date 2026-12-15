@@ -54,17 +54,23 @@ connexion à un compte n'est nécessaire : BRVM PILOT ne stocke donc **aucun ide
 
 Fonctionnement (`src/server/jobs/boc-import.ts`) :
 
-1. Lecture de la page de liste (une requête, délai 20 s, redirections refusées). Seuls les liens
+1. Lecture de la page de liste (une requête, délai 45 s, redirections refusées). Seuls les liens
    `https://www.brvm.org/sites/default/files/boc_….pdf` dont la date du titre correspond à celle du
    fichier sont retenus (`src/lib/market/boc/listing.ts`).
 2. Seuls les bulletins **pas encore importés** sont téléchargés (table `market_sessions`), au plus 3
    par passage, sur les 30 derniers jours ouvrés. Contrôles : signature `%PDF-`, taille ≤ 20 Mo.
+   brvm.org est lent (parfois moins de 60 Ko/s pour un PDF de 1 à 4 Mo) : 10 s de pause avant chaque
+   téléchargement (robots.txt : `Crawl-delay: 10`), 150 s au plus par PDF, et un nouveau
+   téléchargement n'est commencé que s'il peut finir dans les 300 s autorisées par Vercel
+   (`maxDuration = 300` sur la tâche planifiée et sur Admin > Sources) ; sinon, au passage suivant.
 3. Extraction du texte avec positions (`unpdf`), puis lecture des colonnes par alignement sur les
    en-têtes (`src/lib/market/boc/parse.ts`) : cours précédent, ouverture, clôture, variation du jour,
    volume, valeur échangée, cours de référence, variation depuis janvier, dernier dividende net et
    date, rendement net, PER, suspension ; indices (Composite, 30, Prestige, Principal, Composite
    rendement global et 7 indices sectoriels) ; capitalisation, volume et valeur du marché, nombre de
-   hausses, baisses et inchangés.
+   hausses, baisses et inchangés. Un montant trop long pour sa cellule est renvoyé à la ligne dans le
+   PDF (« 1 394 374 » puis « 965 » juste en dessous, BOC du 14 décembre 2026) : le morceau aligné sur
+   la même cellule « Volume » ou « Valeur » est recollé.
 4. **Contrôle de cohérence avant toute écriture** (`validateBoc`) : date attendue, 3 indices
    principaux présents, au moins 30 sociétés sans doublon, sommes des volumes et valeurs égales à la
    ligne « TOTAL », variation de chaque ligne recalculée, hausses + baisses + inchangés = titres
@@ -88,6 +94,18 @@ Gestion des cas particuliers, consignés dans Admin > Sources (journal des 300 d
 
 Lancement manuel : Admin > Sources > « Importer le dernier BOC ». Lecture d'un PDF en local, sans
 base de données : `npx tsx scripts/boc-lire.mts boc_20261209_2.pdf`.
+
+**Envoi du PDF par l'administrateur** (Admin > Sources > « Importer le BOC moi-même ») : quand le
+bulletin n'est pas encore trouvé sur brvm.org, l'administrateur télécharge le PDF officiel et
+l'envoie. Le fichier va directement du navigateur vers le compartiment de stockage privé
+`boc-manuel` (aucune règle d'accès : un membre ou un visiteur ne peut ni y écrire ni y lire ; l'envoi
+utilise un lien signé à usage unique délivré par le serveur après contrôle du rôle administrateur).
+Le serveur lit ensuite le fichier, applique **exactement les mêmes contrôles** que l'import
+automatique (date lue dans le bulletin, pas de date future), enregistre la séance puis supprime le
+fichier (les envois abandonnés sont supprimés après une heure). Une séance déjà importée n'est pas
+remplacée ; la source enregistrée est la page officielle des bulletins, et une version corrigée
+(« _2 ») publiée ensuite par la BRVM remplace automatiquement l'import manuel. Chaque envoi est
+inscrit dans le journal de l'import et dans le journal d'audit.
 
 Les bulletins restent la propriété de la BRVM : chaque écran cite la source (« Bulletin Officiel de
 la Cote n° … ») avec un lien vers le PDF original. Faites confirmer par la BRVM les conditions de
