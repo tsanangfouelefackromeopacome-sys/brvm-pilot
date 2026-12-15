@@ -276,6 +276,10 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   comparé aux ventes déjà enregistrées par une notification signée (vente payée). L'activation ne dépend
   donc pas de la clé API, seulement du secret des notifications. Le test de la clé (Administration >
   Paiements) affiche la réponse exacte de Chariow, y compris un éventuel blocage par son pare-feu.
+- 15 décembre 2026 : les appels du site vers l'API Chariow restent bloqués par le pare-feu Cloudflare
+  de Chariow (erreur 403). Roméo a choisi de **garder Chariow** : l'activation repose sur les
+  notifications signées, la demande vérifiée par l'équipe reste possible, et le message au support
+  Chariow est facultatif. Aucun autre prestataire n'est intégré pour l'instant.
 
 ## Citations signées par le fondateur et image à partager
 

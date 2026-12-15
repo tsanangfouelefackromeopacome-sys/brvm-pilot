@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 14 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -14,7 +14,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 14 décembre 202
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
-| 9 | **Essai d'un achat Chariow** | Vérifier l'activation automatique | Chariow > Pulses > Deliveries : rejouer une vente, ou faire un achat test |
+| 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
 
 ## À faire par Claude (prochaines étapes)
 
