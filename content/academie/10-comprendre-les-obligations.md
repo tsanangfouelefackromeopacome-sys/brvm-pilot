@@ -2,8 +2,8 @@
 slug: comprendre-les-obligations
 category: comprendre_obligations
 title: Comprendre les obligations
-level: intermediaire
-position: 7
+level: debutant
+position: 6
 summary: Ce qu'est une obligation, coupon, taux et prix, rendement actuariel, emprunts obligataires par appel public à l'épargne, titres publics de l'UMOA et risques des obligations.
 ---
 

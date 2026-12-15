@@ -2,8 +2,8 @@
 slug: methode-romeo-pacome
 category: methode_fondateur
 title: La méthode de Roméo Pacôme : de l'épargne au patrimoine
-level: debutant
-position: 6
+level: intermediaire
+position: 7
 summary: Le parcours du fondateur de BRVM PILOT et sa méthode pas à pas : organiser son argent, distinguer actifs et passifs, reconnaître les familles d'actions, préparer un ordre complet, lire une grille de frais et bâtir un patrimoine qui finit par payer une partie des dépenses.
 ---
 

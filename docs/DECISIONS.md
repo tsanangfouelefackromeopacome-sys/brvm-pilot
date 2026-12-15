@@ -98,16 +98,16 @@ signés (voir INTEGRATIONS.md).
   formation, guide), **reformulés** et non recopiés, puisque le livre est vendu comme e-book Premium.
   Les faits datés ont été vérifiés : règlement-livraison en J+2 depuis le 4 décembre 2025, horaires de
   cotation publiés par la BRVM (UTC). Les idées d'autres auteurs (Graham, Lynch, Buffett, Kiyosaki) sont
-  résumées sans citation mot pour mot. Le parcours est au niveau Débutant, donc gratuit ;
-  l'administrateur peut le passer en Intermédiaire pour le réserver au Premium.
+  résumées sans citation mot pour mot. À la demande de Roméo, le parcours est au niveau
+  Intermédiaire, donc réservé au Premium.
 - Académie en trois niveaux (demande de Roméo, 15 décembre 2026) : **Débutant** (gratuit),
   **Intermédiaire** et **Expert** (réservés au Premium). Le caractère Premium découle du niveau et
   n'est plus réglé à part : un déclencheur et une contrainte en base l'imposent (migration
   `20261226000100`), quel que soit l'écran qui modifie le parcours. Le verrouillage des leçons et des
   quiz reste celui de la RLS (`has_premium_access()`). Classement retenu, dans l'ordre d'apprentissage :
-  Débutant : BRVM, débuter, actions, dividendes, SGI et OPCVM, méthode de Roméo Pacôme ;
-  Intermédiaire : obligations, psychologie, risques, information officielle ; Expert : états
-  financiers, analyse d'entreprise, portefeuille. Pour changer un parcours de niveau : Administration >
+  Débutant : BRVM, débuter, actions, dividendes, SGI et OPCVM, obligations ; Intermédiaire : méthode
+  de Roméo Pacôme, psychologie, risques, information officielle ; Expert : états financiers, analyse
+  d'entreprise, portefeuille (ajustement demandé par Roméo, migration `20261226000200`). Pour changer un parcours de niveau : Administration >
   Académie > modifier le cours > Niveau, et `level:` dans `content/academie/*.md`. La page d'accueil
   publique reprend ce classement depuis `ACADEMY_CATEGORIES` (un test vérifie qu'il correspond aux
   fichiers du programme).
