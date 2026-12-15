@@ -3,7 +3,7 @@ slug: comprendre-sgi-et-opcvm
 category: sgi_opcvm
 title: Comprendre les SGI et les OPCVM
 level: debutant
-position: 9
+position: 5
 summary: Le rôle de la SGI, vérifier un agrément, comprendre les frais, les OPCVM (FCP et SICAV), la valeur liquidative et une grille pour choisir un fonds.
 ---
 

@@ -2,8 +2,8 @@
 slug: construire-un-portefeuille
 category: construire_portefeuille
 title: Construire un portefeuille
-level: intermediaire
-position: 7
+level: expert
+position: 13
 summary: Objectifs et horizon, allocation entre actions, obligations et liquidités, diversification adaptée à la BRVM, investissement programmé, taille des positions, rééquilibrage, mesure de performance et journal d'investisseur.
 ---
 

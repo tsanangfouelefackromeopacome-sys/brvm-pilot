@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { LEVEL_LABEL } from "@/lib/content/constants";
 import { createClient } from "@/lib/supabase/server";
 import { computeBadges } from "@/lib/academy/badges";
 import { lessonExcerpt, lessonScore, questionKeywords } from "@/lib/academy/lesson-search";
@@ -20,11 +21,7 @@ export const COURSE_CATEGORY_LABEL: Record<string, string> = {
   methode_fondateur: "Méthode du fondateur",
 };
 
-export const COURSE_LEVEL_LABEL: Record<string, string> = {
-  debutant: "Débutant",
-  intermediaire: "Intermédiaire",
-  avance: "Avancé",
-};
+export const COURSE_LEVEL_LABEL = LEVEL_LABEL;
 
 export interface OutlineLesson {
   id: string;

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ACADEMY_CATEGORIES } from "@/lib/content/constants";
+import { ACADEMY_CATEGORIES, ACADEMY_LEVELS } from "@/lib/content/constants";
 import {
   courseSchema,
   lessonSchema,
@@ -149,7 +149,6 @@ function CourseForm({ course, onDone }: { course?: EditableCourse; onDone: () =>
       category: (course?.category as CourseInput["category"]) ?? "comprendre_brvm",
       level: (course?.level as CourseInput["level"]) ?? "debutant",
       summary: course?.summary ?? "",
-      isPremium: course?.is_premium ?? false,
       isPublished: course?.is_published ?? false,
       position: course?.position ?? 0,
     },
@@ -180,17 +179,18 @@ function CourseForm({ course, onDone }: { course?: EditableCourse; onDone: () =>
             ))}
           </NativeSelect>
         </Field>
-        <Field id="level" label="Niveau" error={errors.level?.message}>
+        <Field id="level" label="Niveau" error={errors.level?.message} hint="Débutant : gratuit. Intermédiaire et Expert : réservés au Premium.">
           <NativeSelect id="level" {...form.register("level")}>
-            <option value="debutant">Débutant</option>
-            <option value="intermediaire">Intermédiaire</option>
-            <option value="avance">Avancé</option>
+            {ACADEMY_LEVELS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label} ({l.premium ? "Premium" : "gratuit"})
+              </option>
+            ))}
           </NativeSelect>
         </Field>
         <Field id="summary" label="Résumé" error={errors.summary?.message} className="sm:col-span-2">
           <Textarea id="summary" rows={3} {...form.register("summary")} />
         </Field>
-        <Checkbox id="isPremium" label="Réservé Premium" hint="Les leçons ne sont lisibles qu'avec un accès Premium (vérifié en base)." {...form.register("isPremium")} />
         <Checkbox id="isPublished" label="Publié dans le catalogue" {...form.register("isPublished")} />
       </div>
       <Actions pending={pending} onCancel={onDone} />

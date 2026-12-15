@@ -36,9 +36,8 @@ export const courseSchema = z.object({
   title: z.string().trim().min(3, "3 caractères minimum.").max(160, "160 caractères maximum."),
   slug,
   category: z.enum(COURSE_CATEGORY_CODES, "Choisissez une catégorie."),
-  level: z.enum(["debutant", "intermediaire", "avance"], "Choisissez un niveau."),
+  level: z.enum(["debutant", "intermediaire", "expert"], "Choisissez un niveau."),
   summary: z.string().trim().max(400, "400 caractères maximum."),
-  isPremium: z.boolean(),
   isPublished: z.boolean(),
   position,
 });

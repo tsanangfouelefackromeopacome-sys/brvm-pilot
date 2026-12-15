@@ -32,7 +32,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 - Outils : 5 simulateurs (profil, intérêts composés, dividendes, plus-value, obligations) et 4 outils
   sur les données officielles (fourchette ±7,5 %, largeur du marché, carte, classement).
 - Académie : 13 parcours (dont « La méthode de Roméo Pacôme »), 99 leçons détaillées avec exemples fictifs, tableaux et encadrés, et une
-  évaluation finale par parcours. L'assistant PILOT s'appuie sur ces leçons pour répondre.
+  évaluation finale par parcours, en trois niveaux : Débutant (gratuit), Intermédiaire et Expert
+  (Premium). L'assistant PILOT s'appuie sur ces leçons pour répondre.
 - Ma sélection : sociétés et secteurs suivis par chaque membre, chiffres officiels de la dernière
   séance (cours, variations, PER, rendement), comparaison aux médianes du marché et remarques
   pédagogiques reliées aux leçons de l'Académie, sans conseil d'achat ou de vente.

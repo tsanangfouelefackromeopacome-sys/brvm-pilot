@@ -89,8 +89,8 @@ signés (voir INTEGRATIONS.md).
 - Académie : le programme (13 parcours, 99 leçons, 122 questions d'évaluation finale) est écrit en
   texte dans `content/academie/*.md`, relu comme du code, puis transformé en migration SQL idempotente
   (`npx tsx scripts/academie-sql.mts supabase/migrations/…sql`). Les leçons existantes gardent leur
-  adresse et leur identifiant (la progression des membres est conservée) ; les réglages Premium et de
-  publication décidés par l'administrateur ne sont jamais écrasés. Les exemples chiffrés portent sur
+  adresse et leur identifiant (la progression des membres est conservée) ; le réglage de publication
+  décidé par l'administrateur n'est jamais écrasé. Les exemples chiffrés portent sur
   des sociétés **fictives** et sont signalés comme tels ; aucune leçon ne recommande d'acheter ou de
   vendre un titre. Les faits réglementaires incertains (frais, taux d'impôt, horaires) renvoient aux
   sources officielles plutôt que d'avancer un chiffre.
@@ -98,8 +98,19 @@ signés (voir INTEGRATIONS.md).
   formation, guide), **reformulés** et non recopiés, puisque le livre est vendu comme e-book Premium.
   Les faits datés ont été vérifiés : règlement-livraison en J+2 depuis le 4 décembre 2025, horaires de
   cotation publiés par la BRVM (UTC). Les idées d'autres auteurs (Graham, Lynch, Buffett, Kiyosaki) sont
-  résumées sans citation mot pour mot. Le parcours est gratuit ; l'administrateur peut le passer en
-  Premium.
+  résumées sans citation mot pour mot. Le parcours est au niveau Débutant, donc gratuit ;
+  l'administrateur peut le passer en Intermédiaire pour le réserver au Premium.
+- Académie en trois niveaux (demande de Roméo, 15 décembre 2026) : **Débutant** (gratuit),
+  **Intermédiaire** et **Expert** (réservés au Premium). Le caractère Premium découle du niveau et
+  n'est plus réglé à part : un déclencheur et une contrainte en base l'imposent (migration
+  `20261226000100`), quel que soit l'écran qui modifie le parcours. Le verrouillage des leçons et des
+  quiz reste celui de la RLS (`has_premium_access()`). Classement retenu, dans l'ordre d'apprentissage :
+  Débutant : BRVM, débuter, actions, dividendes, SGI et OPCVM, méthode de Roméo Pacôme ;
+  Intermédiaire : obligations, psychologie, risques, information officielle ; Expert : états
+  financiers, analyse d'entreprise, portefeuille. Pour changer un parcours de niveau : Administration >
+  Académie > modifier le cours > Niveau, et `level:` dans `content/academie/*.md`. La page d'accueil
+  publique reprend ce classement depuis `ACADEMY_CATEGORIES` (un test vérifie qu'il correspond aux
+  fichiers du programme).
 - Assistant PILOT et Académie : pour chaque question, l'assistant cherche les leçons en lien (recherche
   plein texte `lessons.search`, sans accents) et reçoit un extrait des trois plus pertinentes. Les règles
   d'accès s'appliquent : un membre gratuit ne reçoit pas d'extrait des parcours Premium.

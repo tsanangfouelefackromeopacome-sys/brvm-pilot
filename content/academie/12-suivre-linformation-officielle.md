@@ -3,7 +3,7 @@ slug: suivre-linformation-officielle
 category: suivre_information
 title: Suivre l'information officielle
 level: intermediaire
-position: 12
+position: 10
 summary: Qui publie quoi (BRVM, AMF-UMOA, BCEAO, sociétés), lire le Bulletin Officiel de la Cote, un communiqué de résultats, une convocation d'assemblée, un franchissement de seuil, une notation et les avis de la BRVM.
 ---
 

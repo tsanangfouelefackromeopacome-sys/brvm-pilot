@@ -10,31 +10,54 @@ export const WEEKLY_CALENDAR = [
   { day: 7, short: "Dim", label: "Dimanche", theme: "Bilan", code: "bilan" },
 ] as const;
 
+/**
+ * Les trois niveaux de l'Académie. Seul le niveau Débutant est gratuit : Intermédiaire et Expert
+ * sont réservés au Premium (règle fixée en base, migration 20261226000100).
+ */
+export const ACADEMY_LEVELS = [
+  {
+    code: "debutant",
+    label: "Débutant",
+    premium: false,
+    description: "Les bases pour comprendre la BRVM et faire vos premiers pas. Gratuit pour tous les membres.",
+  },
+  {
+    code: "intermediaire",
+    label: "Intermédiaire",
+    premium: true,
+    description: "Pour investir avec méthode et mieux maîtriser les risques. Réservé aux membres Premium.",
+  },
+  {
+    code: "expert",
+    label: "Expert",
+    premium: true,
+    description: "Pour analyser une société en profondeur et piloter votre portefeuille. Réservé aux membres Premium.",
+  },
+] as const;
+
+/** Thèmes des parcours, dans l'ordre d'apprentissage, avec leur niveau (présentation publique). */
 export const ACADEMY_CATEGORIES = [
-  { code: "comprendre_brvm", label: "Comprendre la BRVM" },
-  { code: "debuter_bourse", label: "Débuter en Bourse" },
-  { code: "comprendre_actions", label: "Comprendre les actions" },
-  { code: "comprendre_dividendes", label: "Comprendre les dividendes" },
-  { code: "lire_etats_financiers", label: "Lire les états financiers" },
-  { code: "analyser_entreprise", label: "Analyser une entreprise" },
-  { code: "construire_portefeuille", label: "Construire un portefeuille" },
-  { code: "gerer_risques", label: "Gérer les risques" },
-  { code: "sgi_opcvm", label: "Comprendre les SGI et les OPCVM" },
-  { code: "comprendre_obligations", label: "Comprendre les obligations" },
-  { code: "psychologie_investisseur", label: "Psychologie de l'investisseur" },
-  { code: "suivre_information", label: "Suivre l'information officielle" },
-  { code: "methode_fondateur", label: "La méthode de Roméo Pacôme" },
+  { code: "comprendre_brvm", label: "Comprendre la BRVM", level: "debutant" },
+  { code: "debuter_bourse", label: "Débuter en Bourse", level: "debutant" },
+  { code: "comprendre_actions", label: "Comprendre les actions", level: "debutant" },
+  { code: "comprendre_dividendes", label: "Comprendre les dividendes", level: "debutant" },
+  { code: "sgi_opcvm", label: "Comprendre les SGI et les OPCVM", level: "debutant" },
+  { code: "methode_fondateur", label: "La méthode de Roméo Pacôme", level: "debutant" },
+  { code: "comprendre_obligations", label: "Comprendre les obligations", level: "intermediaire" },
+  { code: "psychologie_investisseur", label: "Psychologie de l'investisseur", level: "intermediaire" },
+  { code: "gerer_risques", label: "Gérer les risques", level: "intermediaire" },
+  { code: "suivre_information", label: "Suivre l'information officielle", level: "intermediaire" },
+  { code: "lire_etats_financiers", label: "Lire les états financiers", level: "expert" },
+  { code: "analyser_entreprise", label: "Analyser une entreprise", level: "expert" },
+  { code: "construire_portefeuille", label: "Construire un portefeuille", level: "expert" },
 ] as const;
 
 export const ACADEMY_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
   ACADEMY_CATEGORIES.map((c) => [c.code, c.label]),
 );
 
-export const LEVEL_LABEL: Record<string, string> = {
-  debutant: "Débutant",
-  intermediaire: "Intermédiaire",
-  avance: "Avancé",
-};
+/** Libellé du niveau d'un parcours de l'Académie. */
+export const LEVEL_LABEL: Record<string, string> = Object.fromEntries(ACADEMY_LEVELS.map((l) => [l.code, l.label]));
 
 export const NEWS_CATEGORIES = [
   { code: "actualites_brvm", label: "Actualités BRVM" },

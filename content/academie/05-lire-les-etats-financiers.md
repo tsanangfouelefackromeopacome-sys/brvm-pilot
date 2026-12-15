@@ -2,8 +2,8 @@
 slug: lire-les-etats-financiers
 category: lire_etats_financiers
 title: Lire les états financiers
-level: intermediaire
-position: 5
+level: expert
+position: 11
 summary: Le SYSCOHADA, le compte de résultat, le bilan, le tableau des flux de trésorerie, les annexes et l'audit, comptes sociaux et consolidés, les comptes d'une banque, et un exercice complet de lecture.
 ---
 

@@ -2,9 +2,8 @@
 slug: analyser-une-entreprise
 category: analyser_entreprise
 title: Analyser une entreprise
-level: intermediaire
-position: 6
-premium: true
+level: expert
+position: 12
 summary: Une méthode complète pour étudier une société cotée : modèle économique, avantage concurrentiel, gouvernance, ratios de rentabilité et de solidité, PER et multiples, valorisation par les dividendes et fiche d'analyse.
 ---
 

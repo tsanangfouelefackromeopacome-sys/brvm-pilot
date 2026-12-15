@@ -25,12 +25,23 @@ const EXISTING = {
 describe("programme de l'Académie", () => {
   it("compte treize parcours, un par catégorie, aux positions 1 à 13", () => {
     expect(courses).toHaveLength(13);
-    expect(courses.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(courses.map((c) => c.position).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(new Set(courses.map((c) => c.category)).size).toBe(13);
     for (const c of courses) {
       expect(COURSE_CATEGORY_CODES).toContain(c.category);
       expect(ACADEMY_CATEGORIES.map((a) => a.code)).toContain(c.category);
     }
+  });
+
+  it("range les parcours en trois niveaux : Débutant gratuit d'abord, puis Intermédiaire et Expert en Premium", () => {
+    const ordered = [...courses].sort((x, y) => x.position - y.position);
+    const rank = { debutant: 0, intermediaire: 1, expert: 2 } as const;
+    // L'ordre d'apprentissage suit les niveaux
+    expect(ordered.map((c) => rank[c.level])).toEqual([...ordered.map((c) => rank[c.level])].sort((x, y) => x - y));
+    expect(new Set(courses.map((c) => c.level))).toEqual(new Set(["debutant", "intermediaire", "expert"]));
+    for (const c of courses) expect(c.premium, c.slug).toBe(c.level !== "debutant");
+    // La présentation publique (page d'accueil) reprend les mêmes niveaux, dans le même ordre
+    expect(ACADEMY_CATEGORIES.map((a) => [a.code, a.level])).toEqual(ordered.map((c) => [c.category, c.level]));
   });
 
   it("conserve toutes les leçons déjà publiées", () => {
@@ -140,6 +151,10 @@ Texte **gras**.
   it("lit modules, leçons et quiz", () => {
     const c = parseCourseFile(sample);
     expect(c.premium).toBe(false);
+    // Intermédiaire et Expert : réservés au Premium, sans réglage à part
+    expect(parseCourseFile(sample.replace("level: debutant", "level: intermediaire")).premium).toBe(true);
+    expect(parseCourseFile(sample.replace("level: debutant", "level: expert")).premium).toBe(true);
+    expect(() => parseCourseFile(sample.replace("level: debutant", "level: avance"))).toThrow(/niveau invalide/);
     expect(c.modules).toEqual([{ position: 1, title: "Module un" }]);
     expect(c.lessons[0]).toMatchObject({ slug: "premiere", title: "Première leçon", content: "Texte **gras**.", modulePosition: 1, position: 1 });
     expect(c.quizzes[0].questions[0]).toEqual({ question: "Question une ?", options: ["Non", "Oui"], correct: 1, explanation: "Parce que." });

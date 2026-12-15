@@ -1,26 +1,34 @@
 import type { Metadata } from "next";
-import { GraduationCap } from "lucide-react";
+import { Crown, GraduationCap } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import { BadgeGrid } from "@/components/academy/badge-grid";
 import { CourseCard } from "@/components/academy/course-card";
+import { PremiumUpsell } from "@/components/academy/premium-upsell";
 import { ProgressBar } from "@/components/academy/progress-bar";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { SectionCard } from "@/components/common/section-card";
+import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/session";
+import { ACADEMY_LEVELS } from "@/lib/content/constants";
 import { cn } from "@/lib/utils";
-import { COURSE_CATEGORY_LABEL, getAcademyStats, getCourseCatalog } from "@/server/queries/academy";
+import { getAcademyStats, getCourseCatalog } from "@/server/queries/academy";
 
 export const metadata: Metadata = { title: "Académie" };
 
-export default async function AcademiePage({ searchParams }: { searchParams: Promise<{ categorie?: string }> }) {
+export default async function AcademiePage({ searchParams }: { searchParams: Promise<{ niveau?: string }> }) {
   await requireUser();
-  const { categorie } = await searchParams;
+  const { niveau } = await searchParams;
   const [catalog, stats] = await Promise.all([getCourseCatalog(), getAcademyStats()]);
-  const category = categorie && COURSE_CATEGORY_LABEL[categorie] ? categorie : null;
-  const courses = category ? catalog.filter((c) => c.category === category) : catalog;
-  const categories = [...new Set(catalog.map((c) => c.category))];
+  const level = ACADEMY_LEVELS.find((l) => l.code === niveau)?.code ?? null;
+  // Trois niveaux : Débutant (gratuit), Intermédiaire et Expert (Premium, contrôlé en base)
+  const groups = ACADEMY_LEVELS.map((l) => ({ ...l, courses: catalog.filter((c) => c.level === l.code) })).filter(
+    (g) => g.courses.length && (!level || g.code === level),
+  );
+  const premiumLocked = catalog.some((c) => c.locked);
+  const firstPremium = groups.find((g) => g.premium)?.code;
   const resume = catalog.find((c) => !c.locked && c.completedCount > 0 && c.completedCount < c.lessonCount) ?? catalog.find((c) => !c.locked && c.completedCount === 0);
 
   const chip = (active: boolean) =>
@@ -34,7 +42,7 @@ export default async function AcademiePage({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow="Apprendre"
         title="Académie BRVM PILOT"
-        description="Treize parcours détaillés, avec exemples chiffrés et quiz, pour comprendre la BRVM, lire une société et construire votre patrimoine pas à pas."
+        description={`${catalog.length} parcours en trois niveaux : Débutant, gratuit pour tous, puis Intermédiaire et Expert, réservés aux membres Premium. Exemples chiffrés et quiz pour comprendre la BRVM, lire une société et construire votre patrimoine pas à pas.`}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -77,25 +85,53 @@ export default async function AcademiePage({ searchParams }: { searchParams: Pro
         </SectionCard>
       </div>
 
-      <nav aria-label="Filtrer par thème" className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Link href="/academie" className={chip(!category)} aria-current={!category ? "page" : undefined}>
-          Tous les cours
+      <nav aria-label="Niveaux de l'Académie" className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <Link href="/academie" className={chip(!level)} aria-current={!level ? "page" : undefined}>
+          Tous les niveaux
         </Link>
-        {categories.map((c) => (
-          <Link key={c} href={`/academie?categorie=${c}`} className={chip(category === c)} aria-current={category === c ? "page" : undefined}>
-            {COURSE_CATEGORY_LABEL[c] ?? c}
+        {ACADEMY_LEVELS.map((l) => (
+          <Link key={l.code} href={`/academie?niveau=${l.code}`} className={chip(level === l.code)} aria-current={level === l.code ? "page" : undefined}>
+            {l.label}
+            <span className="ml-1.5 font-normal text-muted-foreground">· {l.premium ? "Premium" : "gratuit"}</span>
           </Link>
         ))}
       </nav>
 
-      {courses.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {courses.map((c) => (
-            <CourseCard key={c.id} course={c} />
-          ))}
-        </div>
+      {groups.length ? (
+        groups.map((g) => (
+          <Fragment key={g.code}>
+            {g.premium && premiumLocked && g.code === firstPremium && <PremiumUpsell title="Débloquez les parcours Intermédiaire et Expert" />}
+            <section aria-labelledby={`niveau-${g.code}`} className="space-y-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id={`niveau-${g.code}`} className="text-lg font-semibold tracking-tight">
+                    {g.label}
+                  </h2>
+                  {g.premium ? (
+                    <Badge variant="outline" className="border-gold/40 bg-gold-soft text-gold-text">
+                      <Crown className="size-3" aria-hidden /> Premium
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="border-positive/40 text-positive">
+                      Gratuit
+                    </Badge>
+                  )}
+                  <span className="text-sm text-muted-foreground">
+                    {g.courses.length} parcours
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{g.description}</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {g.courses.map((c) => (
+                  <CourseCard key={c.id} course={c} />
+                ))}
+              </div>
+            </section>
+          </Fragment>
+        ))
       ) : (
-        <EmptyState icon={GraduationCap} title="Aucun cours dans ce thème pour le moment" description="De nouveaux cours sont ajoutés régulièrement." />
+        <EmptyState icon={GraduationCap} title="Aucun cours à ce niveau pour le moment" description="De nouveaux cours sont ajoutés régulièrement." />
       )}
 
       <Disclaimer />

@@ -47,7 +47,8 @@ export async function saveCourseAction(id: string | null, input: CourseInput): P
     category: v.category,
     level: v.level,
     summary: v.summary,
-    is_premium: v.isPremium,
+    // Seul le niveau Débutant est gratuit (la base applique la même règle)
+    is_premium: v.level !== "debutant",
     is_published: v.isPublished,
     position: v.position,
   };
@@ -56,7 +57,7 @@ export async function saveCourseAction(id: string | null, input: CourseInput): P
     : await ctx.supabase.from("courses").insert(row).select("id").single();
   if (error?.code === "23505") return { ok: false, error: "Cet identifiant d'URL est déjà utilisé.", fieldErrors: { slug: ["Déjà utilisé par un autre cours."] } };
   if (error || !data) return { ok: false, error: "Enregistrement impossible." };
-  await logAdminAction(ctx, id ? "cours_modifie" : "cours_cree", "course", data.id, { titre: v.title, publie: v.isPublished, premium: v.isPremium });
+  await logAdminAction(ctx, id ? "cours_modifie" : "cours_cree", "course", data.id, { titre: v.title, niveau: v.level, publie: v.isPublished, premium: v.level !== "debutant" });
   revalidateAcademy();
   return { ok: true, message: id ? "Cours mis à jour." : "Cours créé.", data: { id: data.id } };
 }

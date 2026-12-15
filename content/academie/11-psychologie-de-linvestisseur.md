@@ -2,8 +2,8 @@
 slug: psychologie-de-linvestisseur
 category: psychologie_investisseur
 title: Psychologie de l'investisseur
-level: debutant
-position: 11
+level: intermediaire
+position: 8
 summary: Pourquoi nous nous trompons avec l'argent, les biais les plus coûteux, le cycle peur et avidité, décider avec une liste de contrôle, la patience, et se protéger des rumeurs et des réseaux sociaux.
 ---
 

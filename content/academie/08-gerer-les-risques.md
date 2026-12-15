@@ -3,7 +3,7 @@ slug: gerer-les-risques
 category: gerer_risques
 title: Gérer les risques
 level: intermediaire
-position: 8
+position: 9
 summary: Identifier les risques d'un investissement (marché, société, liquidité, pays, monnaie, inflation), se protéger des arnaques, appliquer des règles de protection et traverser une baisse de marché.
 ---
 

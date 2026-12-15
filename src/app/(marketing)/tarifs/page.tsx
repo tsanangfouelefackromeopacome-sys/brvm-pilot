@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Puis-je utiliser BRVM PILOT gratuitement ?",
-    a: "Oui. La formule Gratuit donne accès au tableau de bord, au portefeuille, au suivi des dividendes, à BRVM Inspiration, au lexique et aux cours d'introduction, sans limite de durée.",
+    a: "Oui. La formule Gratuit donne accès au tableau de bord, au portefeuille, au suivi des dividendes, à BRVM Inspiration, au lexique et aux parcours Débutant de l'Académie, sans limite de durée. Les parcours Intermédiaire et Expert sont inclus dans Premium.",
   },
   {
     q: "Comment se passe le paiement ?",

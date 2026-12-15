@@ -280,6 +280,50 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     }
   });
 
+  it("Académie : Débutant gratuit, Intermédiaire et Expert réservés au Premium (règle fixée en base)", async () => {
+    const [a] = users;
+    const { data: course, error } = await service
+      .from("courses")
+      .insert({ category: "comprendre_brvm", title: "Parcours de test", slug: `niveaux-${suffix}`, level: "expert", is_premium: false, is_published: true, position: 999 })
+      .select("id, is_premium")
+      .single();
+    if (error) throw error;
+    try {
+      // Le niveau décide : un parcours Expert est Premium, même si l'on demande le contraire
+      expect(course.is_premium).toBe(true);
+      const { data: lesson, error: lessonError } = await service
+        .from("lessons")
+        .insert({ course_id: course.id, title: "Leçon de test", slug: "lecon-test", content: "Contenu réservé.", is_published: true, position: 1 })
+        .select("id")
+        .single();
+      if (lessonError) throw lessonError;
+
+      // Un membre sans Premium ne lit pas la leçon ; le plan du cours la montre verrouillée
+      expect((await a.client.from("lessons").select("id").eq("id", lesson.id)).data).toEqual([]);
+      const { data: outline } = await a.client.rpc("get_course_outline", { p_course_id: course.id });
+      expect(outline?.map((l) => l.locked)).toEqual([true]);
+
+      // Intermédiaire : Premium aussi
+      const { data: mid } = await service.from("courses").update({ level: "intermediaire" }).eq("id", course.id).select("is_premium").single();
+      expect(mid?.is_premium).toBe(true);
+      expect((await a.client.from("lessons").select("id").eq("id", lesson.id)).data).toEqual([]);
+
+      // Débutant : gratuit, et impossible de le réserver au Premium à part
+      const { data: free } = await service.from("courses").update({ level: "debutant" }).eq("id", course.id).select("is_premium").single();
+      expect(free?.is_premium).toBe(false);
+      expect((await a.client.from("lessons").select("id").eq("id", lesson.id)).data).toHaveLength(1);
+      const { data: forced } = await service.from("courses").update({ is_premium: true }).eq("id", course.id).select("is_premium").single();
+      expect(forced?.is_premium).toBe(false);
+
+      // Tous les parcours suivent la règle
+      const { data: all } = await service.from("courses").select("level, is_premium");
+      expect(all?.length).toBeGreaterThan(0);
+      expect(all?.every((c) => c.is_premium === (c.level !== "debutant"))).toBe(true);
+    } finally {
+      await service.from("courses").delete().eq("id", course.id);
+    }
+  });
+
   it("l'état public de la source de marché n'expose ni erreur ni configuration", async () => {
     const { data, error } = await anon.rpc("market_source_status", { p_code: "demo_marche" });
     expect(error).toBeNull();

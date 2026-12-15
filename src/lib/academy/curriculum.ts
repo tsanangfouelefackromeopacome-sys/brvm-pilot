@@ -3,7 +3,7 @@
  * puis transformé en SQL idempotent (scripts/academie-sql.mts).
  *
  * Format d'un fichier :
- *   ---                      (en-tête : slug, category, title, level, position, summary, premium facultatif)
+ *   ---                      (en-tête : slug, category, title, level, position, summary)
  *   @module Titre du module
  *   @lesson slug-de-la-lecon | Titre de la leçon
  *   …contenu Markdown…
@@ -14,7 +14,8 @@
  *   = Explication
  */
 
-export const CURRICULUM_LEVELS = ["debutant", "intermediaire", "avance"] as const;
+/** Débutant : gratuit. Intermédiaire et Expert : réservés au Premium (règle fixée en base). */
+export const CURRICULUM_LEVELS = ["debutant", "intermediaire", "expert"] as const;
 
 export interface CurriculumLesson {
   slug: string;
@@ -45,7 +46,7 @@ export interface CurriculumCourse {
   level: (typeof CURRICULUM_LEVELS)[number];
   position: number;
   summary: string;
-  /** Premium à la création uniquement : ensuite, c'est le réglage de l'administrateur qui compte. */
+  /** Déduit du niveau : seul le niveau Débutant est gratuit (la base applique la même règle). */
   premium: boolean;
   modules: { position: number; title: string }[];
   lessons: CurriculumLesson[];
@@ -82,7 +83,7 @@ export function parseCourseFile(source: string, file = "fichier"): CurriculumCou
     level: meta.level as CurriculumCourse["level"],
     position: Number(meta.position),
     summary: meta.summary,
-    premium: meta.premium === "true",
+    premium: meta.level !== "debutant",
     modules: [],
     lessons: [],
     quizzes: [],
