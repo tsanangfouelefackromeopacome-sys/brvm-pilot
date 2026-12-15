@@ -138,16 +138,21 @@ export async function getListedCompaniesDirectory() {
   }));
 }
 
+const ACTOR_COLUMNS = "id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, email, website, is_active, synced_at";
+
 /** Acteurs agréés par l'AMF-UMOA (liste publique). */
 export async function getMarketActors() {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("market_actors")
-    .select("id, name, type_label, country, legal_form, approval_ref, approval_date, head_office, phone, email, website, website_verified, website_verified_on, is_active, synced_at")
+    .select(`${ACTOR_COLUMNS}, website_verified, website_verified_on`)
     .eq("is_active", true)
     .order("type_label")
     .order("name");
-  return data ?? [];
+  if (!error) return data ?? [];
+  // Base pas encore à jour (colonnes des sites vérifiés absentes) : la liste officielle reste affichée
+  const { data: official } = await supabase.from("market_actors").select(ACTOR_COLUMNS).eq("is_active", true).order("type_label").order("name");
+  return (official ?? []).map((a) => ({ ...a, website_verified: null, website_verified_on: null }));
 }
 
 /** Moyenne des étoiles données par les membres à chaque acteur agréé (avis rejetés exclus). */
