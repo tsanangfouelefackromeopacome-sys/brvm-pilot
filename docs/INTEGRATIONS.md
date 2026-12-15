@@ -107,6 +107,30 @@ remplacée ; la source enregistrée est la page officielle des bulletins, et une
 (« _2 ») publiée ensuite par la BRVM remplace automatiquement l'import manuel. Chaque envoi est
 inscrit dans le journal de l'import et dans le journal d'audit.
 
+#### Cours provisoires en attendant le BOC (pages « Journée de cotation »)
+
+Le BOC sort parfois le lendemain. Quand celui de la séance attendue n'est pas encore publié, chaque
+passage (et le bouton « Importer le dernier BOC ») lit les pages publiques de brvm.org « Actions »,
+« Volumes / Valeurs », « Capitalisations » et « Indices » (4 pages, 10 s d'intervalle,
+`src/lib/market/brvm-pages/parse.ts`, `src/server/jobs/provisional-session.ts`). Garde-fous, au
+moindre doute rien n'est écrit :
+
+- jamais entre 8 h et 16 h GMT en semaine, et seulement si la page affiche « Séance fermée » ;
+- la séance précédente doit être en base : la date retenue est le jour ouvré suivant et doit être la
+  séance attendue (sinon jour férié ou bulletin manquant : on attend le BOC) ;
+- les 4 pages doivent concorder (volumes, cours, capitalisation = titres × cours, totaux) ;
+- chaque variation affichée doit correspondre au cours précédent enregistré, et chaque indice repartir
+  de sa dernière valeur enregistrée (preuve que la page montre bien la séance suivante).
+
+Comparaison faite avec le BOC n° 239 du 15 décembre 2026 : ouverture, clôture, variation, volume,
+valeur échangée, capitalisation et indices identiques à 100 %. **Non repris** car différents du BOC :
+la colonne « Cours veille » (27 sociétés sur 48 fausses), le PER (23 sur 48) et la « Variation
+31 décembre » des indices (1,70 % au lieu de 40,34 %). Le rendement net suit la formule du BOC
+(dividende net ÷ cours, vérifié sur 43 sociétés sur 43) ; la variation depuis janvier et le PER
+restent vides jusqu'au BOC. La séance est marquée `source_url = https://www.brvm.org/fr/cours-actions/0`
+et affichée « cours provisoires » (Marché, fiche société, Classement, Carte du marché, Fourchette de
+cours). Le BOC remplace ces cours dès sa publication (import automatique ou envoi du PDF).
+
 Les bulletins restent la propriété de la BRVM : chaque écran cite la source (« Bulletin Officiel de
 la Cote n° … ») avec un lien vers le PDF original. Faites confirmer par la BRVM les conditions de
 réutilisation de ces données dans une application destinée au public.

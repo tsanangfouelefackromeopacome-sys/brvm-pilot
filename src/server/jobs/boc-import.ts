@@ -6,10 +6,12 @@ import { BocFormatError, parseBoc, validateBoc } from "@/lib/market/boc/parse";
 import { extractPdfPages } from "@/lib/market/boc/pdf";
 import { countryFromSymbol, displayNameFromBoc, sectorFromCode, slugify } from "@/lib/market/boc/reference";
 import type { BocData } from "@/lib/market/boc/types";
+import { isProvisionalSource } from "@/lib/market/session-source";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
 import { insertInChunks, subscriptionsOf } from "./notifications";
+import { importProvisionalSession } from "./provisional-session";
 
 type Service = SupabaseClient<Database>;
 type Trigger = "planifie" | "administrateur";
@@ -29,6 +31,8 @@ const LISTING_TIMEOUT_MS = 45_000;
 const CRAWL_DELAY_MS = 10_000;
 const PDF_TIMEOUT_MS = 150_000;
 const RUN_BUDGET_MS = 280_000;
+/** Quatre pages « Journée de cotation » à 10 s d'intervalle, avec marge. */
+const PROVISIONAL_BUDGET_MS = 100_000;
 /** Fenêtre de rattrapage : bulletins des 30 derniers jours seulement. */
 const BACKFILL_DAYS = 30;
 
@@ -258,6 +262,7 @@ export async function importLatestBoc(
   const trigger = opts.trigger ?? "planifie";
   const now = opts.now ?? new Date();
   const today = now.toISOString().slice(0, 10);
+  const started = Date.now();
   if (process.env.MARKET_DATA_PROVIDER !== "boc") {
     return { outcome: "desactive", imported: [], message: "Import du BOC désactivé (MARKET_DATA_PROVIDER différent de « boc »)." };
   }
@@ -284,7 +289,8 @@ export async function importLatestBoc(
   }
 
   // 2. Bulletins récents pas encore importés (le plus récent d'abord), ou republiés
-  //    par la BRVM dans une version plus récente (fichier « _2 ») que celle importée
+  //    par la BRVM dans une version plus récente (fichier « _2 ») que celle importée,
+  //    ou dont seuls les cours provisoires de brvm.org sont en base
   const recent = entries.filter((e) => businessDaysBetween(e.date, today) <= BACKFILL_DAYS && e.date <= today);
   const { data: done } = await db.from("market_sessions").select("session_date, source_url").in("session_date", recent.map((e) => e.date));
   const doneSources = new Map((done ?? []).map((d) => [d.session_date, d.source_url]));
@@ -292,7 +298,9 @@ export async function importLatestBoc(
     const done = importedVersion(doneSources.get(e.date));
     return doneSources.has(e.date) && done > 0 && bocVersion(e.url) > done;
   };
-  const pending = recent.filter((e) => !doneSources.has(e.date) || isNewer(e)).slice(0, opts.maxImports ?? MAX_IMPORTS_PER_RUN);
+  const provisional = (e: BocListingEntry) => isProvisionalSource(doneSources.get(e.date));
+  const pending = recent.filter((e) => !doneSources.has(e.date) || provisional(e) || isNewer(e)).slice(0, opts.maxImports ?? MAX_IMPORTS_PER_RUN);
+  const expected = expectedSession(now);
 
   if (!pending.length) {
     const latest = entries[0].date;
@@ -306,29 +314,31 @@ export async function importLatestBoc(
         today,
       );
     }
-    const expected = expectedSession(now);
     const outcome: Outcome = latest >= expected ? "a_jour" : "en_attente";
     const message =
       outcome === "a_jour"
         ? `Déjà à jour (séance du ${formatDate(latest)}).`
         : `BOC de la séance du ${formatDate(expected)} pas encore publié (dernier publié : ${formatDate(latest)}). Nouvel essai au prochain passage.`;
     await logRun(db, trigger, outcome, message, latest);
+    if (outcome === "en_attente") {
+      const prov = await tryProvisional(db, trigger, now, expected);
+      if (prov) return prov;
+    }
     return { outcome, imported: [], message };
   }
 
   // 3. Téléchargement, lecture, contrôles, enregistrement
   const imported: string[] = [];
-  const started = Date.now();
   for (const entry of pending) {
     // Pas assez de temps pour un téléchargement complet : la suite au prochain passage
     if (imported.length && Date.now() - started > RUN_BUDGET_MS - PDF_TIMEOUT_MS - CRAWL_DELAY_MS) break;
     await new Promise((resolve) => setTimeout(resolve, CRAWL_DELAY_MS));
     try {
-      const corrected = isNewer(entry);
+      const note = provisional(entry) ? "Remplace les cours provisoires — " : isNewer(entry) ? "Version corrigée publiée par la BRVM — " : "";
       const bytes = await downloadPdf(entry);
       const { summary } = await saveBoc(db, await readBoc(bytes), entry.url, entry.date);
       imported.push(entry.date);
-      await logRun(db, trigger, "importe", `${corrected ? "Version corrigée publiée par la BRVM — " : ""}${summary}`, entry.date);
+      await logRun(db, trigger, "importe", `${note}${summary}`, entry.date);
     } catch (error) {
       const formatProblem = error instanceof BocFormatError;
       const message = `${entry.title} : ${error instanceof Error ? redactErrorMessage(error.message, 1500) : "erreur inconnue"}`;
@@ -347,7 +357,45 @@ export async function importLatestBoc(
       return { outcome: formatProblem ? "format_inconnu" : "erreur", imported, message };
     }
   }
+  // Bulletin de la séance attendue toujours absent : cours provisoires de brvm.org, s'il reste le temps
+  if (!imported.includes(expected) && Date.now() - started < RUN_BUDGET_MS - PROVISIONAL_BUDGET_MS) {
+    const prov = await tryProvisional(db, trigger, now, expected);
+    if (prov?.imported.length) imported.push(...prov.imported);
+  }
   return { outcome: "importe", imported, message: `Séance(s) importée(s) : ${imported.map(formatDate).join(", ")}.` };
+}
+
+/** Lecture d'une page HTML de brvm.org (2 Mo au plus). */
+async function fetchPageText(url: string) {
+  const res = await fetchWithTimeout(url, LISTING_TIMEOUT_MS);
+  if (!res.ok) throw new Error(`HTTP ${res.status} sur ${new URL(url).pathname}`);
+  const text = await res.text();
+  if (text.length > 2_000_000) throw new Error("Page trop volumineuse.");
+  return text;
+}
+
+/**
+ * Cours provisoires de la séance attendue (pages « Journée de cotation » de brvm.org) quand son
+ * bulletin n'est pas encore publié. Renvoie un résultat seulement si des cours ont été enregistrés.
+ */
+async function tryProvisional(db: Service, trigger: Trigger, now: Date, expected: string): Promise<BocImportResult | null> {
+  try {
+    const prov = await importProvisionalSession(db, {
+      now,
+      expected,
+      fetchText: fetchPageText,
+      pause: () => new Promise((resolve) => setTimeout(resolve, CRAWL_DELAY_MS)),
+    });
+    // « Déjà en base » et « séance en cours » ne méritent pas une ligne de journal
+    if (prov.outcome !== "a_jour" && !prov.message.startsWith("Séance en cours")) {
+      await logRun(db, trigger, prov.outcome, redactErrorMessage(prov.message, 1500), prov.sessionDate ?? expected);
+    }
+    if (prov.outcome !== "importe" || !prov.sessionDate) return null;
+    return { outcome: "importe", imported: [prov.sessionDate], message: prov.message };
+  } catch (error) {
+    await logRun(db, trigger, "erreur", `Cours provisoires : ${error instanceof Error ? redactErrorMessage(error.message) : "erreur inconnue"}`, expected);
+    return null;
+  }
 }
 
 /**
@@ -369,14 +417,15 @@ export async function importUploadedBoc(db: Service, bytes: Uint8Array, opts: { 
     const date = boc.sessionDate;
     if (!date) throw new BocFormatError("Date de séance introuvable : ce fichier n'est pas un Bulletin Officiel de la Cote de la BRVM.");
     if (date > today) throw new BocFormatError(`Date de séance (${formatDate(date)}) postérieure à aujourd'hui.`);
-    const { data: existing } = await db.from("market_sessions").select("session_date").eq("session_date", date).maybeSingle();
-    if (existing) {
+    const { data: existing } = await db.from("market_sessions").select("session_date, source_url").eq("session_date", date).maybeSingle();
+    // Des cours provisoires (pages de brvm.org) sont remplacés par le bulletin ; une séance du BOC, jamais
+    if (existing && !isProvisionalSource(existing.source_url)) {
       const message = `La séance du ${formatDate(date)} est déjà importée : rien n'a été modifié.`;
       await logRun(db, "administrateur", "a_jour", `${label} : ${message}`, date);
       return { outcome: "a_jour", imported: [], message };
     }
     const { summary } = await saveBoc(db, boc, BOC_LISTING_URL, date);
-    await logRun(db, "administrateur", "importe", `${label} — ${summary}`, date);
+    await logRun(db, "administrateur", "importe", `${label} — ${existing ? "Remplace les cours provisoires — " : ""}${summary}`, date);
     return { outcome: "importe", imported: [date], message: `Bulletin importé. ${summary}` };
   } catch (error) {
     const formatProblem = error instanceof BocFormatError;

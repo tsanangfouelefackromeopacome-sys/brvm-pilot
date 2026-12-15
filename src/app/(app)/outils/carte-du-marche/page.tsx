@@ -6,12 +6,12 @@ import { SectionCard } from "@/components/common/section-card";
 import { MarketMap } from "@/components/tools/market-map";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { formatDate } from "@/lib/format";
-import { getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
+import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 
 export const metadata: Metadata = { title: "Carte du marché" };
 
 export default async function MarketMapPage() {
-  const [quotes, source] = await Promise.all([getLatestQuotes(), getMarketSourceStatus()]);
+  const [quotes, source, session] = await Promise.all([getLatestQuotes(), getMarketSourceStatus(), getLatestMarketSession()]);
   const isDemo = quotes.some((q) => q.isDemo);
   const lastDate = quotes.reduce<string | null>((max, q) => (q.priceDate && (!max || q.priceDate > max) ? q.priceDate : max), null);
 
@@ -21,7 +21,13 @@ export default async function MarketMapPage() {
       {quotes.length === 0 ? (
         <EmptyState icon={LayoutGrid} title="Aucun cours disponible" description="Les cours officiels n'ont pas encore été importés." />
       ) : (
-        <SectionCard title={`${quotes.length} actions, regroupées par secteur`} description={isDemo ? "Variations de démonstration (fictives)" : `Variations publiées dans le Bulletin Officiel de la Cote du ${formatDate(lastDate)}`}>
+        <SectionCard title={`${quotes.length} actions, regroupées par secteur`} description={
+            isDemo
+              ? "Variations de démonstration (fictives)"
+              : session?.provisional && session.sessionDate === lastDate
+                ? `Variations provisoires affichées sur brvm.org le ${formatDate(lastDate)}, en attendant le Bulletin Officiel de la Cote`
+                : `Variations publiées dans le Bulletin Officiel de la Cote du ${formatDate(lastDate)}`
+          }>
           <MarketMap
             quotes={quotes.map((q) => ({
               symbol: q.symbol,

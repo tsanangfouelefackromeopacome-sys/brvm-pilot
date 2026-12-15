@@ -358,6 +358,20 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   de la fenêtre, préchargé dès que le doigt ou la souris approche du bouton.
 - La police à chasse fixe (administration uniquement) n'est plus préchargée sur chaque page.
 
+## Cours provisoires de brvm.org avant le BOC
+
+- Les pages « Journée de cotation » de brvm.org affichent la séance dès sa clôture, le BOC arrive
+  parfois le lendemain. On les lit **seulement** si le BOC de la séance attendue manque, et les
+  cours sont marqués « provisoires » puis remplacés par le BOC.
+- On ne reprend que les chiffres vérifiés identiques au BOC (comparaison complète sur la séance du
+  15 décembre 2026). Les colonnes qui diffèrent du BOC (« Cours veille », PER, variation annuelle
+  des indices) sont ignorées : mieux vaut une case vide qu'un chiffre faux.
+- La date de séance n'est pas écrite sur ces pages (seulement l'heure courante) : elle est déduite
+  de la dernière séance en base et confirmée par l'enchaînement des cours et des indices. En cas de
+  doute (jour férié, bulletin manquant), on attend le BOC.
+- Pas de nouvelle tâche planifiée : la lecture se fait dans les passages du BOC (même budget de
+  temps, 10 s entre deux pages de brvm.org).
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |

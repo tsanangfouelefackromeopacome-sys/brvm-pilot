@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isProvisionalSource } from "@/lib/market/session-source";
 import type { DataSourceStatus, IndexSnapshot, MarketSession, PricePoint, Quote } from "@/lib/market/types";
 
 /** Dernières cotations connues (vue latest_quotes) */
@@ -74,6 +75,7 @@ export const getLatestMarketSession = cache(async (): Promise<MarketSession | nu
     sessionDate: s.session_date,
     bocNumber: s.boc_number,
     sourceUrl: s.source_url,
+    provisional: isProvisionalSource(s.source_url),
     capitalisation: s.capitalisation,
     capitalisationChangePct: s.capitalisation_change_pct,
     volume: s.volume,

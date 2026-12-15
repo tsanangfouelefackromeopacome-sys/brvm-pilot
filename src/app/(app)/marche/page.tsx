@@ -86,7 +86,11 @@ export default async function MarketPage() {
       )}
 
       {session && !isDemo && (
-        <SectionCard title={`Résumé de la séance du ${formatDate(session.sessionDate)}`} description="Chiffres publiés dans le Bulletin Officiel de la Cote">
+        <SectionCard title={`Résumé de la séance du ${formatDate(session.sessionDate)}`} description={
+            session.provisional
+              ? "Chiffres provisoires affichés sur brvm.org ; hausses, baisses, PER et rendement moyens arrivent avec le Bulletin Officiel de la Cote"
+              : "Chiffres publiés dans le Bulletin Officiel de la Cote"
+          }>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
             <SessionStat label="Capitalisation des actions" value={session.capitalisation != null ? `${formatNumber(session.capitalisation / 1e9)} Md FCFA` : "—"} extra={<Trend value={session.capitalisationChangePct} className="text-xs" />} />
             <SessionStat label="Valeur échangée" value={formatCompactFCFA(session.tradedValue)} />

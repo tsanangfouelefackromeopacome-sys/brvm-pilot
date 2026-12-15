@@ -5,12 +5,13 @@ import { EmptyState } from "@/components/common/empty-state";
 import { StockRanking } from "@/components/tools/stock-ranking";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { formatDate } from "@/lib/format";
-import { getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
+import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 
 export const metadata: Metadata = { title: "Classement des actions" };
 
 export default async function RankingPage() {
-  const [quotes, source] = await Promise.all([getLatestQuotes(), getMarketSourceStatus()]);
+  const [quotes, source, session] = await Promise.all([getLatestQuotes(), getMarketSourceStatus(), getLatestMarketSession()]);
+  const provisional = Boolean(session?.provisional && quotes.some((q) => q.priceDate === session.sessionDate));
   const isDemo = quotes.some((q) => q.isDemo);
   const lastDate = quotes.reduce<string | null>((max, q) => (q.priceDate && (!max || q.priceDate > max) ? q.priceDate : max), null);
 
@@ -22,11 +23,17 @@ export default async function RankingPage() {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            {isDemo ? "Indicateurs de démonstration (fictifs)" : "Indicateurs publiés dans le Bulletin Officiel de la Cote"} du{" "}
+            {isDemo
+              ? "Indicateurs de démonstration (fictifs)"
+              : provisional
+                ? "Cours provisoires affichés sur brvm.org (en attendant le Bulletin Officiel de la Cote, qui complétera le PER et la variation depuis janvier)"
+                : "Indicateurs publiés dans le Bulletin Officiel de la Cote"}{" "}
+            du{" "}
             <strong className="text-foreground">{formatDate(lastDate)}</strong>. Un classement aide à repérer des
             sociétés à étudier : ce n&apos;est ni une recommandation d&apos;achat ni une recommandation de vente.
           </p>
           <StockRanking
+            provisional={provisional}
             quotes={quotes.map((q) => ({
               symbol: q.symbol,
               companyName: q.companyName,

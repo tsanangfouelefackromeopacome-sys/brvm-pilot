@@ -74,7 +74,8 @@ function isOldDividend(q: RankQuote) {
   return months > 18;
 }
 
-export function StockRanking({ quotes }: { quotes: RankQuote[] }) {
+/** `provisional` : cours provisoires de brvm.org, le PER et la variation depuis janvier arrivent avec le BOC. */
+export function StockRanking({ quotes, provisional = false }: { quotes: RankQuote[]; provisional?: boolean }) {
   const [key, setKey] = useState("rendement");
   const [sector, setSector] = useState("");
   const criterion = CRITERIA.find((c) => c.key === key)!;
@@ -168,7 +169,10 @@ export function StockRanking({ quotes }: { quotes: RankQuote[] }) {
       </div>
       {missing > 0 && (
         <p className="text-xs text-muted-foreground">
-          {missing} société{missing > 1 ? "s" : ""} non classée{missing > 1 ? "s" : ""} : le Bulletin Officiel de la Cote ne publie pas cette donnée pour elle{missing > 1 ? "s" : ""}
+          {missing} société{missing > 1 ? "s" : ""} non classée{missing > 1 ? "s" : ""} :{" "}
+          {provisional && (key === "per" || key.startsWith("annee"))
+            ? "donnée pas encore disponible pour cette séance (cours provisoires), elle arrive avec le Bulletin Officiel de la Cote"
+            : `le Bulletin Officiel de la Cote ne publie pas cette donnée pour elle${missing > 1 ? "s" : ""}`}
           {key === "per" ? " (ou leur PER est négatif)" : ""}.
         </p>
       )}

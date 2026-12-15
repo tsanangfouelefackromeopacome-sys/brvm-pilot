@@ -7,12 +7,13 @@ import { PriceLimitsTable } from "@/components/tools/price-limits-table";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { formatDate } from "@/lib/format";
 import { priceLimits } from "@/lib/tools/price-limits";
-import { getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
+import { closingSource } from "@/lib/market/session-source";
+import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 
 export const metadata: Metadata = { title: "Fourchette de fluctuation" };
 
 export default async function PriceLimitsPage() {
-  const [quotes, source] = await Promise.all([getLatestQuotes(), getMarketSourceStatus()]);
+  const [quotes, source, session] = await Promise.all([getLatestQuotes(), getMarketSourceStatus(), getLatestMarketSession()]);
   const isDemo = quotes.some((q) => q.isDemo);
   const lastDate = quotes.reduce<string | null>((max, q) => (q.priceDate && (!max || q.priceDate > max) ? q.priceDate : max), null);
   const rows = quotes
@@ -34,7 +35,7 @@ export default async function PriceLimitsPage() {
         <>
           <p className="text-sm text-muted-foreground">
             Cours minimum et maximum possibles à la séance qui suit celle du <strong className="text-foreground">{formatDate(lastDate)}</strong>, calculés à partir du dernier
-            cours de clôture {isDemo ? "de démonstration (fictif)" : "publié dans le Bulletin Officiel de la Cote"}.
+            cours de clôture {isDemo ? "de démonstration (fictif)" : closingSource(Boolean(session?.provisional && session.sessionDate === lastDate))}.
           </p>
           <PriceLimitsTable rows={rows} />
         </>

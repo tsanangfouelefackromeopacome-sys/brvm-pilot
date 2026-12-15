@@ -27,6 +27,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 - BOC : lecture corrigée des montants renvoyés à la ligne dans le PDF (bulletin du 14 décembre 2026),
   délais adaptés à la lenteur de brvm.org, et envoi du PDF par l'administrateur quand l'import
   automatique n'a encore rien trouvé (Admin > Sources).
+- Cours provisoires de la séance lus sur les pages « Journée de cotation » de brvm.org quand le BOC
+  n'est pas encore publié, contrôlés puis remplacés automatiquement par le BOC.
 - Visibilité sur Google : `robots.txt` et plan du site (`sitemap.xml`) pour les pages publiques et le lexique.
 - Accessibilité : contrôle axe (WCAG 2.2 AA) sans aucun problème sur 62 pages, thèmes sombre et clair,
   ordinateur et téléphone ; contrôle ajouté aux tests automatiques.

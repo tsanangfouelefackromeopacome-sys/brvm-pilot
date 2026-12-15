@@ -49,11 +49,13 @@ export interface IndexSnapshot {
   isDemo: boolean;
 }
 
-/** Résumé d'une séance publié par le Bulletin Officiel de la Cote */
+/** Résumé d'une séance publié par le Bulletin Officiel de la Cote (ou cours provisoires de brvm.org) */
 export interface MarketSession {
   sessionDate: string;
   bocNumber: number | null;
   sourceUrl: string | null;
+  /** Cours provisoires lus sur brvm.org, remplacés par le BOC dès sa publication */
+  provisional: boolean;
   capitalisation: number | null;
   capitalisationChangePct: number | null;
   volume: number | null;
