@@ -155,10 +155,9 @@ export function publicEmail(raw: string | null | undefined): string | null {
   return null;
 }
 
-/** Site web publié par l'AMF-UMOA, normalisé en lien http(s) valide ; sinon null. */
-export function publicWebsite(raw: string | null | undefined): string | null {
-  const s = cleanText(raw);
-  if (!s || s.includes("@") || /\s/.test(s) || s.length > 190) return null;
+/** Une adresse de site seule (« www.exemple.com/page »), normalisée en lien http(s) ; sinon null. */
+function websiteToken(s: string): string | null {
+  if (!s || s.includes("@") || s.length > 190) return null;
   let u: URL;
   try {
     u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
@@ -171,6 +170,19 @@ export function publicWebsite(raw: string | null | undefined): string | null {
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/i.test(u.hostname) || (labels[0] === "www" && labels.length < 3)) return null;
   const path = u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "");
   return `${u.protocol}//${u.hostname.toLowerCase()}${path}`.slice(0, 200);
+}
+
+/**
+ * Site web publié par l'AMF-UMOA, normalisé en lien http(s) valide ; sinon null.
+ * Le champ contient parfois un mot en trop (« www.exemple.org Autorité ») ou plusieurs adresses :
+ * la première adresse complète est retenue. Une adresse mêlée à un e-mail n'est jamais devinée.
+ */
+export function publicWebsite(raw: string | null | undefined): string | null {
+  for (const token of cleanText(raw).split(/[\s;,|]+/)) {
+    const url = websiteToken(token.replace(/[.)]+$/, ""));
+    if (url) return url;
+  }
+  return null;
 }
 
 function titleCaseCountry(s: string) {

@@ -33,51 +33,65 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className="flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-gold/50 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <span className="font-medium text-balance">{actor.name}</span>
-        <span className="mt-0.5 text-xs text-muted-foreground">{[actor.country, actor.legal_form].filter(Boolean).join(" · ")}</span>
-        <span className="mt-2 flex items-center gap-1.5 text-xs">
-          {rating?.reviews ? (
-            <>
-              <Stars value={rating.average} />
-              <span className="font-medium">{formatRating(rating.average)}</span>
-              <span className="text-muted-foreground">
-                ({rating.reviews} avis)
+      <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors has-[button:hover]:border-gold/50">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          className="flex w-full flex-1 flex-col p-4 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        >
+          <span className="font-medium text-balance">{actor.name}</span>
+          <span className="mt-0.5 text-xs text-muted-foreground">{[actor.country, actor.legal_form].filter(Boolean).join(" · ")}</span>
+          <span className="mt-2 flex items-center gap-1.5 text-xs">
+            {rating?.reviews ? (
+              <>
+                <Stars value={rating.average} />
+                <span className="font-medium">{formatRating(rating.average)}</span>
+                <span className="text-muted-foreground">
+                  ({rating.reviews} avis)
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Pas encore d&apos;avis</span>
+            )}
+          </span>
+          <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {actor.approval_ref && (
+              <span className="inline-flex items-center gap-1">
+                <BadgeCheck className="size-3.5 text-gold-text" aria-hidden /> {actor.approval_ref}
               </span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">Pas encore d&apos;avis</span>
-          )}
-        </span>
-        <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {actor.approval_ref && (
-            <span className="inline-flex items-center gap-1">
-              <BadgeCheck className="size-3.5 text-gold-text" aria-hidden /> {actor.approval_ref}
-            </span>
-          )}
-          {actor.phone && (
-            <span className="inline-flex items-center gap-1">
-              <Phone className="size-3.5" aria-hidden /> Téléphone
-            </span>
-          )}
-          {actor.email && (
-            <span className="inline-flex items-center gap-1">
-              <Mail className="size-3.5" aria-hidden /> E-mail
-            </span>
-          )}
-          {actor.website && (
-            <span className="inline-flex items-center gap-1">
-              <Globe className="size-3.5" aria-hidden /> Site web
-            </span>
-          )}
-        </span>
-        <span className="mt-auto pt-3 text-xs font-medium text-gold-text">Voir la fiche et les avis</span>
-      </button>
+            )}
+            {actor.phone && (
+              <span className="inline-flex items-center gap-1">
+                <Phone className="size-3.5" aria-hidden /> Téléphone
+              </span>
+            )}
+            {actor.email && (
+              <span className="inline-flex items-center gap-1">
+                <Mail className="size-3.5" aria-hidden /> E-mail
+              </span>
+            )}
+          </span>
+          <span className="mt-auto pt-3 text-xs font-medium text-gold-text">Voir la fiche et les avis</span>
+        </button>
+        {actor.website ? (
+          <a
+            href={actor.website}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="flex items-center gap-1.5 border-t px-4 py-2.5 text-xs text-gold-text transition-colors outline-none hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          >
+            <Globe className="size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 truncate">{websiteLabel(actor.website)}</span>
+            <ExternalLink className="size-3 shrink-0" aria-hidden />
+            <span className="sr-only">(site de {actor.name}, nouvel onglet)</span>
+          </a>
+        ) : (
+          <p className="flex items-center gap-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
+            <Globe className="size-3.5 shrink-0" aria-hidden /> Site non publié par l&apos;AMF-UMOA
+          </p>
+        )}
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">

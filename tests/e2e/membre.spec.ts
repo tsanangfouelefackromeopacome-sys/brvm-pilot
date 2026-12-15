@@ -173,6 +173,13 @@ test.describe("Membre", () => {
     const labels = await filters.allTextContents();
     if (labels.includes("SGO")) expect(labels.indexOf("SGO")).toBe(labels.indexOf("SGI") + 1);
 
+    // Le site publié par l'AMF-UMOA s'ouvre directement depuis la carte, dans un nouvel onglet
+    const site = page.getByRole("link", { name: /\(site de .+, nouvel onglet\)/ }).first();
+    if (await site.count()) {
+      await expect(site).toHaveAttribute("href", /^https?:\/\/[^/]+\.[a-z]{2,}/);
+      await expect(site).toHaveAttribute("target", "_blank");
+    }
+
     await page.getByRole("link", { name: "Pays", exact: true }).click();
     await expect(page).toHaveURL(/tri=pays/);
 

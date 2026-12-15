@@ -187,6 +187,13 @@ describe("coordonnées des acteurs agréés", () => {
     expect(publicWebsite("javascript:alert(1)")).toBeNull();
     expect(publicWebsite("ftp://exemple.ci")).toBeNull();
     expect(publicWebsite("")).toBeNull();
+    // Mot en trop ou plusieurs adresses : la première adresse complète
+    expect(publicWebsite("www.cfic-afrique.org Autorité")).toBe("https://www.cfic-afrique.org");
+    expect(publicWebsite("Site : www.exemple.ci ; www.autre.sn")).toBe("https://www.exemple.ci");
+    // Adresse mêlée à un e-mail, ou mention « non disponible » : rien n'est deviné
+    expect(publicWebsite("www.africabourse@africabourse.com")).toBeNull();
+    expect(publicWebsite("N/A")).toBeNull();
+    expect(publicWebsite("ND")).toBeNull();
     expect(publicWebsite(null)).toBeNull();
   });
 });
