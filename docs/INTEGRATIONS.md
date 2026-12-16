@@ -159,7 +159,8 @@ automatiquement, sans aucune saisie à la main (`src/lib/market/boc/bonds.ts`,
    récent). La page liste aussi des titres échus : un code inconnu n'est ajouté que si sa date
    d'émission date de moins de 10 jours.
 4. **Rattrapage** : le dernier BOC importé avant la prise en charge des obligations est relu une fois
-   (même délai de 10 s entre deux requêtes). L'administrateur peut aussi renvoyer le PDF d'une séance
+   (même délai de 10 s entre deux requêtes ; pour un bulletin envoyé par l'administrateur, le PDF est
+   retrouvé dans la liste des bulletins de brvm.org). L'administrateur peut aussi renvoyer le PDF d'une séance
    déjà importée : seules les obligations manquantes sont alors ajoutées.
 5. **Actualités** : après chaque collecte, les avis et communiqués de la BRVM sont rattachés aux
    obligations qu'ils citent, par le code (« TPCI.O77 : Suspension… ») ou, à défaut, par le nom et les

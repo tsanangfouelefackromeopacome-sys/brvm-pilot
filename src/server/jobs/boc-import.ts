@@ -348,7 +348,7 @@ export async function importLatestBoc(
       const prov = await tryProvisional(db, trigger, now, expected);
       if (prov) result = prov;
     }
-    await maintainBonds(db, trigger, started, today);
+    await maintainBonds(db, trigger, started, today, entries);
     return result;
   }
 
@@ -388,7 +388,7 @@ export async function importLatestBoc(
     const prov = await tryProvisional(db, trigger, now, expected);
     if (prov?.imported.length) imported.push(...prov.imported);
   }
-  await maintainBonds(db, trigger, started, today);
+  await maintainBonds(db, trigger, started, today, entries);
   return { outcome: "importe", imported, message: `Séance(s) importée(s) : ${imported.map(formatDate).join(", ")}.` };
 }
 
@@ -401,7 +401,7 @@ export async function importLatestBoc(
  *    obligations tout juste cotées.
  * Une erreur ici est journalisée sans changer le résultat de l'import des actions.
  */
-async function maintainBonds(db: Service, trigger: Trigger, started: number, today: string) {
+async function maintainBonds(db: Service, trigger: Trigger, started: number, today: string, entries: BocListingEntry[]) {
   const pause = () => new Promise((resolve) => setTimeout(resolve, CRAWL_DELAY_MS));
   // 1. Rattrapage du dernier bulletin
   if (Date.now() - started < RUN_BUDGET_MS - PDF_TIMEOUT_MS - CRAWL_DELAY_MS) {
@@ -411,10 +411,12 @@ async function maintainBonds(db: Service, trigger: Trigger, started: number, tod
       .order("session_date", { ascending: false })
       .limit(5);
     const last = (sessions ?? []).find((s) => !isProvisionalSource(s.source_url));
-    if (last && last.bond_status === null && last.source_url && BOC_FILE_RE.test(last.source_url)) {
+    // PDF de la séance : lien enregistré, ou (bulletin envoyé par un administrateur) celui de la liste de brvm.org
+    const pdfUrl = last?.source_url && BOC_FILE_RE.test(last.source_url) ? last.source_url : entries.find((e) => e.date === last?.session_date)?.url;
+    if (last && last.bond_status === null && pdfUrl) {
       await pause();
       try {
-        const read = await readBoc(await downloadPdf({ date: last.session_date, url: last.source_url, title: "" }));
+        const read = await readBoc(await downloadPdf({ date: last.session_date, url: pdfUrl, title: "" }));
         if (read.boc.sessionDate !== last.session_date) throw new BocFormatError("date du bulletin différente de la séance enregistrée.");
         const bonds = await importBocBonds(db, last.session_date, read.bonds);
         await logRun(db, trigger, bonds.ok ? "importe" : "format_inconnu", `Obligations de la séance du ${formatDate(last.session_date)} :${bonds.note}`, last.session_date);
