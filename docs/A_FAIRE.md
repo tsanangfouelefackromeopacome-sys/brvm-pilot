@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 16 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -24,6 +24,10 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 15 décembre 202
 
 ## Fait récemment
 
+- Obligations (Marché > Obligations) : liste de toutes les obligations cotées avec filtres, fiche par
+  obligation (caractéristiques, coupons, amortissement, historique des séances, actualités liées),
+  nouvelles cotations et premières cotations annoncées, mises à jour automatiquement avec chaque BOC
+  et la page « Cours obligations » de brvm.org ; avis et communiqués rattachés automatiquement.
 - BOC : lecture corrigée des montants renvoyés à la ligne dans le PDF (bulletin du 14 décembre 2026),
   délais adaptés à la lenteur de brvm.org, et envoi du PDF par l'administrateur quand l'import
   automatique n'a encore rien trouvé (Admin > Sources).

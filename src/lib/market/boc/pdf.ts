@@ -5,9 +5,10 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * Extrait le texte d'un PDF avec la position de chaque cellule (en points, origine en bas à gauche).
- * S'arrête à la page qui clôt le marché des actions : les pages d'obligations ne sont pas lues.
+ * Lit la synthèse, les actions, les obligations et la page « Opérations en cours » ; s'arrête
+ * avant les carnets d'ordres et la liste des OPCVM, qui ne sont pas repris.
  */
-export async function extractPdfPages(data: Uint8Array, maxPages = 10): Promise<PdfPage[]> {
+export async function extractPdfPages(data: Uint8Array, maxPages = 14): Promise<PdfPage[]> {
   const pdf = await getDocumentProxy(data);
   try {
     const pages: PdfPage[] = [];
@@ -22,8 +23,10 @@ export async function extractPdfPages(data: Uint8Array, maxPages = 10): Promise<
         if (!s) continue;
         items.push({ s, x: round1(it.transform[4]), y: round1(it.transform[5]), w: round1(it.width) });
       }
+      // Carnet d'ordres (« MARCHE DES ACTIONS » en titre de page) : fin de la partie utile
+      if (n > 1 && items.some((i) => i.s === "MARCHE DES ACTIONS")) break;
       pages.push(items);
-      if (items.some((i) => /^TOTAL - MARCHE DES ACTIONS/.test(i.s))) break;
+      if (items.some((i) => i.s === "OPERATIONS EN COURS")) break;
     }
     return pages;
   } finally {

@@ -141,6 +141,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bond_news": {
+                  Row: {
+                    "bond_id": string,"news_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bond_id": string,"news_id": string
+                  }
+                  Update: {
+                    "bond_id"?: string,"news_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bond_news_bond_id_fkey"
+      columns: ["bond_id"]
+isOneToOne: false
+      referencedRelation: "bonds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bond_news_news_id_fkey"
+      columns: ["news_id"]
+isOneToOne: false
+      referencedRelation: "news_articles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bond_quotes": {
+                  Row: {
+                    "accrued_coupon": number | null,"bond_id": string,"nominal_value": number | null,"previous_price": number | null,"price": number | null,"reference_price": number | null,"session_date": string,"traded_value": number,"volume": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accrued_coupon"?: number | null,"bond_id": string,"nominal_value"?: number | null,"previous_price"?: number | null,"price"?: number | null,"reference_price"?: number | null,"session_date": string,"traded_value"?: number,"volume"?: number
+                  }
+                  Update: {
+                    "accrued_coupon"?: number | null,"bond_id"?: string,"nominal_value"?: number | null,"previous_price"?: number | null,"price"?: number | null,"reference_price"?: number | null,"session_date"?: string,"traded_value"?: number,"volume"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bond_quotes_bond_id_fkey"
+      columns: ["bond_id"]
+isOneToOne: false
+      referencedRelation: "bonds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bonds": {
+                  Row: {
+                    "accrued_coupon": number | null,"accrued_on": string | null,"amortization": string | null,"announced_listing_date": string | null,"coupon_rate": number | null,"created_at": string,"end_year": number | null,"ex_coupon": boolean,"family": string | null,"first_seen_on": string | null,"id": string,"issue_date": string | null,"issuer_type": string | null,"last_coupon_amount": number | null,"last_coupon_date": string | null,"last_price": number | null,"last_seen_on": string | null,"last_traded_on": string | null,"maturity_date": string | null,"name": string,"next_coupon_amount": number | null,"next_coupon_date": string | null,"nominal_value": number | null,"periodicity": string | null,"previous_price": number | null,"reference_on": string | null,"reference_price": number | null,"reference_source": string | null,"start_year": number | null,"status": string,"suspended": boolean,"symbol": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accrued_coupon"?: number | null,"accrued_on"?: string | null,"amortization"?: string | null,"announced_listing_date"?: string | null,"coupon_rate"?: number | null,"created_at"?: string,"end_year"?: number | null,"ex_coupon"?: boolean,"family"?: string | null,"first_seen_on"?: string | null,"id"?: string,"issue_date"?: string | null,"issuer_type"?: string | null,"last_coupon_amount"?: number | null,"last_coupon_date"?: string | null,"last_price"?: number | null,"last_seen_on"?: string | null,"last_traded_on"?: string | null,"maturity_date"?: string | null,"name": string,"next_coupon_amount"?: number | null,"next_coupon_date"?: string | null,"nominal_value"?: number | null,"periodicity"?: string | null,"previous_price"?: number | null,"reference_on"?: string | null,"reference_price"?: number | null,"reference_source"?: string | null,"start_year"?: number | null,"status"?: string,"suspended"?: boolean,"symbol": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accrued_coupon"?: number | null,"accrued_on"?: string | null,"amortization"?: string | null,"announced_listing_date"?: string | null,"coupon_rate"?: number | null,"created_at"?: string,"end_year"?: number | null,"ex_coupon"?: boolean,"family"?: string | null,"first_seen_on"?: string | null,"id"?: string,"issue_date"?: string | null,"issuer_type"?: string | null,"last_coupon_amount"?: number | null,"last_coupon_date"?: string | null,"last_price"?: number | null,"last_seen_on"?: string | null,"last_traded_on"?: string | null,"maturity_date"?: string | null,"name"?: string,"next_coupon_amount"?: number | null,"next_coupon_date"?: string | null,"nominal_value"?: number | null,"periodicity"?: string | null,"previous_price"?: number | null,"reference_on"?: string | null,"reference_price"?: number | null,"reference_source"?: string | null,"start_year"?: number | null,"status"?: string,"suspended"?: boolean,"symbol"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"brvm_videos": {
                   Row: {
                     "channel_id": string | null,"channel_title": string,"checked_at": string,"created_at": string,"description": string,"duration_seconds": number | null,"embeddable": boolean,"id": string,"is_founder": boolean,"published_at": string,"search": unknown,"source": string,"status": string,"theme": string,"theme_locked": boolean,"title": string,"updated_at": string,"youtube_id": string
@@ -663,14 +723,14 @@ isOneToOne: false
                   ]
                 },"market_sessions": {
                   Row: {
-                    "boc_number": number | null,"bond_capitalisation": number | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null
+                    "boc_number": number | null,"bond_capitalisation": number | null,"bond_lines": number | null,"bond_status": string | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date": string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date": string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
                   }
                   Update: {
-                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date"?: string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date"?: string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
                   }
                   Relationships: [
                     {
@@ -1348,6 +1408,9 @@ isOneToOne: false
 "has_premium_access":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"import_boc_bonds":
+{ Args: { "p_bonds": Json,"p_complete"?: boolean,"p_listings"?: Json,"p_session": string }; Returns: Json
+                           },
 "import_boc_session":
 { Args: { "p_indices": Json,"p_purge_demo"?: boolean,"p_quotes": Json,"p_session": Json }; Returns: Json
                            },
@@ -1384,6 +1447,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "ends_at": string,"plan_name": string,"stage": number,"user_id": string
             }[]
+                           },
+"sync_bonds_page":
+{ Args: { "p_date": string,"p_rows": Json }; Returns: Json
                            },
 "valid_quote_highlights":
 { Args: { "p": (string)[] }; Returns: boolean

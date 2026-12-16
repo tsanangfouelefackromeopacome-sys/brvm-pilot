@@ -9,6 +9,7 @@ import { Trend } from "@/components/common/trend";
 import { PriceChart } from "@/components/charts/price-chart";
 import { BocSource } from "@/components/market/boc-source";
 import { MarketTable } from "@/components/market/market-table";
+import { MarketTabs } from "@/components/market/market-tabs";
 import { formatCompactFCFA, formatDate, formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import { getIndexHistory, getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 
@@ -36,6 +37,7 @@ export default async function MarketPage() {
         title="Marché BRVM"
         description="Cours de clôture, variations et volumes des sociétés cotées à la Bourse Régionale des Valeurs Mobilières."
       />
+      <MarketTabs />
 
       {isDemo ? (
         <DemoDataNotice lastSyncAt={source?.lastSyncAt ?? null} />

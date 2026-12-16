@@ -19,6 +19,7 @@ import { matchCompany, type CompanyRef } from "@/lib/news/official/companies";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
+import { linkBondNews } from "./bonds";
 import { insertInChunks, recipients, subscriptionsOf } from "./notifications";
 
 type Service = SupabaseClient<Database>;
@@ -255,6 +256,8 @@ export interface OfficialNewsResult {
   brvm: { pages: string[]; added: number; profiles: number; error?: string };
   amf: { added: number; actors: number; error?: string };
   notified: number;
+  /** Actualités rattachées à une obligation pendant ce passage */
+  bondLinks?: number;
 }
 
 /**
@@ -394,6 +397,14 @@ export async function collectOfficialNews(db: Service, passage: number): Promise
   })();
 
   await Promise.all([brvmTask, amfTask]);
+  // Avis et communiqués qui citent une obligation (code « TPCI.O77 » ou nom et années) : rattachés à sa fiche
+  if (result.brvm.added || result.amf.added) {
+    try {
+      result.bondLinks = await linkBondNews(db, { since: new Date(started - 60_000).toISOString() });
+    } catch {
+      // Le rattachement ne doit pas faire échouer la collecte
+    }
+  }
   try {
     result.notified = await notifyFollowers(db, fresh, companies);
   } catch {

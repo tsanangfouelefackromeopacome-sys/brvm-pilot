@@ -131,6 +131,44 @@ restent vides jusqu'au BOC. La séance est marquée `source_url = https://www.br
 et affichée « cours provisoires » (Marché, fiche société, Classement, Carte du marché, Fourchette de
 cours). Le BOC remplace ces cours dès sa publication (import automatique ou envoi du PDF).
 
+#### Obligations (Marché > Obligations)
+
+Les obligations cotées (classiques, vertes / sociales, FCTC, sukuk, convertibles) sont suivies
+automatiquement, sans aucune saisie à la main (`src/lib/market/boc/bonds.ts`,
+`src/lib/market/brvm-pages/bonds.ts`, `src/server/jobs/bonds.ts`, migration `20261228000100_obligations.sql`) :
+
+1. **Avec chaque BOC** (pages 5 à 10 du bulletin) : une ligne par obligation (valeur nominale
+   restante, cours précédent, cours du jour ou « NC », cours de référence, volume, valeur, coupon
+   couru, périodicité, prochain coupon net et sa date, type d'amortissement, ex-coupon, suspension).
+   Contrôles avant écriture : nombre de lignes = « Nombre de lignes obligataires » de la page 1,
+   sommes des volumes et valeurs = lignes « TOTAL » de chaque famille et du marché, = chiffres de la
+   page 1. Une anomalie dans les obligations n'empêche jamais l'import des actions : elle est notée
+   dans le journal (« Obligations non importées : … ») et une alerte est envoyée aux administrateurs.
+   Vérifié sur le BOC public du 14 décembre 2026 (209 lignes, 10 270 titres, 102 596 250 FCFA) :
+   écart nul.
+2. **Nouvelles cotations** : une obligation qui apparaît dans la cote est marquée « nouvelle » à sa
+   première séance ; celles qui n'y figurent plus passent en « sortie de la cote » (seulement si la
+   liste a été contrôlée complète). La rubrique « Opérations en cours » du BOC annonce les premières
+   cotations (« Première cotation le … ») : l'obligation est créée « annoncée » avec sa date, puis
+   passe « cotée » dès qu'elle apparaît.
+3. **Page « Cours obligations » de brvm.org** (`/fr/cours-obligations/0`), lue à la fin d'un passage
+   de l'import du BOC, au plus toutes les 2 heures et seulement « Séance fermée » : nom complet (le BOC
+   tronque certains noms), date d'émission, dernier coupon payé, coupon couru et cours affiché. Le
+   cours de la page sert seulement pour une séance dont le BOC n'est pas encore importé (il n'écrase
+   jamais un chiffre du BOC de la même séance, et un BOC publié en retard n'écrase pas un cours plus
+   récent). La page liste aussi des titres échus : un code inconnu n'est ajouté que si sa date
+   d'émission date de moins de 10 jours.
+4. **Rattrapage** : le dernier BOC importé avant la prise en charge des obligations est relu une fois
+   (même délai de 10 s entre deux requêtes). L'administrateur peut aussi renvoyer le PDF d'une séance
+   déjà importée : seules les obligations manquantes sont alors ajoutées.
+5. **Actualités** : après chaque collecte, les avis et communiqués de la BRVM sont rattachés aux
+   obligations qu'ils citent, par le code (« TPCI.O77 : Suspension… ») ou, à défaut, par le nom et les
+   années (« FCTC EPT 2025-2035 : Notation financière »). Ils apparaissent sur la fiche de l'obligation
+   et dans Marché > Obligations.
+
+Affiché sans calcul hasardeux : cours en FCFA et en % du nominal, « rendement courant » indicatif
+(taux × nominal restant ÷ cours, présenté comme tel), jamais de rendement actuariel ni de conseil.
+
 Les bulletins restent la propriété de la BRVM : chaque écran cite la source (« Bulletin Officiel de
 la Cote n° … ») avec un lien vers le PDF original. Faites confirmer par la BRVM les conditions de
 réutilisation de ces données dans une application destinée au public.

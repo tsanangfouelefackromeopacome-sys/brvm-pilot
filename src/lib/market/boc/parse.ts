@@ -153,6 +153,7 @@ function parseSummary(page: PdfPage): { sessionDate: string | null; number: numb
     per: indicator(/^PER moyen du marché/, 0, split),
     netYield: indicator(/^Taux de rendement moyen du marché/, 0, split),
     listedCount: indicator(/^Nombre de sociétés cotées/, 0, split),
+    bondLines: indicator(/^Nombre de lignes obligataires/, 0, split),
     sgiCount: indicator(/^Nombre de SGI participantes/, split, Infinity),
   };
 

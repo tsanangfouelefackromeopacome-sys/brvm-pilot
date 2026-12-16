@@ -5,7 +5,7 @@ test.describe("Membre", () => {
   test("les pages de l'espace membre respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(240_000);
     const pages = [
-      "/tableau-de-bord", "/marche", "/marche/SNTS", "/ma-selection", "/portefeuille", "/dividendes",
+      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/ma-selection", "/portefeuille", "/dividendes",
       "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
       "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
@@ -21,6 +21,19 @@ test.describe("Membre", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.goto("/marche");
     await expect(page.getByText(/démonstration/i).first()).toBeVisible();
+  });
+
+  test("l'onglet Obligations du marché s'ouvre ; un code inconnu mène à une page introuvable", async ({ page }) => {
+    await page.goto("/marche");
+    await page.getByRole("navigation", { name: "Rubriques du marché" }).getByRole("link", { name: "Obligations" }).click();
+    await expect(page).toHaveURL(/\/marche\/obligations$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Obligations" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Rubriques du marché" }).getByRole("link", { name: "Obligations" })).toHaveAttribute("aria-current", "page");
+    // Base de test : aucune obligation tant qu'aucun BOC réel n'est importé
+    await expect(page.getByText(/Aucune obligation enregistrée|Toutes les obligations cotées/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comprendre une obligation" })).toBeVisible();
+    await page.goto("/marche/obligations/zzzz-o999");
+    await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
   });
 
   test("le bilan de la séance s'affiche sur le tableau de bord, les notifications du soir se règlent dans le profil", async ({ page }) => {

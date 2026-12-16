@@ -51,6 +51,8 @@ export interface BocMarket {
   bondCapitalisation: number | null;
   bondVolume: number | null;
   bondTradedValue: number | null;
+  /** « Nombre de lignes obligataires » annoncé en page 1 */
+  bondLines: number | null;
   per: number | null;
   netYield: number | null;
   listedCount: number | null;
@@ -64,4 +66,51 @@ export interface BocData {
   indices: BocIndex[];
   quotes: BocQuote[];
   totals: { volume: number | null; tradedValue: number | null };
+}
+
+/** Famille d'obligations (rubriques numérotées du BOC). */
+export type BondFamily = "classique" | "gss" | "fctc" | "sukuk" | "convertible";
+/** Type d'émetteur (sous-rubriques du BOC). */
+export type BondIssuerType = "etat" | "institution" | "entreprise";
+
+/** Une ligne du marché des obligations (BOC, pages « Obligations »). */
+export interface BocBond {
+  symbol: string;
+  name: string;
+  family: BondFamily;
+  issuerType: BondIssuerType;
+  /** Valeur nominale restante (après les remboursements déjà effectués), en FCFA */
+  nominal: number | null;
+  previousPrice: number | null;
+  /** Cours du jour ; absent quand le titre n'a pas été coté (« NC ») */
+  price: number | null;
+  referencePrice: number | null;
+  volume: number;
+  tradedValue: number;
+  accruedCoupon: number | null;
+  /** A annuelle, S semestrielle, T trimestrielle */
+  periodicity: string | null;
+  nextCouponAmount: number | null;
+  nextCouponDate: string | null;
+  /** IF in fine, AC amortissement constant, AD dégressif, ACD constant différé */
+  amortization: string | null;
+  exCoupon: boolean;
+  suspended: boolean;
+}
+
+/** Première cotation annoncée dans « Opérations en cours ». */
+export interface BocBondListing {
+  symbol: string;
+  name: string;
+  issuer: string;
+  listingDate: string | null;
+}
+
+export interface BocBondData {
+  bonds: BocBond[];
+  /** « TOTAL - MARCHE DES OBLIGATIONS » */
+  totals: { volume: number | null; tradedValue: number | null };
+  /** Totaux de chaque rubrique (« TOTAL - OBLIGATIONS CLASSIQUES »…), absents quand rien n'a été échangé */
+  familyTotals: { family: BondFamily; volume: number | null; tradedValue: number | null }[];
+  listings: BocBondListing[];
 }

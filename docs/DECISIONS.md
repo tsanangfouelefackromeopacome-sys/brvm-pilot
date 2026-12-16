@@ -372,6 +372,22 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Pas de nouvelle tâche planifiée : la lecture se fait dans les passages du BOC (même budget de
   temps, 10 s entre deux pages de brvm.org).
 
+## Obligations : le BOC d'abord, la page brvm.org en complément (16 décembre 2026)
+
+- Le référentiel des obligations naît du BOC, jamais de la page « Cours obligations » de brvm.org :
+  cette page compte 284 lignes dont des titres échus, sans famille, émetteur, nominal ni périodicité.
+  Elle complète le BOC (noms complets, date d'émission, dernier coupon payé) et donne le cours d'une
+  séance dont le bulletin n'est pas encore publié.
+- Table `bonds` séparée de `securities` : un code obligataire contient un point (« TPCI.O77 ») et
+  n'a ni société, ni dividende, ni PER. L'adresse de la fiche remplace le point par un tiret
+  (`/marche/obligations/tpci-o77`).
+- La « dernière séance » qui autorise la mise à jour des fiches est celle du dernier BOC importé
+  (historique `bond_quotes`), pas la date de la page brvm.org.
+- Premier import : aucune obligation n'est annoncée « nouvelle » (sinon 209 fausses nouveautés) ;
+  la rubrique « Nouvelles cotations » s'appuie alors sur la date d'émission publiée par brvm.org.
+- Pas de rendement actuariel : il dépend du calendrier d'amortissement, qui n'est pas publié dans le
+  BOC. Seul un « rendement courant » indicatif est affiché, avec son mode de calcul.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |
