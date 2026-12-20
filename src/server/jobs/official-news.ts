@@ -20,6 +20,7 @@ import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
 import { linkBondNews } from "./bonds";
+import { linkFundNews } from "./funds";
 import { insertInChunks, recipients, subscriptionsOf } from "./notifications";
 
 type Service = SupabaseClient<Database>;
@@ -258,6 +259,8 @@ export interface OfficialNewsResult {
   notified: number;
   /** Actualités rattachées à une obligation pendant ce passage */
   bondLinks?: number;
+  /** Actualités rattachées à un OPCVM (FCP, SICAV) pendant ce passage */
+  fundLinks?: number;
 }
 
 /**
@@ -397,12 +400,19 @@ export async function collectOfficialNews(db: Service, passage: number): Promise
   })();
 
   await Promise.all([brvmTask, amfTask]);
-  // Avis et communiqués qui citent une obligation (code « TPCI.O77 » ou nom et années) : rattachés à sa fiche
+  // Avis et communiqués qui citent une obligation (code « TPCI.O77 » ou nom et années) ou un OPCVM
+  // (nom complet du fonds) : rattachés à sa fiche
   if (result.brvm.added || result.amf.added) {
+    const since = new Date(started - 60_000).toISOString();
     try {
-      result.bondLinks = await linkBondNews(db, { since: new Date(started - 60_000).toISOString() });
+      result.bondLinks = await linkBondNews(db, { since });
     } catch {
       // Le rattachement ne doit pas faire échouer la collecte
+    }
+    try {
+      result.fundLinks = await linkFundNews(db, { since });
+    } catch {
+      // Idem
     }
   }
   try {

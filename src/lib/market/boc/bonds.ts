@@ -306,16 +306,19 @@ export function validateBocBonds(data: BocBondData, market?: Pick<BocMarket, "bo
   const sum = (list: BocBond[]) => ({
     volume: list.reduce((s, b) => s + b.volume, 0),
     tradedValue: list.reduce((s, b) => s + b.tradedValue, 0),
+    traded: list.filter((b) => b.volume > 0).length,
   });
+  // Valeurs arrondies au franc ligne par ligne dans le bulletin : 1 FCFA d'écart par ligne échangée au plus
+  const sameValue = (s: ReturnType<typeof sum>, total: number | null) => Math.abs(s.tradedValue - (total ?? 0)) <= Math.max(1, s.traded);
   const all = sum(data.bonds);
-  if (all.volume !== (data.totals.volume ?? 0) || all.tradedValue !== (data.totals.tradedValue ?? 0)) {
+  if (all.volume !== (data.totals.volume ?? 0) || !sameValue(all, data.totals.tradedValue)) {
     problems.push(
       `Somme des obligations (${all.volume} titres, ${all.tradedValue} FCFA) différente du total du bulletin (${data.totals.volume ?? 0} titres, ${data.totals.tradedValue ?? 0} FCFA).`,
     );
   }
   for (const t of data.familyTotals) {
     const s = sum(data.bonds.filter((b) => b.family === t.family));
-    if (s.volume !== (t.volume ?? 0) || s.tradedValue !== (t.tradedValue ?? 0)) problems.push(`Total de la rubrique « ${t.family} » incohérent.`);
+    if (s.volume !== (t.volume ?? 0) || !sameValue(s, t.tradedValue)) problems.push(`Total de la rubrique « ${t.family} » incohérent.`);
   }
   if (market?.bondVolume != null && (data.totals.volume ?? 0) !== market.bondVolume) {
     problems.push(`Volume des obligations (${data.totals.volume ?? 0}) différent de la synthèse en page 1 (${market.bondVolume}).`);

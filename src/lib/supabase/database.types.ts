@@ -497,6 +497,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fund_navs": {
+                  Row: {
+                    "fund_id": string,"nav": number,"nav_date": string,"session_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fund_id": string,"nav": number,"nav_date": string,"session_date": string
+                  }
+                  Update: {
+                    "fund_id"?: string,"nav"?: number,"nav_date"?: string,"session_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fund_navs_fund_id_fkey"
+      columns: ["fund_id"]
+isOneToOne: false
+      referencedRelation: "funds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fund_news": {
+                  Row: {
+                    "fund_id": string,"news_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fund_id": string,"news_id": string
+                  }
+                  Update: {
+                    "fund_id"?: string,"news_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fund_news_fund_id_fkey"
+      columns: ["fund_id"]
+isOneToOne: false
+      referencedRelation: "funds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fund_news_news_id_fkey"
+      columns: ["news_id"]
+isOneToOne: false
+      referencedRelation: "news_articles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"funds": {
+                  Row: {
+                    "category_code": string | null,"depositary_name": string | null,"first_seen_on": string | null,"id": string,"last_seen_on": string,"manager_name": string | null,"name": string,"name_key": string,"nav": number | null,"nav_date": string | null,"origin_date": string | null,"origin_label": string | null,"origin_value": number | null,"periodicity": string | null,"previous_nav": number | null,"previous_nav_date": string | null,"slug": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_code"?: string | null,"depositary_name"?: string | null,"first_seen_on"?: string | null,"id"?: string,"last_seen_on": string,"manager_name"?: string | null,"name": string,"name_key": string,"nav"?: number | null,"nav_date"?: string | null,"origin_date"?: string | null,"origin_label"?: string | null,"origin_value"?: number | null,"periodicity"?: string | null,"previous_nav"?: number | null,"previous_nav_date"?: string | null,"slug": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_code"?: string | null,"depositary_name"?: string | null,"first_seen_on"?: string | null,"id"?: string,"last_seen_on"?: string,"manager_name"?: string | null,"name"?: string,"name_key"?: string,"nav"?: number | null,"nav_date"?: string | null,"origin_date"?: string | null,"origin_label"?: string | null,"origin_value"?: number | null,"periodicity"?: string | null,"previous_nav"?: number | null,"previous_nav_date"?: string | null,"slug"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"glossary_terms": {
                   Row: {
                     "brvm_application": string,"created_at": string,"detailed_explanation": string,"example": string,"id": string,"is_published": boolean,"related_terms": (string)[],"show_ebook_promo": boolean,"simple_definition": string,"slug": string,"term": string,"updated_at": string
@@ -723,14 +783,14 @@ isOneToOne: false
                   ]
                 },"market_sessions": {
                   Row: {
-                    "boc_number": number | null,"bond_capitalisation": number | null,"bond_lines": number | null,"bond_status": string | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null
+                    "boc_number": number | null,"bond_capitalisation": number | null,"bond_lines": number | null,"bond_status": string | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"fund_lines": number | null,"fund_status": string | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date": string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"fund_lines"?: number | null,"fund_status"?: string | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date": string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
                   }
                   Update: {
-                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date"?: string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
+                    "boc_number"?: number | null,"bond_capitalisation"?: number | null,"bond_lines"?: number | null,"bond_status"?: string | null,"bond_traded_value"?: number | null,"bond_volume"?: number | null,"capitalisation"?: number | null,"capitalisation_change_pct"?: number | null,"down_count"?: number | null,"flat_count"?: number | null,"fund_lines"?: number | null,"fund_status"?: string | null,"imported_at"?: string,"listed_count"?: number | null,"market_net_yield"?: number | null,"market_per"?: number | null,"session_date"?: string,"sgi_count"?: number | null,"source_id"?: string | null,"source_url"?: string | null,"traded_count"?: number | null,"traded_value"?: number | null,"up_count"?: number | null,"volume"?: number | null
                   }
                   Relationships: [
                     {
@@ -1410,6 +1470,9 @@ isOneToOne: false
                            },
 "import_boc_bonds":
 { Args: { "p_bonds": Json,"p_complete"?: boolean,"p_listings"?: Json,"p_session": string }; Returns: Json
+                           },
+"import_boc_funds":
+{ Args: { "p_funds": Json,"p_session": string }; Returns: Json
                            },
 "import_boc_session":
 { Args: { "p_indices": Json,"p_purge_demo"?: boolean,"p_quotes": Json,"p_session": Json }; Returns: Json

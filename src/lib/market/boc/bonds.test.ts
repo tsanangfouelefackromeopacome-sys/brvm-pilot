@@ -74,6 +74,15 @@ describe("obligations du Bulletin Officiel de la Cote", () => {
     expect(validateBocBonds(parseBocBonds(pages()), { ...market, bondLines: 210 }).join(" ")).toContain("210");
   });
 
+  it("tolère l'arrondi au franc des valeurs échangées (BOC du 9 décembre 2026), pas davantage", () => {
+    const data = parseBocBonds(pages());
+    const line = data.bonds.find((b) => b.symbol === "TPCI.O80")!;
+    line.tradedValue += 1;
+    expect(validateBocBonds(data, market)).toEqual([]);
+    line.tradedValue += 1000;
+    expect(validateBocBonds(data, market).join(" ")).toContain("incohérent");
+  });
+
   it("signale l'absence de la rubrique des obligations", () => {
     expect(() => parseBocBonds(pages().slice(0, 1))).toThrow(BondFormatError);
   });

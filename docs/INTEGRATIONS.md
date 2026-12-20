@@ -167,6 +167,45 @@ automatiquement, sans aucune saisie à la main (`src/lib/market/boc/bonds.ts`,
    années (« FCTC EPT 2025-2035 : Notation financière »). Ils apparaissent sur la fiche de l'obligation
    et dans Marché > Obligations.
 
+#### OPCVM : FCP et SICAV (Marché > OPCVM)
+
+Les fonds communs de placement (FCP, FCPE, FCPR) et les SICAV sont suivis automatiquement à partir
+de la rubrique « OPCVM » placée à la fin de chaque BOC (`src/lib/market/boc/funds.ts`,
+`src/lib/market/funds.ts`, `src/server/jobs/funds.ts`, migration `20261229000100_opcvm.sql`) :
+
+1. **Lecture du tableau** : ce tableau est dessiné avec des cellules fusionnées (une société de
+   gestion pour plusieurs fonds). Le texte seul ne suffit pas : les traits du tableau sont lus dans
+   le PDF (13 traits verticaux = 12 colonnes ; traits horizontaux = lignes et groupes). Pour chaque
+   fonds : société de gestion, dépositaire, nom, catégorie, valeur d'origine, valeur liquidative (VL)
+   précédente et actuelle avec leurs dates, date d'origine, et la périodicité (sections
+   « quotidiennes », « hebdomadaires », « mensuelles »).
+2. **Contrôles avant écriture** : au moins 30 fonds, une société de gestion pour au moins 80 % d'entre
+   eux, et les variations recalculées (VL / VL précédente, VL / valeur d'origine) doivent concorder
+   avec les pourcentages imprimés dans le BOC (au moins 80 % des contrôles). Une VL datée après la
+   séance ou une date illisible n'est jamais enregistrée ; la ligne est signalée dans le journal.
+   Vérifié sur les BOC publics des 7, 9 et 14 décembre 2026 (135 fonds chacun, 24 sociétés de gestion).
+3. **Classement** : uniquement selon le code de catégorie du BOC (légende : A actions, OCT obligations
+   à court terme, OMLT obligations à moyen et long terme, D diversifiés, C contractuels). Les codes
+   absents de la légende (O, M, OATC, OPCR…) sont affichés tels quels dans « Autres codes du BOC ».
+   FCP ou SICAV : d'après le nom, ou la liste des SICAV agréées par l'AMF-UMOA ; sinon « non précisée ».
+4. **Nouveaux fonds et fonds sortis** : un fonds qui apparaît dans le BOC est signalé « nouveau » ;
+   un fonds absent du dernier bulletin passe « sorti » (seulement si la liste lue est complète).
+   Le premier import ne signale aucun nouveau fonds.
+5. **Historique** : chaque bulletin ajoute ses VL à `fund_navs` ; un bulletin plus récent corrige une
+   VL déjà publiée, un bulletin plus ancien complète l'historique sans modifier les fiches.
+6. **Rattrapage et envoi du PDF** : comme pour les obligations, le dernier BOC importé avant la prise
+   en charge des OPCVM est relu une fois ; un PDF renvoyé par l'administrateur complète les OPCVM
+   manquants. Une anomalie n'empêche jamais l'import des actions (journal « OPCVM non importés : … »
+   et alerte aux administrateurs).
+7. **Actualités** : les avis et communiqués qui citent le nom complet d'un fonds sont rattachés à sa
+   fiche.
+
+Pas de repli sur brvm.org pour les VL : la page « Valeurs liquidatives » de brvm.org
+(`/fr/valeurs-liquidative`) ne publie aucune valeur (seulement nom, type, SGO, dépositaire, pays),
+contient des lignes de test et des doublons, et la rubrique « Publications > Valeurs liquidatives »
+est vide. Sans BOC, l'application affiche les dernières VL connues avec leur date ; le BOC suivant
+complète l'historique (y compris les VL des jours sans bulletin, publiées avec leur propre date).
+
 Affiché sans calcul hasardeux : cours en FCFA et en % du nominal, « rendement courant » indicatif
 (taux × nominal restant ÷ cours, présenté comme tel), jamais de rendement actuariel ni de conseil.
 

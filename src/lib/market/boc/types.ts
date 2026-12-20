@@ -7,6 +7,45 @@ export interface PdfItem {
 }
 export type PdfPage = PdfItem[];
 
+/** Trait fin d'un tableau (bordure de cellule), en points : x0 ≤ x1, y0 ≤ y1. */
+export interface PdfLine {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Page « OPCVM » du bulletin : texte positionné et traits du tableau. */
+export interface FundPdfPage {
+  items: PdfPage;
+  lines: PdfLine[];
+}
+
+export type FundPeriodicity = "quotidienne" | "hebdomadaire" | "mensuelle";
+
+/** Une ligne du tableau des OPCVM (valeurs liquidatives publiées dans le BOC). */
+export interface BocFund {
+  name: string;
+  /** Nom normalisé (majuscules sans accents ni ponctuation) : identifiant d'un bulletin à l'autre */
+  key: string;
+  manager: string | null;
+  depositary: string | null;
+  /** Code de catégorie du BOC (A, OCT, OMLT, D, C…), « ACTION » ramené à « A » */
+  category: string | null;
+  periodicity: FundPeriodicity | null;
+  originValue: number | null;
+  originDate: string | null;
+  /** Date d'origine écrite autrement (« Fev.2010 ») : reprise telle quelle */
+  originLabel: string | null;
+  previousNav: number | null;
+  previousNavDate: string | null;
+  nav: number | null;
+  navDate: string | null;
+  /** Pourcentages publiés par le BOC (contrôle de lecture) */
+  publishedOriginPct: number | null;
+  publishedChangePct: number | null;
+}
+
 export interface BocIndex {
   code: string;
   name: string;

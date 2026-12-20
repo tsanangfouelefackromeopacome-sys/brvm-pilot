@@ -8,8 +8,10 @@ import type { PdfPage } from "@/lib/market/boc/types";
 const fixturePages = () => JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/boc/boc_20261214.pages.json"), "utf8")) as PdfPage[];
 // Pages 5 à 10 du même bulletin : marché des obligations et opérations en cours
 const withBondPages = () => [...fixturePages(), ...(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/boc/boc_20261214.bonds.json"), "utf8")) as PdfPage[]).slice(1)];
-const pdf = vi.hoisted(() => ({ pages: null as unknown }));
-vi.mock("@/lib/market/boc/pdf", () => ({ extractPdfPages: async () => pdf.pages }));
+// Pages OPCVM (fin du même bulletin) : textes et traits du tableau
+const fundPages = () => JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/boc/boc_20261214.opcvm.json"), "utf8")) as unknown[];
+const pdf = vi.hoisted(() => ({ pages: null as unknown, fundPages: [] as unknown[] }));
+vi.mock("@/lib/market/boc/pdf", () => ({ extractBocPdf: async () => ({ pages: pdf.pages, fundPages: pdf.fundPages }) }));
 vi.mock("@/server/push", () => ({ deliverPush: async () => undefined }));
 
 const { importUploadedBoc } = await import("./boc-import");
@@ -17,11 +19,13 @@ const { importUploadedBoc } = await import("./boc-import");
 /** Faux fichier PDF : en-tête correct, contenu sans importance (le texte vient du fichier de test). */
 const PDF_BYTES = new TextEncoder().encode(`%PDF-1.7\n${"0".repeat(2048)}`);
 
+type SessionState = { bond_status: string | null; fund_status: string | null };
+
 /**
- * Client Supabase minimal : séances existantes (date → état de l'import des obligations),
- * journal des tentatives, mises à jour, appels aux fonctions d'import.
+ * Client Supabase minimal : séances existantes (date → état de l'import des obligations et des
+ * OPCVM), journal des tentatives, mises à jour, appels aux fonctions d'import.
  */
-function fakeDb(existingSessions: Record<string, string | null> = {}) {
+function fakeDb(existingSessions: Record<string, SessionState> = {}) {
   const runs: Record<string, unknown>[] = [];
   const updates: { table: string; values: Record<string, unknown> }[] = [];
   const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
@@ -40,7 +44,7 @@ function fakeDb(existingSessions: Record<string, string | null> = {}) {
         update: (values: Record<string, unknown>) => ((op = "update"), updates.push({ table, values }), builder),
         insert: (row: Record<string, unknown>) => ((op = "insert"), table === "market_import_runs" && runs.push(row), builder),
         maybeSingle: async () => ({
-          data: table === "market_sessions" && String(date) in existingSessions ? { session_date: date, source_url: null, bond_status: existingSessions[String(date)] } : null,
+          data: table === "market_sessions" && String(date) in existingSessions ? { session_date: date, source_url: null, ...existingSessions[String(date)] } : null,
           error: null,
         }),
         then: (resolve: (v: unknown) => void) => resolve({ data: op === "select" ? [] : null, error: null }),
@@ -51,6 +55,9 @@ function fakeDb(existingSessions: Record<string, string | null> = {}) {
       rpcCalls.push({ fn, args });
       if (fn === "import_boc_bonds") {
         return { data: { bonds: (args.p_bonds as unknown[]).length, initial: true, new: [], retired: [], announced: ["TPBF.O28", "TPBF.O29", "TPBF.O30"] }, error: null };
+      }
+      if (fn === "import_boc_funds") {
+        return { data: { funds: (args.p_funds as unknown[]).length, navs: 270, initial: false, latest: true, new: ["FCP NOUVEAU"], retired: [] }, error: null };
       }
       return { data: { prices: 48, created_securities: 0, purged_demo: false }, error: null };
     },
@@ -63,6 +70,7 @@ describe("import du BOC envoyé par l'administrateur", () => {
   beforeEach(() => {
     vi.stubEnv("MARKET_DATA_PROVIDER", "boc");
     pdf.pages = fixturePages();
+    pdf.fundPages = [];
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -105,7 +113,7 @@ describe("import du BOC envoyé par l'administrateur", () => {
   });
 
   it("ne remplace pas une séance déjà importée", async () => {
-    const { db, runs, rpcCalls } = fakeDb({ "2026-12-14": "ok" });
+    const { db, runs, rpcCalls } = fakeDb({ "2026-12-14": { bond_status: "ok", fund_status: "ok" } });
     const res = await importUploadedBoc(db, PDF_BYTES, { now });
     expect(res.outcome).toBe("a_jour");
     expect(rpcCalls).toHaveLength(0);
@@ -114,11 +122,47 @@ describe("import du BOC envoyé par l'administrateur", () => {
 
   it("complète seulement les obligations d'une séance importée avant leur prise en charge", async () => {
     pdf.pages = withBondPages();
-    const { db, runs, rpcCalls } = fakeDb({ "2026-12-14": null });
+    const { db, runs, rpcCalls } = fakeDb({ "2026-12-14": { bond_status: null, fund_status: "ok" } });
     const res = await importUploadedBoc(db, PDF_BYTES, { now });
     expect(res).toMatchObject({ outcome: "importe", imported: ["2026-12-14"] });
     expect(rpcCalls.map((c) => c.fn)).toEqual(["import_boc_bonds"]);
-    expect(res.message).toContain("obligations ajoutées");
+    expect(res.message).toContain("données ajoutées : 209 obligations");
+    expect(runs[0]).toMatchObject({ outcome: "importe" });
+  });
+
+  it("importe les valeurs liquidatives des OPCVM publiées en fin de bulletin", async () => {
+    pdf.fundPages = fundPages();
+    const { db, rpcCalls, runs } = fakeDb();
+    const res = await importUploadedBoc(db, PDF_BYTES, { now });
+    expect(res.outcome).toBe("importe");
+    const call = rpcCalls.find((c) => c.fn === "import_boc_funds");
+    expect(call?.args.p_session).toBe("2026-12-14");
+    const funds = call?.args.p_funds as Record<string, unknown>[];
+    expect(funds).toHaveLength(135);
+    const soaga = funds.find((f) => f.name_key === "FCP SOAGA EPARGNE ACTIONS");
+    expect(soaga).toMatchObject({ slug: "fcp-soaga-epargne-actions", category: "A", periodicity: "quotidienne" });
+    expect(soaga?.navs).toHaveLength(2);
+    expect(String(runs[0].message)).toContain("135 OPCVM ; nouveau(x) fonds : FCP NOUVEAU");
+  });
+
+  it("importe les actions même si les OPCVM sont illisibles, et le note", async () => {
+    const pages = fundPages() as { items: unknown[]; lines: unknown[] }[];
+    pdf.fundPages = pages.map((p) => ({ ...p, lines: [] }));
+    const { db, rpcCalls, runs, updates } = fakeDb();
+    const res = await importUploadedBoc(db, PDF_BYTES, { now });
+    expect(res.outcome).toBe("importe");
+    expect(rpcCalls.map((c) => c.fn)).not.toContain("import_boc_funds");
+    expect(String(runs[0].message)).toContain("OPCVM non importés");
+    expect(updates).toContainEqual({ table: "market_sessions", values: { fund_status: "erreur" } });
+  });
+
+  it("complète les OPCVM d'une séance importée avant leur prise en charge", async () => {
+    pdf.fundPages = fundPages();
+    const { db, rpcCalls, runs } = fakeDb({ "2026-12-14": { bond_status: "ok", fund_status: null } });
+    const res = await importUploadedBoc(db, PDF_BYTES, { now });
+    expect(res).toMatchObject({ outcome: "importe", imported: ["2026-12-14"] });
+    expect(rpcCalls.map((c) => c.fn)).toEqual(["import_boc_funds"]);
+    expect(res.message).toContain("données ajoutées : 135 OPCVM");
     expect(runs[0]).toMatchObject({ outcome: "importe" });
   });
 

@@ -24,6 +24,12 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 16 décembre 202
 
 ## Fait récemment
 
+- OPCVM (Marché > OPCVM) : les 135 FCP et SICAV publiés dans le BOC, classés par catégorie
+  (actions, obligations, diversifiés, autres codes du BOC), filtres FCP / SICAV, périodicité et
+  société de gestion ; fiche par fonds (valeur liquidative, historique, société de gestion agréée,
+  actualités liées) ; nouveaux fonds et fonds sortis détectés automatiquement à chaque BOC.
+- BOC : un écart d'arrondi de 1 FCFA par ligne dans les totaux des obligations (BOC du 9 décembre
+  2026) ne bloque plus leur lecture.
 - Obligations (Marché > Obligations) : liste de toutes les obligations cotées avec filtres, fiche par
   obligation (caractéristiques, coupons, amortissement, historique des séances, actualités liées),
   nouvelles cotations et premières cotations annoncées, mises à jour automatiquement avec chaque BOC

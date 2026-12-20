@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatDate, todayISO } from "@/lib/format";
 import { BOC_FILE_RE, BOC_LISTING_URL, bocVersion, parseBocListing, type BocListingEntry } from "@/lib/market/boc/listing";
 import { BocFormatError, parseBoc, validateBoc } from "@/lib/market/boc/parse";
-import { extractPdfPages } from "@/lib/market/boc/pdf";
+import { extractBocPdf } from "@/lib/market/boc/pdf";
 import { countryFromSymbol, displayNameFromBoc, sectorFromCode, slugify } from "@/lib/market/boc/reference";
 import type { BocData } from "@/lib/market/boc/types";
 import { isProvisionalSource } from "@/lib/market/session-source";
@@ -11,6 +11,7 @@ import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
 import { importBocBonds, readBocBonds, syncBondsPage, type BondsRead } from "./bonds";
+import { importBocFunds, readBocFunds, type FundsRead } from "./funds";
 import { insertInChunks, subscriptionsOf } from "./notifications";
 import { importProvisionalSession } from "./provisional-session";
 
@@ -125,19 +126,24 @@ async function downloadPdf(entry: BocListingEntry): Promise<Uint8Array> {
   }
 }
 
-/** Lecture du texte d'un bulletin PDF : actions et indices, puis obligations (lecture séparée, non bloquante). */
-async function readBoc(bytes: Uint8Array): Promise<{ boc: BocData; bonds: BondsRead }> {
-  const pages = await extractPdfPages(bytes);
+type BocRead = { boc: BocData; bonds: BondsRead; funds: FundsRead };
+
+/**
+ * Lecture du texte d'un bulletin PDF : actions et indices, puis obligations et OPCVM
+ * (lectures séparées, non bloquantes pour les actions).
+ */
+async function readBoc(bytes: Uint8Array): Promise<BocRead> {
+  const { pages, fundPages, fundError } = await extractBocPdf(bytes);
   const boc = parseBoc(pages);
-  return { boc, bonds: readBocBonds(pages, boc.market) };
+  return { boc, bonds: readBocBonds(pages, boc.market), funds: readBocFunds(fundPages, boc.sessionDate, fundError) };
 }
 
 /**
  * Contrôles d'un bulletin lu, puis enregistrement (cours, indices, synthèse de séance), puis
- * obligations. Une anomalie dans les obligations n'empêche pas l'import des actions : elle est
- * notée dans le journal et la séance reste à compléter.
+ * obligations et OPCVM. Une anomalie dans ces deux parties n'empêche pas l'import des actions :
+ * elle est notée dans le journal et la séance reste à compléter.
  */
-async function saveBoc(db: Service, read: { boc: BocData; bonds: BondsRead }, sourceUrl: string, expectedDate?: string) {
+async function saveBoc(db: Service, read: BocRead, sourceUrl: string, expectedDate?: string) {
   const { boc } = read;
   const problems = validateBoc(boc, expectedDate);
   if (problems.length) throw new BocFormatError(problems.join(" "));
@@ -152,12 +158,14 @@ async function saveBoc(db: Service, read: { boc: BocData; bonds: BondsRead }, so
   if (error) throw new Error(`Enregistrement impossible : ${error.message}`);
   const r = data as { prices?: number; created_securities?: number; purged_demo?: boolean } | null;
   const bonds = await importBocBonds(db, boc.sessionDate!, read.bonds);
+  const funds = await importBocFunds(db, boc.sessionDate!, read.funds);
   const summary =
     `Séance du ${formatDate(boc.sessionDate!)} : ${r?.prices ?? 0} cours, ${payload.indices.length} indices` +
     (r?.created_securities ? `, ${r.created_securities} nouvelle(s) société(s)` : "") +
     (r?.purged_demo ? ". Données de démonstration supprimées." : ".") +
-    bonds.note;
-  return { sessionDate: boc.sessionDate!, summary, bonds };
+    bonds.note +
+    funds.note;
+  return { sessionDate: boc.sessionDate!, summary, bonds, funds };
 }
 
 /** Obligations illisibles dans un bulletin importé : une alerte par jour aux administrateurs. */
@@ -166,6 +174,16 @@ async function alertBondsProblem(db: Service, sessionDate: string, today: string
     db,
     `Obligations du BOC du ${formatDate(sessionDate)} non importées`,
     "Les cours des actions ont été importés, mais pas ceux des obligations (présentation du bulletin modifiée ?). Détail dans Admin > Sources.",
+    today,
+  );
+}
+
+/** Valeurs liquidatives des OPCVM illisibles dans un bulletin importé : une alerte par jour. */
+async function alertFundsProblem(db: Service, sessionDate: string, today: string) {
+  await alertAdmins(
+    db,
+    `OPCVM du BOC du ${formatDate(sessionDate)} non importés`,
+    "Les cours des actions ont été importés, mais pas les valeurs liquidatives des OPCVM (présentation du bulletin modifiée ?). Détail dans Admin > Sources.",
     today,
   );
 }
@@ -361,10 +379,11 @@ export async function importLatestBoc(
     try {
       const note = provisional(entry) ? "Remplace les cours provisoires — " : isNewer(entry) ? "Version corrigée publiée par la BRVM — " : "";
       const bytes = await downloadPdf(entry);
-      const { summary, bonds } = await saveBoc(db, await readBoc(bytes), entry.url, entry.date);
+      const { summary, bonds, funds } = await saveBoc(db, await readBoc(bytes), entry.url, entry.date);
       imported.push(entry.date);
       await logRun(db, trigger, "importe", `${note}${summary}`, entry.date);
       if (!bonds.ok) await alertBondsProblem(db, entry.date, today);
+      if (!funds.ok) await alertFundsProblem(db, entry.date, today);
     } catch (error) {
       const formatProblem = error instanceof BocFormatError;
       const message = `${entry.title} : ${error instanceof Error ? redactErrorMessage(error.message, 1500) : "erreur inconnue"}`;
@@ -393,8 +412,26 @@ export async function importLatestBoc(
 }
 
 /**
- * Entretien des obligations en fin de passage, s'il reste le temps (10 s entre deux requêtes) :
- * 1. obligations du dernier bulletin importé quand elles n'ont pas encore été lues (bulletin
+ * Obligations et OPCVM d'une séance déjà importée, relus dans son bulletin. Par défaut, chaque
+ * partie dont l'état n'est pas « ok » est importée ; `needed` restreint ce choix. Renvoie null
+ * quand rien n'était à compléter ; `ok` vaut vrai si au moins une partie a été enregistrée.
+ */
+async function completeSession(
+  db: Service,
+  date: string,
+  read: BocRead,
+  status: { bond_status: string | null; fund_status: string | null },
+  needed: (status: string | null) => boolean = (s) => s !== "ok",
+) {
+  const bonds = needed(status.bond_status) ? await importBocBonds(db, date, read.bonds) : null;
+  const funds = needed(status.fund_status) ? await importBocFunds(db, date, read.funds) : null;
+  if (!bonds && !funds) return null;
+  return { ok: Boolean(bonds?.ok || funds?.ok), note: (bonds?.note ?? "") + (funds?.note ?? ""), bonds, funds };
+}
+
+/**
+ * Entretien des obligations et des OPCVM en fin de passage, s'il reste le temps (10 s entre deux requêtes) :
+ * 1. obligations et OPCVM du dernier bulletin importé quand ils n'ont pas encore été lus (bulletin
  *    importé avant leur prise en charge) : le PDF est relu une seule fois ;
  * 2. page « Cours obligations » de brvm.org (au plus toutes les 2 heures) : noms complets, dates
  *    d'émission, derniers coupons payés, cours d'une séance dont le bulletin n'est pas encore publié,
@@ -407,22 +444,29 @@ async function maintainBonds(db: Service, trigger: Trigger, started: number, tod
   if (Date.now() - started < RUN_BUDGET_MS - PDF_TIMEOUT_MS - CRAWL_DELAY_MS) {
     const { data: sessions } = await db
       .from("market_sessions")
-      .select("session_date, source_url, bond_status")
+      .select("session_date, source_url, bond_status, fund_status")
       .order("session_date", { ascending: false })
       .limit(5);
     const last = (sessions ?? []).find((s) => !isProvisionalSource(s.source_url));
     // PDF de la séance : lien enregistré, ou (bulletin envoyé par un administrateur) celui de la liste de brvm.org
     const pdfUrl = last?.source_url && BOC_FILE_RE.test(last.source_url) ? last.source_url : entries.find((e) => e.date === last?.session_date)?.url;
-    if (last && last.bond_status === null && pdfUrl) {
+    if (last && (last.bond_status === null || last.fund_status === null) && pdfUrl) {
       await pause();
       try {
         const read = await readBoc(await downloadPdf({ date: last.session_date, url: pdfUrl, title: "" }));
         if (read.boc.sessionDate !== last.session_date) throw new BocFormatError("date du bulletin différente de la séance enregistrée.");
-        const bonds = await importBocBonds(db, last.session_date, read.bonds);
-        await logRun(db, trigger, bonds.ok ? "importe" : "format_inconnu", `Obligations de la séance du ${formatDate(last.session_date)} :${bonds.note}`, last.session_date);
-        if (!bonds.ok) await alertBondsProblem(db, last.session_date, today);
+        // Une partie en erreur n'est pas relue à chaque passage : seulement celle jamais lue
+        const done = await completeSession(db, last.session_date, read, {
+          bond_status: last.bond_status ?? "a_lire",
+          fund_status: last.fund_status ?? "a_lire",
+        }, (status) => status === "a_lire");
+        if (done) {
+          await logRun(db, trigger, done.ok ? "importe" : "format_inconnu", `Rattrapage de la séance du ${formatDate(last.session_date)} :${done.note}`, last.session_date);
+          if (done.bonds && !done.bonds.ok) await alertBondsProblem(db, last.session_date, today);
+          if (done.funds && !done.funds.ok) await alertFundsProblem(db, last.session_date, today);
+        }
       } catch (error) {
-        const message = `Obligations de la séance du ${formatDate(last.session_date)} : ${error instanceof Error ? redactErrorMessage(error.message) : "erreur inconnue"}`;
+        const message = `Rattrapage de la séance du ${formatDate(last.session_date)} (obligations, OPCVM) : ${error instanceof Error ? redactErrorMessage(error.message) : "erreur inconnue"}`;
         await logRun(db, trigger, "erreur", message, last.session_date);
       }
     }
@@ -494,17 +538,21 @@ export async function importUploadedBoc(db: Service, bytes: Uint8Array, opts: { 
     const date = boc.sessionDate;
     if (!date) throw new BocFormatError("Date de séance introuvable : ce fichier n'est pas un Bulletin Officiel de la Cote de la BRVM.");
     if (date > today) throw new BocFormatError(`Date de séance (${formatDate(date)}) postérieure à aujourd'hui.`);
-    const { data: existing } = await db.from("market_sessions").select("session_date, source_url, bond_status").eq("session_date", date).maybeSingle();
+    const { data: existing } = await db
+      .from("market_sessions")
+      .select("session_date, source_url, bond_status, fund_status")
+      .eq("session_date", date)
+      .maybeSingle();
     // Des cours provisoires (pages de brvm.org) sont remplacés par le bulletin ; une séance du BOC, jamais
     if (existing && !isProvisionalSource(existing.source_url)) {
-      // Seules les obligations manquantes de cette séance sont alors complétées
-      if (existing.bond_status !== "ok") {
-        const bonds = await importBocBonds(db, date, read.bonds);
-        const message = bonds.ok
-          ? `La séance du ${formatDate(date)} était déjà importée ; obligations ajoutées :${bonds.note}`
-          : `La séance du ${formatDate(date)} est déjà importée.${bonds.note}`;
-        await logRun(db, "administrateur", bonds.ok ? "importe" : "format_inconnu", `${label} : ${message}`, date);
-        return { outcome: bonds.ok ? "importe" : "format_inconnu", imported: bonds.ok ? [date] : [], message };
+      // Seules les obligations et les OPCVM manquants de cette séance sont alors complétés
+      const done = await completeSession(db, date, read, existing);
+      if (done) {
+        const message = done.ok
+          ? `La séance du ${formatDate(date)} était déjà importée ; données ajoutées :${done.note}`
+          : `La séance du ${formatDate(date)} est déjà importée.${done.note}`;
+        await logRun(db, "administrateur", done.ok ? "importe" : "format_inconnu", `${label} : ${message}`, date);
+        return { outcome: done.ok ? "importe" : "format_inconnu", imported: done.ok ? [date] : [], message };
       }
       const message = `La séance du ${formatDate(date)} est déjà importée : rien n'a été modifié.`;
       await logRun(db, "administrateur", "a_jour", `${label} : ${message}`, date);

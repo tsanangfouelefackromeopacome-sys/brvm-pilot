@@ -5,7 +5,7 @@ test.describe("Membre", () => {
   test("les pages de l'espace membre respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(240_000);
     const pages = [
-      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/ma-selection", "/portefeuille", "/dividendes",
+      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/ma-selection", "/portefeuille", "/dividendes",
       "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
       "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
@@ -33,6 +33,22 @@ test.describe("Membre", () => {
     await expect(page.getByText(/Aucune obligation enregistrée|Toutes les obligations cotées/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Comprendre une obligation" })).toBeVisible();
     await page.goto("/marche/obligations/zzzz-o999");
+    await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+  });
+
+  test("l'onglet OPCVM du marché s'ouvre ; un fonds inconnu mène à une page introuvable", async ({ page }) => {
+    await page.goto("/marche/obligations");
+    const tabs = page.getByRole("navigation", { name: "Rubriques du marché" });
+    await tabs.getByRole("link", { name: "OPCVM" }).click();
+    await expect(page).toHaveURL(/\/marche\/opcvm$/);
+    await expect(page.getByRole("heading", { level: 1, name: "OPCVM : FCP et SICAV" })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: "OPCVM" })).toHaveAttribute("aria-current", "page");
+    // Base de test : aucun fonds tant qu'aucun BOC réel n'est importé
+    await expect(page.getByText(/Aucun OPCVM enregistré|Tous les OPCVM publiés dans le BOC/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comprendre les OPCVM" })).toBeVisible();
+    await page.goto("/marche/opcvm/fcp-inconnu-zzz");
+    await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+    await page.goto("/marche/opcvm/Pas%20valide");
     await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
   });
 

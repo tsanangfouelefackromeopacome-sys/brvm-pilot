@@ -388,6 +388,24 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
 - Pas de rendement actuariel : il dépend du calendrier d'amortissement, qui n'est pas publié dans le
   BOC. Seul un « rendement courant » indicatif est affiché, avec son mode de calcul.
 
+## OPCVM : seulement les valeurs liquidatives publiées dans le BOC (20 décembre 2026)
+
+- Source unique des VL : la rubrique « OPCVM » du BOC. La page « Valeurs liquidatives » de
+  brvm.org n'en donne aucune (et compte des lignes de test : « Asset Corp », « BankCorp »…) ; elle
+  n'est donc pas utilisée, et un fonds absent du BOC n'est pas affiché.
+- Les fiches de fonds ne sont pas copiées des sites d'agrégation (Sika Finance, Richbourse) : la
+  présentation par catégorie s'en inspire, les chiffres viennent uniquement du BOC.
+- Classement par le code du BOC, jamais par le nom du fonds ; les codes absents de la légende du BOC
+  sont montrés tels quels plutôt qu'interprétés.
+- Pas de niveau de risque, ni de « capitalisation / distribution », ni de performance 1 an / 3 ans :
+  le BOC ne les publie pas. Les performances sur 1 et 3 ans pourront être calculées quand
+  l'historique enregistré couvrira ces durées. La performance « par an en moyenne » n'est affichée
+  que si la date d'origine date d'au moins un an.
+- Table `funds` identifiée par le nom normalisé (`name_key`) : le BOC ne donne pas de code aux fonds.
+  Adresse de la fiche : `/marche/opcvm/fcp-soaga-epargne-actions`.
+- Noms abrégés des sociétés de gestion (« NSIA AM », « SGCAMWA »…) reliés à la liste de l'AMF-UMOA
+  par une table de correspondance vérifiée ; sans correspondance sûre, aucun lien n'est affiché.
+
 ## Tests
 
 | Niveau | Outil | Ce qu'il garantit |
