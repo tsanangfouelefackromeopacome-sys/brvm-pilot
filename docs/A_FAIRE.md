@@ -9,7 +9,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
 | 1 | **Clé API Anthropic** | Faire fonctionner l'Assistant PILOT IA (aujourd'hui « non configuré ») | console.anthropic.com, puis Vercel : `ANTHROPIC_API_KEY` (type Secret) |
 | 2 | **Nom de domaine** (ex. brvmpilot.com) | Adresse professionnelle du site, nécessaire aussi pour les e-mails | Vercel > Settings > Domains |
 | 3 | **Service d'envoi d'e-mails** (Resend) | Confirmer les inscriptions, mot de passe oublié, messages aux abonnés | resend.com, puis Vercel : `RESEND_API_KEY`, `EMAIL_FROM` |
-| 4 | **Mentions légales : adresse de l'éditeur** (nom, NIU et directeur de la publication renseignés le 20 décembre 2026 d'après l'attestation d'immatriculation ; e-mail de contact facultatif, le formulaire suffit) | Obligatoire ; jamais inventée | Vercel : `LEGAL_ADDRESS` |
+| 4 | **Mentions légales** : fait le 20 décembre 2026 (éditeur, NIU, adresse, directeur de la publication) ; reste facultatif un e-mail de contact public, le formulaire suffit | — | Vercel : `LEGAL_CONTACT_EMAIL` si souhaité |
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
@@ -25,8 +25,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
 2. **Après l'étape 2 (nom de domaine)** : brancher le domaine (Vercel, adresses de retour de
    Supabase, plan du site, e-mails), rediriger l'ancienne adresse.
-3. **Après les étapes 1, 4 et 5** : tester l'assistant IA en ligne, remplir les mentions légales,
-   intégrer le logo.
+3. **Après les étapes 1 et 5** : tester l'assistant IA en ligne, intégrer le logo.
 
 ## Application mobile (App Store et Play Store) — plan
 
@@ -51,6 +50,8 @@ Points d'attention :
 
 ## Fait récemment
 
+- Mentions légales et confidentialité complétées (20 décembre 2026) d'après l'attestation
+  d'immatriculation fiscale : éditeur, NIU, adresse (Akwa, Douala, Cameroun), directeur de la publication.
 - Jeton Vercel remplacé et vérifié (20 décembre 2026) : lecture des réglages et des mises en ligne de
   nouveau possible. Elle confirme que la clé Anthropic et le service d'e-mails ne sont pas encore réglés.
 - OPCVM (Marché > OPCVM) : les 135 FCP et SICAV publiés dans le BOC, classés par catégorie
