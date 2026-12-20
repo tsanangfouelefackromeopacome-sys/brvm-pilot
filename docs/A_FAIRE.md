@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 16 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -16,11 +16,39 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 16 décembre 202
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
 | 10 | **Google Search Console** (facultatif) | Faire connaître le site à Google plus vite (le plan du site est prêt) | search.google.com/search-console : ajouter l'adresse du site, la vérifier, puis Sitemaps > `sitemap.xml` |
+| 11 | **Jeton Vercel** à remplacer (refusé depuis le 20 décembre 2026) | Permettre à Claude de vérifier les réglages et les déploiements (les mises en ligne continuent sans lui) | Vercel > Account Settings > Tokens, puis environnement Claude > Network secrets > « Vercel - jeton de déploiement » |
+| 12 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
+| 13 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
 
 ## À faire par Claude (prochaines étapes)
 
 1. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
+2. **Après l'étape 2 (nom de domaine)** : brancher le domaine (Vercel, adresses de retour de
+   Supabase, plan du site, e-mails), rediriger l'ancienne adresse.
+3. **Après les étapes 1, 4 et 5** : tester l'assistant IA en ligne, remplir les mentions légales,
+   intégrer le logo.
+
+## Application mobile (App Store et Play Store) — plan
+
+Point de départ : le site est déjà une application web installable (manifeste, icônes, notifications).
+Il s'installe aujourd'hui depuis le navigateur du téléphone (Android : menu > « Installer
+l'application » ; iPhone : Safari > Partager > « Sur l'écran d'accueil »).
+
+| Étape | Contenu | À faire par Roméo | À faire par Claude |
+|---|---|---|---|
+| 1. Android (Play Store) | Application Android qui ouvre BRVM PILOT en plein écran (Trusted Web Activity) | Nom de domaine définitif ; compte Google Play Console (25 USD, une fois) ; 12 testeurs pendant 14 jours si compte personnel récent | Fichier de liaison du domaine, application signée, fiche du store (textes, captures), formulaires « sécurité des données » et « fonctionnalités financières » |
+| 2. iPhone (App Store) | Application iPhone (Capacitor) avec de vraies fonctions natives : notifications, partage | Compte Apple Developer (99 USD par an) ; un Mac ou un service de compilation en ligne | Projet iPhone, notifications natives, fiche App Store, réponses aux questions de vérification d'Apple |
+| Les deux | Choix du compte : personnel (votre nom affiché) ou entreprise (société immatriculée + numéro D-U-N-S gratuit) | Décider ; demander le D-U-N-S si entreprise | — |
+
+Points d'attention :
+- Ventes : dans les applications des stores, un achat numérique (Premium, e-book) doit passer par
+  le paiement d'Apple ou de Google (commission de 15 % pour les petits éditeurs). Conseil : pas
+  d'achat dans les applications au départ ; l'achat reste sur le site, le membre se connecte avec
+  son compte déjà Premium. À revérifier au moment du dépôt (règles changeantes).
+- Apple refuse les applications qui ne sont qu'un site web « emballé » : il faut des fonctions
+  natives (notifications, partage) et présenter clairement l'application comme éducative.
+- Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
 
