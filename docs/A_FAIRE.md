@@ -9,7 +9,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
 | 1 | **Clé API Anthropic** | Faire fonctionner l'Assistant PILOT IA (aujourd'hui « non configuré ») | console.anthropic.com, puis Vercel : `ANTHROPIC_API_KEY` (type Secret) |
 | 2 | **Nom de domaine** (ex. brvmpilot.com) | Adresse professionnelle du site, nécessaire aussi pour les e-mails | Vercel > Settings > Domains |
 | 3 | **Service d'envoi d'e-mails** (Resend) | Confirmer les inscriptions, mot de passe oublié, messages aux abonnés | resend.com, puis Vercel : `RESEND_API_KEY`, `EMAIL_FROM` |
-| 4 | **Mentions légales** : nom de l'éditeur, statut, adresse, e-mail de contact, directeur de publication | Obligatoire ; jamais inventé | Vercel : variables `LEGAL_*` (voir `.env.example`) |
+| 4 | **Mentions légales : adresse de l'éditeur** (nom, NIU et directeur de la publication renseignés le 20 décembre 2026 d'après l'attestation d'immatriculation ; e-mail de contact facultatif, le formulaire suffit) | Obligatoire ; jamais inventée | Vercel : `LEGAL_ADDRESS` |
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |

@@ -14,4 +14,4 @@ export function legalInfo() {
   };
 }
 
-export const LEGAL_UPDATED_AT = "2026-12-11";
+export const LEGAL_UPDATED_AT = "2026-12-20";
