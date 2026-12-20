@@ -16,9 +16,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
 | 10 | **Google Search Console** (facultatif) | Faire connaître le site à Google plus vite (le plan du site est prêt) | search.google.com/search-console : ajouter l'adresse du site, la vérifier, puis Sitemaps > `sitemap.xml` |
-| 11 | **Jeton Vercel** à remplacer (refusé depuis le 20 décembre 2026) | Permettre à Claude de vérifier les réglages et les déploiements (les mises en ligne continuent sans lui) | Vercel > Account Settings > Tokens, puis environnement Claude > Network secrets > « Vercel - jeton de déploiement » |
-| 12 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
-| 13 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
+| 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
+| 12 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
 
 ## À faire par Claude (prochaines étapes)
 
@@ -52,6 +51,8 @@ Points d'attention :
 
 ## Fait récemment
 
+- Jeton Vercel remplacé et vérifié (20 décembre 2026) : lecture des réglages et des mises en ligne de
+  nouveau possible. Elle confirme que la clé Anthropic et le service d'e-mails ne sont pas encore réglés.
 - OPCVM (Marché > OPCVM) : les 135 FCP et SICAV publiés dans le BOC, classés par catégorie
   (actions, obligations, diversifiés, autres codes du BOC), filtres FCP / SICAV, périodicité et
   société de gestion ; fiche par fonds (valeur liquidative, historique, société de gestion agréée,
