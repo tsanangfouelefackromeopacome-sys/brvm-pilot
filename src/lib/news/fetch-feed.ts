@@ -11,7 +11,15 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 3;
 
-export class FeedFetchError extends Error {}
+export class FeedFetchError extends Error {
+  /** Code HTTP renvoyé par le site du flux, quand il a répondu. */
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 function isPrivateIPv4(ip: string) {
   const [a, b] = ip.split(".").map(Number);
@@ -77,7 +85,7 @@ export async function fetchFeed(url: string): Promise<string> {
       target = assertPublicHttpsUrl(new URL(loc, target).toString());
       continue;
     }
-    if (!res.ok) throw new FeedFetchError(`Le flux a répondu avec le code ${res.status}.`);
+    if (!res.ok) throw new FeedFetchError(`Le flux a répondu avec le code ${res.status}.`, res.status);
     return readLimited(res);
   }
   throw new FeedFetchError("Trop de redirections.");

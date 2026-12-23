@@ -240,6 +240,11 @@ export function channelFeedUrl(channelId: string) {
   return `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
 }
 
+/** Playlist automatique « vidéos mises en ligne » d'une chaîne (UC… devient UU…). */
+export function channelUploadsPlaylist(channelId: string) {
+  return `UU${channelId.slice(2)}`;
+}
+
 /** Flux RSS d'une playlist : ses 15 premières vidéos, dans l'ordre choisi par son auteur. */
 export function playlistFeedUrl(playlistId: string) {
   return `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`;
@@ -363,6 +368,18 @@ export function parseVideoDetails(json: unknown): YoutubeVideoDetails[] {
     });
   }
   return out;
+}
+
+const playlistsSchema = z.object({
+  items: z.array(z.object({ snippet: z.object({ title: z.string().default(""), channelTitle: z.string().default("") }).optional() })).default([]),
+});
+
+/** Titre et chaîne d'une playlist, lus dans une réponse playlists.list (part=snippet). */
+export function parsePlaylistInfo(json: unknown): { title: string; author: string } | null {
+  const p = playlistsSchema.safeParse(json);
+  const s = p.success ? p.data.items[0]?.snippet : undefined;
+  const title = clean(s?.title ?? "", 150);
+  return s && title ? { title, author: clean(s.channelTitle, 120) } : null;
 }
 
 const channelsSchema = z.object({ items: z.array(z.object({ id: z.string(), snippet: z.object({ title: z.string().default("") }).optional() })).default([]) });

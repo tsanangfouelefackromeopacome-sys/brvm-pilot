@@ -60,7 +60,7 @@ export default async function AdminVideothequePage({ searchParams }: { searchPar
           </p>
           <p className={hasKey ? "text-positive" : "text-muted-foreground"}>
             {hasKey
-              ? "Clé YouTube configurée : les vidéos « BRVM » des autres chaînes sont aussi recherchées sur tout YouTube, et l'historique de chaque chaîne suivie est repris une fois (une chaîne par passage)."
+              ? "Clé YouTube configurée : les vidéos « BRVM » des autres chaînes sont aussi recherchées sur tout YouTube, et l'historique de chaque chaîne suivie est repris une fois (une chaîne par passage). Si YouTube ne sert pas le flux RSS d'une chaîne, ses dernières vidéos sont lues avec la clé."
               : "Clé YouTube non configurée : seules les chaînes ci-dessous sont lues (les 15 dernières vidéos de chaque chaîne à chaque passage). Ajoutez YOUTUBE_API_KEY dans Vercel pour chercher sur tout YouTube."}
           </p>
           <RunVideoCollectionButton />

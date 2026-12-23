@@ -50,6 +50,10 @@ Points d'attention :
 
 ## Fait récemment
 
+- **23 décembre 2026 (matin)** : vidéothèque — YouTube répondait « erreur 503 » sur les flux RSS de toutes les
+  chaînes (panne de son côté, constatée aussi hors de Vercel). Quand un flux ne répond pas, les 15 dernières
+  vidéos de la chaîne sont maintenant lues avec la clé YouTube (2 unités de quota par chaîne et par heure) ;
+  l'ajout d'un parcours passe aussi par la clé. Message d'erreur plus clair quand il n'y a pas de clé.
 - **23 décembre 2026 (nuit)** : entrée « Offres et abonnement » dans le menu (groupe Compte), nouvelle page
   `/abonnement` avec les formules détaillées comme sur la page Tarifs (formule en cours signalée, offres
   incluses, achat, activation) ; l'ancienne adresse `/profil/abonnement` y mène ; guide PDF mis à jour.

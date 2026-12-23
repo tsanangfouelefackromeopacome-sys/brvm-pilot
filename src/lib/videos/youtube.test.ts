@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  channelUploadsPlaylist,
   classifyVideo,
   formatDuration,
   isBrvmVideo,
@@ -10,6 +11,7 @@ import {
   isoDurationSeconds,
   parseChannel,
   parseChannelInput,
+  parsePlaylistInfo,
   parsePlaylistPage,
   parseSearchIds,
   parseVideoDetails,
@@ -190,5 +192,18 @@ describe("parcours (playlists)", () => {
     expect(parseFeedInfo(feed)).toEqual({ title: "INITIATION BRVM", author: "L'ECOLE DE LA BOURSE" });
     expect(parseFeedInfo("<html>erreur</html>")).toBeNull();
     expect(parseFeedInfo("pas du xml <<<")).toBeNull();
+  });
+});
+
+describe("secours par l'API YouTube", () => {
+  it("donne la playlist des vidéos mises en ligne d'une chaîne", () => {
+    expect(channelUploadsPlaylist("UC0e442RfqOmEntsPWsASx6A")).toBe("UU0e442RfqOmEntsPWsASx6A");
+  });
+
+  it("lit le titre et la chaîne d'une playlist (playlists.list)", () => {
+    expect(parsePlaylistInfo({ items: [{ snippet: { title: "Initiation BRVM", channelTitle: "Chaîne test" } }] })).toEqual({ title: "Initiation BRVM", author: "Chaîne test" });
+    expect(parsePlaylistInfo({ items: [] })).toBeNull();
+    expect(parsePlaylistInfo({ items: [{ snippet: { title: "" } }] })).toBeNull();
+    expect(parsePlaylistInfo("pas du json")).toBeNull();
   });
 });

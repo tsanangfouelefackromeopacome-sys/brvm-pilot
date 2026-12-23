@@ -3,19 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { fetchFeed } from "@/lib/news/fetch-feed";
 import {
   classifyVideo,
   parseChannelInput,
-  parseFeedInfo,
   parsePlaylistInput,
   parseVideoInput,
-  playlistFeedUrl,
   VIDEO_THEME_CODES,
   type VideoTheme,
 } from "@/lib/videos/youtube";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
-import { collectBrvmVideos, lookupVideo, resolveChannelHandle, youtubeApiKey } from "@/server/jobs/videos";
+import { collectBrvmVideos, lookupPlaylistInfo, lookupVideo, resolveChannelHandle, youtubeApiKey } from "@/server/jobs/videos";
 import type { ActionResult } from "../types";
 
 const DENIED: ActionResult = { ok: false, error: "Accès réservé aux administrateurs." };
@@ -35,8 +32,11 @@ export async function runVideoCollectionAction(): Promise<ActionResult> {
   await logAdminAction(ctx, "videotheque_collecte", "brvm_videos", null, { ajoutees: r.added, erreurs: r.errors.length });
   refresh();
   const summary = `${r.added} nouvelle${r.added > 1 ? "s" : ""} vidéo${r.added > 1 ? "s" : ""}, ${r.channels} chaîne${r.channels > 1 ? "s" : ""} lue${r.channels > 1 ? "s" : ""}${r.playlists ? `, ${r.playlists} parcours relu${r.playlists > 1 ? "s" : ""}` : ""}.`;
+  const relay = r.viaApi
+    ? ` YouTube ne sert plus les flux RSS pour le moment : ${r.viaApi === 1 ? "la chaîne a été lue" : `${r.viaApi} chaînes ont été lues`} avec la clé YouTube.`
+    : "";
   if (r.errors.length && !r.channels && !r.added) return { ok: false, error: r.errors[0] };
-  return { ok: true, message: r.errors.length ? `${summary} Attention : ${r.errors[0]}` : summary };
+  return { ok: true, message: `${summary}${relay}${r.errors.length ? ` Attention : ${r.errors[0]}` : ""}` };
 }
 
 /** Ajoute une chaîne YouTube à suivre (identifiant « UC… », lien /channel/…, ou « @nom » avec la clé API). */
@@ -174,7 +174,7 @@ export async function addVideoPlaylistAction(input: { url: string; description?:
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
   const playlistId = parsePlaylistInput(parsed.data.url);
   if (!playlistId) return { ok: false, error: "Lien non reconnu : collez le lien d'une playlist YouTube (il contient « list=PL… »)." };
-  const info = parseFeedInfo(await fetchFeed(playlistFeedUrl(playlistId)).catch(() => ""));
+  const info = await lookupPlaylistInfo(playlistId);
   if (!info || info.title.length < 3) return { ok: false, error: "Playlist introuvable sur YouTube (elle doit être publique)." };
   const { data: last } = await ctx.supabase.from("video_playlists").select("position").order("position", { ascending: false }).limit(1).maybeSingle();
   const { data, error } = await ctx.supabase

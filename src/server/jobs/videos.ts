@@ -6,9 +6,12 @@ import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
 import {
   channelFeedUrl,
+  channelUploadsPlaylist,
   classifyVideo,
   isBrvmVideo,
   parseChannel,
+  parseFeedInfo,
+  parsePlaylistInfo,
   parsePlaylistPage,
   parseSearchIds,
   parseVideoDetails,
@@ -24,7 +27,9 @@ type Service = SupabaseClient<Database>;
  * Collecte de la vidéothèque BRVM (tâche planifiée chaque heure).
  *
  * 1. Flux RSS publics des chaînes suivies (sans clé) : la chaîne du fondateur et
- *    les chaînes ajoutées par l'administration.
+ *    les chaînes ajoutées par l'administration. Si YouTube ne sert pas le flux (panne
+ *    de son côté) et que la clé existe, les 15 dernières vidéos de la chaîne sont lues
+ *    par l'API à la place (2 unités de quota par chaîne).
  *    Puis les parcours (playlists choisies par l'administration), relus une fois par jour,
  *    dans l'ordre fixé par leur auteur.
  * 2. Si YOUTUBE_API_KEY est configurée : recherche des vidéos récentes qui parlent
@@ -41,6 +46,8 @@ const REFRESH_AFTER_DAYS = 25;
 const PLAYLISTS_PER_RUN = 3;
 const PLAYLIST_REFRESH_HOURS = 20;
 const PLAYLIST_MAX_PAGES = 4; // 200 vidéos par parcours au plus
+/** Autant de vidéos que le flux RSS d'une chaîne quand l'API le remplace. */
+const RSS_FALLBACK_COUNT = 15;
 /** Deux recherches à tour de rôle : environ 2 400 unités de quota par jour sur 10 000. */
 const SEARCH_QUERIES = ["BRVM", '"Bourse Régionale des Valeurs Mobilières"'];
 
@@ -51,6 +58,8 @@ export interface VideoCollectResult {
   updated: number;
   removed: number;
   apiKey: boolean;
+  /** Chaînes lues par l'API parce que leur flux RSS ne répondait pas. */
+  viaApi: number;
   errors: string[];
 }
 
@@ -60,6 +69,8 @@ export function youtubeApiKey() {
 }
 
 class YoutubeApiError extends Error {}
+/** Chaîne illisible : message déjà rédigé pour l'administration. */
+export class ChannelReadError extends Error {}
 
 async function api(path: string, params: Record<string, string>, key: string): Promise<unknown> {
   const url = new URL(`${API}/${path}`);
@@ -97,8 +108,39 @@ async function videoDetails(ids: string[], key: string): Promise<YoutubeVideoDet
   return out;
 }
 
+/** Message d'un flux RSS refusé : une panne de YouTube est dite comme telle. */
+function feedErrorText(e: unknown) {
+  if (e instanceof FeedFetchError && e.status && e.status >= 500) {
+    return `YouTube ne sert pas le flux RSS de la chaîne pour le moment (erreur ${e.status} de son côté).`;
+  }
+  if (e instanceof FeedFetchError && e.status === 404) return "Flux RSS introuvable : chaîne supprimée ou identifiant erroné.";
+  return errorText(e);
+}
+
+/**
+ * Dernières vidéos d'une chaîne : son flux RSS public, ou, si YouTube ne le sert pas et que la
+ * clé existe, ses 15 dernières vidéos publiques lues par l'API. Lève une ChannelReadError
+ * (message pour l'administration) si aucune des deux voies ne répond.
+ */
+export async function readChannelVideos(channelId: string, key: string | null): Promise<{ videos: (YoutubeVideo | YoutubeVideoDetails)[]; viaApi: boolean }> {
+  try {
+    return { videos: parseYoutubeFeed(await fetchFeed(channelFeedUrl(channelId))), viaApi: false };
+  } catch (feedError) {
+    if (!key) throw new ChannelReadError(feedErrorText(feedError));
+    try {
+      const { ids } = parsePlaylistPage(
+        await api("playlistItems", { part: "contentDetails", playlistId: channelUploadsPlaylist(channelId), maxResults: String(RSS_FALLBACK_COUNT) }, key),
+      );
+      const videos = (await videoDetails(ids, key)).filter((v) => v.privacy === "public" && v.live === "none");
+      return { videos, viaApi: true };
+    } catch (apiError) {
+      throw new ChannelReadError(`${feedErrorText(feedError)} Secours par la clé YouTube impossible : ${errorText(apiError)}`);
+    }
+  }
+}
+
 function errorText(e: unknown) {
-  if (e instanceof YoutubeApiError || e instanceof FeedFetchError) return e.message;
+  if (e instanceof YoutubeApiError || e instanceof FeedFetchError || e instanceof ChannelReadError) return e.message;
   if (e instanceof Error) return e.name === "TimeoutError" ? "YouTube n'a pas répondu à temps." : redactErrorMessage(e.message).slice(0, 280);
   return "Erreur inconnue";
 }
@@ -201,7 +243,7 @@ async function collectPlaylist(db: Service, p: { id: string; playlist_id: string
 export async function collectBrvmVideos(db: Service, passage = 0): Promise<VideoCollectResult> {
   const started = Date.now();
   const key = youtubeApiKey();
-  const result: VideoCollectResult = { channels: 0, playlists: 0, added: 0, updated: 0, removed: 0, apiKey: Boolean(key), errors: [] };
+  const result: VideoCollectResult = { channels: 0, playlists: 0, added: 0, updated: 0, removed: 0, apiKey: Boolean(key), viaApi: 0, errors: [] };
   const keep = (n: { added: number; updated: number }) => {
     result.added += n.added;
     result.updated += n.updated;
@@ -216,11 +258,12 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
     .limit(CHANNELS_PER_RUN);
   const founderChannel = (channels ?? []).find((c) => c.is_founder)?.channel_id ?? null;
 
-  // 1. Flux RSS des chaînes suivies
+  // 1. Flux RSS des chaînes suivies (l'API prend le relais si YouTube ne sert pas le flux)
   for (const c of channels ?? []) {
     if (Date.now() - started > TIME_BUDGET_MS) break;
     try {
-      const videos = parseYoutubeFeed(await fetchFeed(channelFeedUrl(c.channel_id)));
+      const { videos, viaApi } = await readChannelVideos(c.channel_id, key);
+      if (viaApi) result.viaApi++;
       const rows = videos.filter((v) => isBrvmVideo(v.title, v.description, { founder: c.is_founder })).map((v) => toRow(v, c.is_founder, "chaine"));
       keep(await saveVideos(db, rows));
       const title = videos[0]?.channelTitle;
@@ -280,7 +323,7 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
       // d'abord, puis une autre à chaque passage) : les 500 dernières vidéos, avec le même filtre.
       const backfill = (channels ?? []).find((c) => !c.backfilled_at);
       if (backfill && Date.now() - started < TIME_BUDGET_MS) {
-        const uploads = `UU${backfill.channel_id.slice(2)}`;
+        const uploads = channelUploadsPlaylist(backfill.channel_id);
         let page: string | null = null;
         const all: string[] = [];
         for (let i = 0; i < 10; i++) {
@@ -363,6 +406,21 @@ export async function resolveChannelHandle(handle: string): Promise<{ channelId:
   const key = youtubeApiKey();
   if (!key) return null;
   return parseChannel(await api("channels", { part: "snippet", forHandle: `@${handle}` }, key));
+}
+
+/**
+ * Titre et chaîne d'une playlist ajoutée par l'administration : par l'API si la clé existe,
+ * sinon (ou si l'API échoue) par son flux RSS public.
+ */
+export async function lookupPlaylistInfo(playlistId: string): Promise<{ title: string; author: string } | null> {
+  const key = youtubeApiKey();
+  if (key) {
+    const info = await api("playlists", { part: "snippet", id: playlistId, maxResults: "1" }, key)
+      .then(parsePlaylistInfo)
+      .catch(() => null);
+    if (info) return info;
+  }
+  return parseFeedInfo(await fetchFeed(playlistFeedUrl(playlistId)).catch(() => ""));
 }
 
 /** Détails d'une vidéo ajoutée à la main (API si la clé existe, sinon page oEmbed publique). */
