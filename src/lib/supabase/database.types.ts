@@ -1465,6 +1465,9 @@ isOneToOne: false
 "grant_store_purchase":
 { Args: { "p_purchase_id": string,"p_user_id": string }; Returns: string
                            },
+"has_essentiel_access":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "has_premium_access":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1487,6 +1490,12 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: {
               "code": string,"is_demo": boolean,"last_sync_at": string,"name": string,"provider": string,"status": string
             }[]
+                           },
+"plan_rank":
+{ Args: { "p_code": string }; Returns: number
+                           },
+"prepare_access_period":
+{ Args: { "p_months": number,"p_plan_code": string,"p_user_id": string }; Returns: Record<string, unknown>
                            },
 "purchase_code_key":
 { Args: { "p_code": string }; Returns: string

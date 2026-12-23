@@ -9,6 +9,7 @@ import { formatFCFA } from "@/lib/format";
 import { COACHING_SLUG, EBOOK_SLUG, getProduct, parseAuthorizedTestimonials, parseFaq } from "@/server/queries/commerce";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/ebook" },
   title: "La BRVM pour les Nuls — l'ebook",
   description: "Le guide simple et pratique pour comprendre la BRVM, éviter les erreurs des débutants et préparer son premier investissement.",
 };

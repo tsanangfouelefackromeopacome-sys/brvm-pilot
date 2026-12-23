@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email";
-import { checkChariowKey } from "@/lib/store/chariow";
+import { PAID_PLAN_CODES } from "@/lib/payments/plans";
+import { chariowProductIdFromUrl, checkChariowKey } from "@/lib/store/chariow";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { zodFieldErrors, type ActionResult } from "../types";
 
@@ -71,7 +72,7 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
 
 const grantSchema = z.object({
   userId: z.uuid(),
-  planCode: z.enum(["premium", "expert"]),
+  planCode: z.enum(PAID_PLAN_CODES),
   months: z.coerce.number().int().min(1).max(12),
   note: z.string().trim().max(300).optional(),
 });
@@ -117,11 +118,14 @@ export async function updatePlanAction(input: z.input<typeof planSchema>): Promi
   const parsed = planSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Valeurs invalides.", fieldErrors: zodFieldErrors(parsed.error.issues) };
   const v = parsed.data;
+  // Le lien du produit Chariow contient son identifiant (prd_…) : il sert à reconnaître
+  // automatiquement les ventes de cette offre (activation sans intervention).
+  const storeProductId = v.purchaseUrl ? chariowProductIdFromUrl(v.purchaseUrl) : null;
   const { error } = await ctx.supabase
     .from("subscription_plans")
-    .update({ price_fcfa: v.priceFcfa, purchase_url: v.purchaseUrl, is_active: v.isActive })
+    .update({ price_fcfa: v.priceFcfa, purchase_url: v.purchaseUrl, is_active: v.isActive, ...(storeProductId ? { store_product_id: storeProductId } : {}) })
     .eq("id", v.planId);
-  if (error) return { ok: false, error: "Enregistrement impossible." };
+  if (error) return { ok: false, error: error.code === "23505" ? "Ce produit Chariow est déjà associé à une autre offre." : "Enregistrement impossible." };
   await logAdminAction(ctx, "offre_modifiee", "subscription_plan", v.planId, { prix: v.priceFcfa, lien: Boolean(v.purchaseUrl), active: v.isActive });
   revalidatePath("/tarifs");
   revalidatePath("/profil/abonnement");

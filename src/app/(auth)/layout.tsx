@@ -1,5 +1,6 @@
 import { Logo } from "@/components/brand/logo";
 import { Disclaimer } from "@/components/common/disclaimer";
+import { BackButton } from "@/components/layout/back-button";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -20,7 +21,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Disclaimer className="relative max-w-md" />
       </aside>
       <main id="contenu" className="flex flex-col px-4 py-8 sm:px-8">
-        <Logo className="mb-10 lg:hidden" />
+        <div className="mb-6 flex items-center justify-between gap-3 lg:mb-0">
+          <BackButton home="/" />
+          <Logo className="lg:hidden" />
+        </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">{children}</div>
       </main>
     </div>

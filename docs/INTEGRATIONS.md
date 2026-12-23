@@ -10,18 +10,20 @@ simulée.
 |---|---|
 | `AI_PROVIDER` | `anthropic` (défaut) ou `aucun` pour désactiver l'assistant |
 | `ANTHROPIC_API_KEY` | Clé API (Claude Console, https://console.anthropic.com, rubrique API Keys) |
-| `AI_MODEL` | `claude-opus-5-5` par défaut |
-| `AI_DAILY_LIMIT_FREE` / `AI_DAILY_LIMIT_PREMIUM` | Messages par utilisateur et par jour (10 et 60 par défaut) |
+| `AI_MODEL` | `claude-haiku-5-5` par défaut (le moins coûteux : 0,10 $ / 0,50 $ par million de jetons) |
+| `AI_EFFORT` | `low` par défaut (le plus rapide) ; `medium` ou `high` pour des réponses plus réfléchies |
+| `AI_DAILY_LIMIT_FREE` / `AI_DAILY_LIMIT_ESSENTIEL` / `AI_DAILY_LIMIT_PREMIUM` | Questions par membre et par jour : 10 (Gratuit, seulement tant que l'offre Essentiel n'est pas ouverte), 15 (Essentiel) et 60 (Premium et Accompagnement) par défaut |
 
 Fonctionnement (`src/lib/ai/`) :
 
 - Les appels partent uniquement du serveur (`/api/assistant`, Server Actions). La clé n'est jamais
   envoyée au navigateur.
-- Réflexion adaptative, effort `medium`.
-- **Repli automatique côté serveur activé** (`fallbacks: "default"`, en-tête bêta
-  `server-side-fallback-2026-07-01`) : si le modèle principal décline une demande, l'API la rejoue sur
-  un modèle de repli. Une réponse refusée (`stop_reason: "refusal"`) est signalée à l'utilisateur, sans
-  contenu inventé.
+- Réflexion adaptative ; effort `AI_EFFORT` (`low` par défaut) pour l'assistant, `low` pour la
+  citation du jour, `medium` pour les propositions éditoriales.
+- **Repli automatique côté serveur** (`fallbacks: "default"`, en-tête bêta
+  `server-side-fallback-2026-07-01`) : envoyé seulement si `AI_MODEL` est un modèle qui l'accepte
+  (Opus 5.x, Sonnet 5.5/5.6, Fable, Mythos). Claude Haiku 5.5 ne l'accepte pas. Une réponse refusée
+  (`stop_reason: "refusal"`) est signalée à l'utilisateur, sans contenu inventé.
 - Le prompt système impose le cadre : éducation financière, pas de recommandation d'achat ou de vente
   personnalisée, pas de cours inventés, rappel des risques.
 - Le résumé du portefeuille n'est transmis au modèle **que si l'utilisateur l'a autorisé** (Profil,
@@ -35,6 +37,17 @@ Fonctionnement (`src/lib/ai/`) :
 
 Activation : renseignez `ANTHROPIC_API_KEY` dans `.env.local` (local) ou dans les variables Vercel
 (production), puis redémarrez ou redéployez.
+
+### Offre Essentiel (1 500 FCFA) et accès à l'assistant
+
+L'assistant et la rubrique Vidéos BRVM sont réservés aux offres Essentiel, Premium et
+Accompagnement **dès que l'offre Essentiel est ouverte** (Administration > Paiements : offre
+active, lien Chariow renseigné, prix > 0). Tant qu'elle ne l'est pas, ils restent ouverts à tous
+(limite `AI_DAILY_LIMIT_FREE`). Contrôle côté serveur (`src/lib/access/plan-access.ts`) et en base
+(`has_essentiel_access()`, migration `20261230000100_offre_essentiel.sql`). Les achats se cumulent
+sans perte de jours : un Essentiel acheté pendant un Premium commence à la fin du Premium ; un
+Premium acheté pendant un Essentiel reporte les jours d'Essentiel restants après le Premium.
+Textes de la boutique : `docs/CHARIOW_OFFRES.md`. Guide PDF : `docs/guide/` (`node scripts/guide-pdf.mjs`).
 
 ## Données de marché
 

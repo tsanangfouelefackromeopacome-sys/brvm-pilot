@@ -13,6 +13,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { setUserSuspendedAction } from "@/server/actions/admin/users";
+import { isPaidPlanCode, PAID_PLAN_CODES } from "@/lib/payments/plans";
 
 export const metadata: Metadata = { title: "Utilisateurs · Administration" };
 
@@ -33,8 +34,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     p_offset: (page - 1) * PAGE_SIZE,
   });
   const total = Number(users?.[0]?.total_count ?? 0);
-  const { data: paidPlans } = await supabase.from("subscription_plans").select("code, name").in("code", ["premium", "expert"]).order("position");
-  const planChoices = (paidPlans ?? []).map((p) => ({ code: p.code as "premium" | "expert", name: p.name }));
+  const { data: paidPlans } = await supabase.from("subscription_plans").select("code, name").in("code", [...PAID_PLAN_CODES]).order("position");
+  const planChoices = (paidPlans ?? []).flatMap((p) => (isPaidPlanCode(p.code) ? [{ code: p.code, name: p.name }] : []));
   const href = (p: number) => {
     const u = new URLSearchParams();
     if (search) u.set("q", search);

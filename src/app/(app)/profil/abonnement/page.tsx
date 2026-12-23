@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock, FileDown } from "lucide-react";
 import Link from "next/link";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { SectionCard } from "@/components/common/section-card";
@@ -8,8 +8,9 @@ import { StorePurchaseClaim } from "@/components/subscription/store-purchase-cla
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatFCFA } from "@/lib/format";
+import { USER_GUIDE_PDF } from "@/lib/guide";
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, paymentChannels } from "@/lib/payments/config";
-import { planPriceSuffix } from "@/lib/payments/plans";
+import { isPaidPlanCode, planPriceSuffix, planRank, type PaidPlanCode } from "@/lib/payments/plans";
 import { chariowConfigured, chariowPulseConfigured } from "@/lib/store/chariow";
 import { createClient } from "@/lib/supabase/server";
 import { cancelSubscriptionRequestAction } from "@/server/actions/subscription";
@@ -27,12 +28,16 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
     supabase.from("payments").select("id, purpose, amount_fcfa, provider, provider_reference, status, created_at").order("created_at", { ascending: false }).limit(20),
     supabase.rpc("has_premium_access"),
   ]);
-  const active = subscriptions?.find((s) => s.status === "active" && (!s.ends_at || s.ends_at > new Date().toISOString()));
+  const now = new Date().toISOString();
+  const current = (subscriptions ?? []).filter((s) => s.status === "active" && (!s.ends_at || s.ends_at > now));
+  // Accès en cours le plus élevé ; un accès Essentiel acheté pendant un accès Premium commence après lui
+  const active = current.filter((s) => !s.starts_at || s.starts_at <= now).sort((a, b) => planRank(b.subscription_plans?.code) - planRank(a.subscription_plans?.code))[0];
+  const upcoming = current.find((s) => s.starts_at && s.starts_at > now);
   const pending = subscriptions?.find((s) => s.status === "en_attente");
-  const paidPlans = plans.filter((p) => p.price_fcfa > 0 && (p.code === "premium" || p.code === "expert"));
+  const paidPlans = plans.filter((p) => p.price_fcfa > 0 && isPaidPlanCode(p.code));
   const options = paidPlans
     .map((p) => ({
-      code: p.code as "premium" | "expert",
+      code: p.code as PaidPlanCode,
       name: p.name,
       priceLabel: `${formatFCFA(p.price_fcfa)} ${planPriceSuffix(p.billing_period, p.price_fcfa) ?? ""}`.trim(),
       channels: paymentChannels(p),
@@ -55,8 +60,14 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
             <p className="mt-1 text-sm text-muted-foreground">
               {active
                 ? `Actif depuis le ${formatDate(active.starts_at)}${active.ends_at ? ` · jusqu'au ${formatDate(active.ends_at)}` : ""}`
-                : roleLabel ?? "Accès aux fonctionnalités essentielles, sans limite de durée."}
+                : roleLabel ?? "Accès aux fonctionnalités gratuites, sans limite de durée."}
             </p>
+            {upcoming && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Ensuite : {upcoming.subscription_plans?.name} du {formatDate(upcoming.starts_at)}
+                {upcoming.ends_at ? ` au ${formatDate(upcoming.ends_at)}` : ""}
+              </p>
+            )}
           </div>
           <Link href="/tarifs" className="text-sm font-medium text-gold-text hover:underline">
             Comparer les formules
@@ -78,7 +89,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         </SectionCard>
       ) : options.length ? (
         <SectionCard
-          title={active ? "Renouveler ou changer de formule" : "Activer Premium ou l'Accompagnement"}
+          title={active ? "Renouveler ou changer de formule" : "Activer une offre"}
           description={
             active
               ? "Chaque achat donne 12 mois d'accès ; un nouvel achat s'ajoute à la durée restante. Achat sur la boutique sécurisée Chariow — aucune donnée de carte n'est saisie sur BRVM PILOT."
@@ -105,7 +116,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
           </p>
         </SectionCard>
       ) : (
-        <SectionCard title="Activer Premium ou l'Accompagnement">
+        <SectionCard title="Activer une offre">
           <p className="text-sm text-muted-foreground">
             L'achat en ligne n'est pas encore ouvert. En attendant, toutes les fonctionnalités gratuites restent accessibles ;{" "}
             <Link href="/contact" className="font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
@@ -134,6 +145,12 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         ) : (
           <p className="text-sm text-muted-foreground">Aucun paiement enregistré.</p>
         )}
+      </SectionCard>
+
+      <SectionCard title="Guide d'utilisation" description="Toutes les fonctionnalités de l'application expliquées pas à pas, à garder sur votre téléphone.">
+        <a href={USER_GUIDE_PDF} download className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
+          <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 12 pages)
+        </a>
       </SectionCard>
     </div>
   );

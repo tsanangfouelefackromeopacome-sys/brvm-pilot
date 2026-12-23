@@ -13,8 +13,11 @@ const serverSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().optional(),
   AI_PROVIDER: z.enum(["anthropic", "aucun"]).default("anthropic"),
   ANTHROPIC_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().default("claude-opus-5-5"),
+  AI_MODEL: z.string().default("claude-haiku-5-5"),
+  /** Effort de l'assistant : low = le plus rapide et le moins coûteux */
+  AI_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
   AI_DAILY_LIMIT_FREE: z.coerce.number().int().positive().default(10),
+  AI_DAILY_LIMIT_ESSENTIEL: z.coerce.number().int().positive().default(15),
   AI_DAILY_LIMIT_PREMIUM: z.coerce.number().int().positive().default(60),
   // boc : Bulletin Officiel de la Cote publié par la BRVM (gratuit) ; brvm_officiel : flux licencié
   MARKET_DATA_PROVIDER: z.enum(["demo", "boc", "brvm_officiel"]).default("demo"),

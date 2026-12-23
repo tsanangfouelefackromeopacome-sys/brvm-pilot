@@ -17,6 +17,25 @@ const securityHeaders = [
 ];
 // La Content-Security-Policy (avec nonce par requête) est posée par src/proxy.ts.
 
+/**
+ * Anciennes adresses du site, déjà diffusées (réseaux sociaux, messages, QR codes).
+ * Elles redirigent définitivement (308) vers l'adresse officielle, en gardant la page
+ * et les paramètres demandés. Les routes /api/ ne sont pas redirigées : les
+ * notifications de vente Chariow et les tâches planifiées continuent d'arriver
+ * même si elles visent encore une ancienne adresse.
+ */
+const LEGACY_HOSTS = ["brvmpilot.vercel.app", "brvm-pilot-gamma.vercel.app"];
+
+function canonicalOrigin() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+    if (url.protocol !== "https:" || LEGACY_HOSTS.includes(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
@@ -29,6 +48,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async redirects() {
+    const origin = canonicalOrigin();
+    if (!origin) return [];
+    return LEGACY_HOSTS.map((host) => ({
+      source: "/:path((?!api/|_next/).*)",
+      has: [{ type: "host" as const, value: host.replace(/\./g, "\\.") }],
+      destination: `${origin}/:path`,
+      permanent: true,
+    }));
   },
 };
 

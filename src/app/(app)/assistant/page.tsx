@@ -9,6 +9,7 @@ import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { EssentielLock } from "@/components/subscription/essentiel-lock";
 import { buttonVariants } from "@/components/ui/button";
 import { getAiProvider } from "@/lib/ai/provider";
 import { getAiUsage } from "@/lib/ai/usage";
@@ -56,6 +57,15 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     getAiUsage(supabase),
   ]);
   if (conversationId && !current) notFound();
+
+  if (usage.locked && usage.access.essentielPlan) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Apprendre" title="Assistant PILOT IA" description="Posez vos questions sur la BRVM et l'investissement : PILOT vous répond simplement, en quelques secondes." />
+        <EssentielLock feature="L'Assistant PILOT IA" plan={usage.access.essentielPlan} />
+      </div>
+    );
+  }
 
   const list = (
     <ul className="space-y-1">

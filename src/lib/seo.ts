@@ -12,6 +12,7 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: "w
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/tarifs", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ebook", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/lexique", priority: 0.7, changeFrequency: "weekly" },
   { path: "/contact", priority: 0.5, changeFrequency: "yearly" },
   { path: "/mentions-legales", priority: 0.3, changeFrequency: "yearly" },
   { path: "/conditions", priority: 0.3, changeFrequency: "yearly" },

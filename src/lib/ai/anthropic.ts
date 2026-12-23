@@ -3,10 +3,18 @@ import Anthropic from "@anthropic-ai/sdk";
 import { AiProviderError, type AiProvider, type AiRequest, type AiResult } from "./types";
 
 /**
+ * Modèles qui acceptent le repli automatique côté serveur (`fallbacks`).
+ * Claude Haiku 5.5 ne l'accepte pas : un refus y est géré par l'application (message affiché).
+ */
+export function supportsServerFallback(model: string) {
+  return /^claude-(opus-5|sonnet-5-[56]|fable-|mythos-)/.test(model);
+}
+
+/**
  * Implémentation Anthropic (Claude) du fournisseur d'IA.
  * - Clé API lue côté serveur uniquement (jamais exposée au navigateur).
- * - Réflexion adaptative + effort explicite.
- * - Repli serveur automatique (server-side fallback) si le modèle principal décline.
+ * - Réflexion adaptative + effort explicite (« low » pour les réponses rapides et économiques).
+ * - Repli serveur automatique (server-side fallback) seulement sur les modèles qui le proposent.
  * - stop_reason « refusal » géré explicitement.
  */
 export class AnthropicProvider implements AiProvider {
@@ -30,9 +38,10 @@ export class AnthropicProvider implements AiProvider {
       cache_control: { type: "ephemeral" as const },
       system,
       thinking: { type: "adaptive" as const },
-      output_config: { effort: "medium" as const },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default" as const,
+      output_config: { effort: req.effort ?? "medium" },
+      ...(supportsServerFallback(this.model)
+        ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+        : {}),
       messages: req.messages.map((m) => ({ role: m.role, content: m.content })),
     };
   }

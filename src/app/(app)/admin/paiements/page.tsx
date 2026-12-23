@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Paiements · Administration" };
 
+/** Offre achetée sur la boutique */
+const PLAN_LABEL: Record<string, string> = { essentiel: "Essentiel", premium: "Premium + e-book", expert: "Accompagnement" };
+
 /** Ce que l'application a fait d'une notification de la boutique */
 const PULSE_RESULT: Record<string, string> = {
   active: "Accès activé (même adresse e-mail)",
@@ -39,7 +42,7 @@ export default async function AdminPaymentsPage() {
       .select("id, purpose, amount_fcfa, provider, provider_reference, status, confirmed_via, created_at, profiles!payments_user_id_fkey(email)")
       .order("created_at", { ascending: false })
       .limit(50),
-    supabase.from("subscription_plans").select("id, code, name, price_fcfa, purchase_url, is_active").order("position"),
+    supabase.from("subscription_plans").select("id, code, name, price_fcfa, purchase_url, is_active, store_product_id").order("position"),
   ]);
   const [{ data: purchases }, { data: deliveries }] = await Promise.all([
     supabase
@@ -89,7 +92,13 @@ export default async function AdminPaymentsPage() {
             ?.filter((p) => p.code !== "gratuit")
             .map((p) => (
               <div key={p.id}>
-                <p className="mb-2 text-sm font-medium">{p.name}</p>
+                <p className="mb-2 text-sm font-medium">
+                  {p.name}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    · {p.store_product_id ? `produit Chariow ${p.store_product_id} : ventes reconnues automatiquement` : "aucun produit Chariow associé : collez le lien du produit (https://…/prd_…)"}
+                    {p.code === "essentiel" && !p.is_active ? " · offre fermée : l'assistant et les vidéos restent ouverts à tous" : ""}
+                  </span>
+                </p>
                 <PlanSettingsForm plan={p} />
               </div>
             ))}
@@ -121,7 +130,7 @@ export default async function AdminPaymentsPage() {
                 {purchases.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                     <span className="min-w-0">
-                      <span className="font-mono text-xs">{p.sale_id}</span> · {p.plan_code === "expert" ? "Accompagnement" : "Premium + e-book"}
+                      <span className="font-mono text-xs">{p.sale_id}</span> · {PLAN_LABEL[p.plan_code] ?? p.plan_code}
                       {p.amount != null ? ` · ${p.amount} ${p.currency ?? ""}` : ""}
                       <span className="block truncate text-xs text-muted-foreground">
                         {formatDateTime(p.sold_at ?? p.created_at)} · acheteur : {p.customer_email ?? "adresse non transmise"}

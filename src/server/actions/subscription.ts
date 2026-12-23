@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
+import { isPaidPlanCode } from "@/lib/payments/plans";
 import { ChariowError, findPaidSale, purchaseCodeKey, purchaseCodeSchema } from "@/lib/store/chariow";
 import { rateLimit } from "@/lib/rate-limit";
 import { subscriptionRequestSchema, type SubscriptionRequestInput } from "@/lib/validation/subscription";
@@ -50,8 +51,6 @@ export async function cancelSubscriptionRequestAction(id: string): Promise<Actio
   return { ok: true, message: "Demande annulée." };
 }
 
-const PLAN_CODES = ["premium", "expert"] as const;
-
 /** Message d'erreur des fonctions d'activation (contrôles en base) */
 function claimError(code: string | undefined): string | null {
   if (code === "BP001" || code === "23505") return "Ce numéro de commande a déjà servi à activer un autre compte. Chaque achat n'active qu'un seul compte : contactez le fondateur si c'est une erreur.";
@@ -71,7 +70,7 @@ function claimError(code: string | undefined): string | null {
 export async function claimStorePurchaseAction(code: string, planCode: string = "premium"): Promise<ActionResult> {
   const parsed = purchaseCodeSchema.safeParse(code);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Code invalide.", fieldErrors: { code: [parsed.error.issues[0]?.message ?? "Code invalide."] } };
-  const plan = (PLAN_CODES as readonly string[]).includes(planCode) ? planCode : "premium";
+  const plan = isPaidPlanCode(planCode) ? planCode : "premium";
   const supabase = await createClient();
   const {
     data: { user },

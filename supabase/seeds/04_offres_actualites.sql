@@ -35,13 +35,14 @@ insert into public.subscription_plans (code, name, description, price_fcfa, bill
        'Bilan de la séance chaque soir', 'BRVM Inspiration au quotidien', 'Lexique complet',
        'Académie : tous les parcours Débutant'], null, 1, null),
 ('premium', 'Premium + e-book', 'Achetez l''e-book « La BRVM pour les Nuls » et débloquez Premium dans BRVM PILOT.', 5000, 'aucun', false,
- array['Tout le plan Gratuit', 'E-books « La BRVM pour les Nuls » et « Comment investir à la BRVM »',
-       'Toute l''Académie : parcours Intermédiaire et Expert', 'Assistant PILOT IA étendu', 'Alertes dividendes',
-       'Archives complètes de BRVM Inspiration'], 'https://digitalagency.mychariow.shop/prd_zdl29x', 2, 'prd_zdl29x'),
+ array['Tout le plan Essentiel : Assistant PILOT IA et Vidéos BRVM', 'E-books « La BRVM pour les Nuls » et « Comment investir à la BRVM »',
+       'Toute l''Académie : parcours Intermédiaire et Expert', 'Assistant PILOT IA étendu : plus de questions chaque jour', 'Alertes dividendes',
+       'Archives complètes de BRVM Inspiration'], 'https://digitalagency.mychariow.shop/prd_zdl29x', 3, 'prd_zdl29x'),
 ('expert', 'Accompagnement', 'De zéro à votre premier investissement à la BRVM, accompagné pas à pas.', 30000, 'aucun', false,
  array['Tout le plan Premium + e-book', 'Mise en relation avec une SGI pour ouvrir votre compte-titres',
                    'Stratégie définie ensemble selon votre profil et vos objectifs',
-                   'Liste d''actions à étudier, établie ensemble selon votre profil', 'Outils de suivi de portefeuille'], 'https://digitalagency.mychariow.shop/prd_m9s4lf', 3, 'prd_m9s4lf');
+                   'Liste d''actions à étudier, établie ensemble selon votre profil', 'Outils de suivi de portefeuille'], 'https://digitalagency.mychariow.shop/prd_m9s4lf', 4, 'prd_m9s4lf');
+-- L'offre Essentiel (position 2) est créée, désactivée, par la migration 20261230000100_offre_essentiel.sql
 
 -- Actualités : plus d'exemples de démonstration. Les publications officielles de la BRVM et de
 -- l'AMF-UMOA sont collectées automatiquement (migration 21, tâche /api/cron/actus).

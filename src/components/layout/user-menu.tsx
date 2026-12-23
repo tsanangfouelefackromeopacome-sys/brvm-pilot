@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, ShieldCheck, UserCog } from "lucide-react";
+import { BadgeCheck, FileDown, LogOut, ShieldCheck, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { USER_GUIDE_PDF } from "@/lib/guide";
 import { signOutAction } from "@/server/actions/auth";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -52,6 +53,12 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => router.push("/profil")}>
           <UserCog /> Profil et paramètres
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/profil/abonnement")}>
+          <BadgeCheck /> Mon abonnement
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => window.open(USER_GUIDE_PDF, "_blank", "noopener")}>
+          <FileDown /> Guide d&apos;utilisation (PDF)
         </DropdownMenuItem>
         {role === "administrateur" && (
           <DropdownMenuItem onClick={() => router.push("/admin")}>

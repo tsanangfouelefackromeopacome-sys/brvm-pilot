@@ -17,7 +17,12 @@ const getTerm = cache(async (slug: string) => {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const term = await getTerm((await params).slug);
   if (!term) return { title: "Terme introuvable" };
-  return { title: `${term.term} — définition simple`, description: term.simple_definition };
+  return {
+    title: `${term.term} — définition simple`,
+    description: term.simple_definition,
+    alternates: { canonical: `/lexique/${term.slug}` },
+    openGraph: { title: `${term.term} — définition simple · BRVM PILOT`, description: term.simple_definition, type: "article" },
+  };
 }
 
 export default async function PublicTermPage({ params }: { params: Params }) {

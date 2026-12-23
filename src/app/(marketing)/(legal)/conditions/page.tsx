@@ -4,7 +4,7 @@ import { DISCLAIMER_TEXT } from "@/components/common/disclaimer";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { LEGAL_UPDATED_AT } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Conditions d'utilisation", description: "Règles d'utilisation de la plateforme éducative BRVM PILOT." };
+export const metadata: Metadata = { title: "Conditions d'utilisation", description: "Règles d'utilisation de la plateforme éducative BRVM PILOT.", alternates: { canonical: "/conditions" } };
 
 export default function ConditionsPage() {
   return (
@@ -47,7 +47,7 @@ export default function ConditionsPage() {
       <LegalSection title="5. Formules et paiements">
         <ul>
           <li>
-            La formule Gratuit est accessible sans limite de durée. Les offres « Premium + e-book » et « Accompagnement » sont décrites sur la page{" "}
+            La formule Gratuit est accessible sans limite de durée. Les offres « Essentiel », « Premium + e-book » et « Accompagnement » sont décrites sur la page{" "}
             <Link href="/tarifs" className="text-gold-text underline underline-offset-2 hover:decoration-2">
               Tarifs
             </Link>

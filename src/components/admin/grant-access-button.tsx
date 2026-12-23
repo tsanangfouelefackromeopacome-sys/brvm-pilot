@@ -8,10 +8,11 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { PaidPlanCode } from "@/lib/payments/plans";
 import { grantSubscriptionAction } from "@/server/actions/admin/payments";
 
 interface PlanChoice {
-  code: "premium" | "expert";
+  code: PaidPlanCode;
   name: string;
 }
 

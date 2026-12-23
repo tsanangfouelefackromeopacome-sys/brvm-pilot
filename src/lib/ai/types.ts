@@ -23,8 +23,12 @@ export interface AiRequest {
   context?: string;
   messages: AiChatMessage[];
   maxTokens: number;
+  /** Profondeur de réflexion : « low » = le plus rapide et le moins coûteux (défaut : medium) */
+  effort?: AiEffort;
   signal?: AbortSignal;
 }
+
+export type AiEffort = "low" | "medium" | "high";
 
 export interface AiProvider {
   readonly id: string;

@@ -10,7 +10,7 @@ type Plan = Database["public"]["Tables"]["subscription_plans"]["Row"];
 
 export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole?: string }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className={cn("grid gap-4 md:grid-cols-2", plans.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
       {plans.map((plan) => {
         const featured = plan.code === "premium";
         return (

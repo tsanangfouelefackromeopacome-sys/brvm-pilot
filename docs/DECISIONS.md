@@ -117,9 +117,12 @@ signés (voir INTEGRATIONS.md).
 
 ## Assistant IA
 
-- Abstraction `AiProvider` (`src/lib/ai`). L'implémentation Anthropic utilise `claude-opus-5-5`, la
-  réflexion adaptative, un effort `medium` (réponses pédagogiques, latence maîtrisée) et le **repli
-  automatique côté serveur** (`fallbacks: "default"`).
+- Abstraction `AiProvider` (`src/lib/ai`). Depuis décembre 2026, l'implémentation Anthropic utilise
+  **`claude-haiku-5-5`** (choix du fondateur : le modèle le moins coûteux, environ 1 FCFA par question),
+  la réflexion adaptative et un effort `low` pour l'assistant et la citation du jour (réponses rapides),
+  `medium` pour les propositions éditoriales de l'admin. Claude Haiku 5.5 n'a pas de repli côté
+  serveur : le paramètre `fallbacks` n'est envoyé qu'aux modèles qui l'acceptent (Opus 5.x, Sonnet
+  5.5/5.6, Fable, Mythos) ; un refus affiche un message neutre à l'utilisateur.
 - Le prompt système interdit de recommander l'achat ou la vente, d'inventer un cours ou un chiffre, et
   impose de renvoyer vers les sources officielles. Les quotas journaliers sont comptés en base.
 - Le contexte de portefeuille n'est envoyé qu'avec le consentement de l'utilisateur, sous forme de
@@ -405,6 +408,25 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   Adresse de la fiche : `/marche/opcvm/fcp-soaga-epargne-actions`.
 - Noms abrégés des sociétés de gestion (« NSIA AM », « SGCAMWA »…) reliés à la liste de l'AMF-UMOA
   par une table de correspondance vérifiée ; sans correspondance sûre, aucun lien n'est affiché.
+
+## Offre Essentiel, nom de domaine, bouton Retour et référencement (23 décembre 2026)
+
+- **Offre Essentiel (1 500 FCFA, 12 mois)** : Assistant PILOT IA (15 questions par jour) et Vidéos
+  BRVM. Créée désactivée : l'administrateur l'ouvre en collant le lien Chariow et en cochant
+  « Active ». Tant qu'elle est fermée, rien ne change pour les membres (assistant et vidéos ouverts
+  à tous). Rangs : Essentiel 1, Premium 2, Accompagnement 3 ; les achats se cumulent sans perte de
+  jours (`prepare_access_period`). Activation identique aux autres offres : notification signée de
+  la boutique, numéro de commande vérifié auprès de Chariow, ou validation par l'équipe.
+- **Domaine** : adresse officielle `https://www.brvmpilot.com` (NEXT_PUBLIC_SITE_URL). Les anciennes
+  adresses `brvmpilot.vercel.app` et `brvm-pilot-gamma.vercel.app` redirigent (308) vers la même page
+  du nouveau domaine, sauf `/api/` (notifications Chariow, tâches planifiées) et `/_next/`.
+- **Bouton Retour** sur chaque page : page précédente de l'application, sinon rubrique parente
+  (lien ouvert directement). Masqué quand la page a déjà son propre lien de retour.
+- **Vitesse** : le profil est lu en même temps que la vérification de session ; le compteur de
+  notifications part en parallèle ; les pages publiques lisent la session dans le jeton signé
+  (vérification locale ES256, sans appel réseau).
+- **Référencement** : adresse canonique par page publique, données structurées Organization et
+  WebSite, page publique `/lexique`, codes de validation Google et Bing par variables d'environnement.
 
 ## Tests
 

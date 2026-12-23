@@ -10,7 +10,7 @@ export function ToolShell({ slug, children, description }: { slug: string; child
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Link href="/outils" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <Link data-back-link href="/outils" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <ChevronLeft className="size-4" aria-hidden />
           Tous les outils
         </Link>

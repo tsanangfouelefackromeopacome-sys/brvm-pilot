@@ -38,7 +38,7 @@ export default async function QuotePage({ params }: { params: Params }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <Link href="/inspiration" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link data-back-link href="/inspiration" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> BRVM Inspiration
       </Link>
       <div className="grid items-start gap-6 lg:grid-cols-2">

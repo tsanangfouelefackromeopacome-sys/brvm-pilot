@@ -10,12 +10,13 @@ import { Field, FormAlert } from "@/components/forms/field";
 import { NativeSelect } from "@/components/forms/native-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { PaidPlanCode } from "@/lib/payments/plans";
 import { cn } from "@/lib/utils";
 import { subscriptionRequestSchema, type SubscriptionRequestInput } from "@/lib/validation/subscription";
 import { requestSubscriptionAction } from "@/server/actions/subscription";
 
 interface PlanOption {
-  code: "premium" | "expert";
+  code: PaidPlanCode;
   name: string;
   priceLabel: string;
   externalUrl: string | null;

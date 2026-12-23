@@ -33,6 +33,15 @@ export const purchaseCodeSchema = z
   .refine((v) => /^SAL/i.test(purchaseCodeKey(v)) && purchaseCodeKey(v).length >= 6 && purchaseCodeKey(v).length <= 64, "Le numéro de commande commence par « SAL » (ou « sal_ »). Copiez-le tel qu'il apparaît dans l'e-mail de la boutique.")
   .transform((v) => (/^sal_/i.test(v) ? `sal_${v.slice(4)}` : purchaseCodeKey(v)));
 
+/**
+ * Identifiant du produit (« prd_… ») contenu dans le lien de la boutique, par exemple
+ * https://digitalagency.mychariow.shop/prd_zdl29x → « prd_zdl29x ». Null si absent.
+ */
+export function chariowProductIdFromUrl(url: string): string | null {
+  const match = /\/(prd_[A-Za-z0-9]{2,40})(?:[/?#]|$)/.exec(url);
+  return match ? match[1] : null;
+}
+
 /** Identifiants possibles d'une commande pour l'API (« sal_… ») à partir du code saisi */
 export function saleIdCandidates(code: string): string[] {
   if (/^sal_/i.test(code)) return [`sal_${code.slice(4)}`];

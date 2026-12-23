@@ -8,7 +8,8 @@ import { ASSISTANT_SYSTEM_PROMPT, buildUserContext, conversationTitle } from "@/
 import { getAiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { getAiUsage } from "@/lib/ai/usage";
-import { todayISO } from "@/lib/format";
+import { serverEnv } from "@/lib/env";
+import { formatFCFA, todayISO } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,6 +62,10 @@ export async function POST(request: Request) {
   if (!profile || profile.suspended) return json(403, "Compte indisponible.");
 
   const usage = await getAiUsage(supabase);
+  if (usage.locked) {
+    const price = usage.access.essentielPlan ? ` (${formatFCFA(usage.access.essentielPlan.priceFcfa)} pour 12 mois)` : "";
+    return json(403, `L'assistant PILOT est inclus dans l'offre Essentiel${price}, Premium et l'Accompagnement. Rendez-vous dans Profil > Abonnement pour l'activer.`);
+  }
   if (usage.remaining <= 0) {
     return json(429, `Vous avez atteint votre limite de ${usage.limit} questions aujourd'hui.${usage.premium ? "" : " Passez à Premium pour en poser davantage."}`);
   }
@@ -161,7 +166,7 @@ export async function POST(request: Request) {
       let partial = "";
       try {
         const result = await provider.stream(
-          { system: ASSISTANT_SYSTEM_PROMPT, context, messages: [...history, { role: "user", content: body.message }], maxTokens: 8000, signal: request.signal },
+          { system: ASSISTANT_SYSTEM_PROMPT, context, messages: [...history, { role: "user", content: body.message }], maxTokens: 8000, effort: serverEnv().AI_EFFORT, signal: request.signal },
           (delta) => {
             partial += delta;
             send({ type: "delta", text: delta });

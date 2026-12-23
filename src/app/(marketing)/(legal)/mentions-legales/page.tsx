@@ -5,7 +5,7 @@ import { DISCLAIMER_TEXT } from "@/components/common/disclaimer";
 import { FOUNDER } from "@/lib/founder";
 import { LEGAL_UPDATED_AT, legalInfo } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Mentions légales", description: "Éditeur, hébergement et nature du service BRVM PILOT." };
+export const metadata: Metadata = { title: "Mentions légales", description: "Éditeur, hébergement et nature du service BRVM PILOT.", alternates: { canonical: "/mentions-legales" } };
 
 export default function MentionsLegalesPage() {
   const info = legalInfo();

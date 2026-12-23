@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage, LegalSection, LegalValue } from "@/components/legal/legal-page";
 import { LEGAL_UPDATED_AT, legalInfo } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Politique de confidentialité", description: "Quelles données BRVM PILOT traite, pourquoi, et comment exercer vos droits." };
+export const metadata: Metadata = { title: "Politique de confidentialité", description: "Quelles données BRVM PILOT traite, pourquoi, et comment exercer vos droits.", alternates: { canonical: "/confidentialite" } };
 
 export default function ConfidentialitePage() {
   const info = legalInfo();

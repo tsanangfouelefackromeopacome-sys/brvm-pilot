@@ -45,7 +45,7 @@ export default async function CoursePage({ params }: { params: Promise<{ cours: 
 
   return (
     <div className="space-y-6">
-      <Link href="/academie" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link data-back-link href="/academie" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ChevronLeft className="size-4" aria-hidden /> Académie
       </Link>
 

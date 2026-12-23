@@ -1,9 +1,20 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChariowError, checkChariowKey, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, saleIdCandidates, verifyPulseSignature } from "./chariow";
+import { ChariowError, chariowProductIdFromUrl, checkChariowKey, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, saleIdCandidates, verifyPulseSignature } from "./chariow";
 
 const SECRET = "whsec_test_secret";
 const sign = (body: string, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body, "utf8").digest("hex")}`;
+
+describe("chariowProductIdFromUrl", () => {
+  it("lit l'identifiant du produit dans le lien de la boutique", () => {
+    expect(chariowProductIdFromUrl("https://digitalagency.mychariow.shop/prd_zdl29x")).toBe("prd_zdl29x");
+    expect(chariowProductIdFromUrl("https://digitalagency.mychariow.shop/prd_Ab12cd/?ref=app")).toBe("prd_Ab12cd");
+  });
+  it("renvoie null sans identifiant de produit", () => {
+    expect(chariowProductIdFromUrl("https://digitalagency.mychariow.shop/")).toBeNull();
+    expect(chariowProductIdFromUrl("https://exemple.com/prd_x")).toBeNull();
+  });
+});
 
 describe("verifyPulseSignature", () => {
   // Corps brut tel qu'envoyé (barres obliques échappées, accents) : jamais re-sérialisé

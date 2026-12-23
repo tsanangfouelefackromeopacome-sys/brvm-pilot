@@ -18,6 +18,7 @@ const COLUMNS = [
     links: [
       { href: "/#inspiration", label: "BRVM Inspiration" },
       { href: "/#academie", label: "Académie" },
+      { href: "/lexique", label: "Lexique de la bourse" },
       { href: "/#faq", label: "Questions fréquentes" },
     ],
   },

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,9 +13,38 @@ import { InspirationTeaser } from "@/components/marketing/inspiration-teaser";
 import { MarketOverview } from "@/components/marketing/market-overview";
 import { PricingGrid } from "@/components/marketing/pricing";
 import { SectionHeading } from "@/components/marketing/section-heading";
+import { JsonLd } from "@/components/seo/json-ld";
+import { siteUrl } from "@/lib/site";
 import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 import { getQuoteOfTheDay, resolveVideos } from "@/server/queries/content";
 import { EBOOK_SLUG, getPlans, getProduct } from "@/server/queries/commerce";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** Identité du site pour les moteurs de recherche (nom, logo, langue). */
+function structuredData() {
+  const url = siteUrl();
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${url}/#organisation`,
+      name: "BRVM PILOT",
+      url,
+      logo: `${url}/apple-icon.png`,
+      description: "Plateforme éducative pour comprendre la BRVM, suivre ses investissements et développer sa culture financière.",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${url}/#site`,
+      name: "BRVM PILOT",
+      url,
+      inLanguage: "fr",
+      publisher: { "@id": `${url}/#organisation` },
+    },
+  ];
+}
 
 export default async function HomePage() {
   const [indices, quotes, source, quote, plans, ebook, session] = await Promise.all([
@@ -31,6 +61,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={structuredData()} />
       <Hero />
       <BrvmPresentation />
       <MarketOverview indices={indices} quotes={quotes} lastSyncAt={source?.lastSyncAt ?? null} sourceName={source?.name} session={session} />

@@ -3,12 +3,15 @@ import { Clapperboard, GraduationCap, MonitorPlay, Search } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { EssentielLock } from "@/components/subscription/essentiel-lock";
 import { Pagination } from "@/components/common/pagination";
 import { VideoCard } from "@/components/videos/video-card";
 import { VideoCourse } from "@/components/videos/video-course";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getPlanAccess } from "@/lib/access/plan-access";
 import { requireUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 import { COMMUNITY_LINKS, FOUNDER } from "@/lib/founder";
 import { cn } from "@/lib/utils";
 import { VIDEO_THEMES, type VideoTheme } from "@/lib/videos/youtube";
@@ -23,6 +26,15 @@ const YOUTUBE = COMMUNITY_LINKS.find((l) => l.label === "YouTube");
 
 export default async function VideothequePage({ searchParams }: { searchParams: SP }) {
   await requireUser();
+  const access = await getPlanAccess(await createClient());
+  if (!access.allowed && access.essentielPlan) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Apprendre" title="Vidéos BRVM" description="Toutes les vidéos YouTube qui parlent de la BRVM, réunies au même endroit, classées par thème et à regarder sans quitter l'application." />
+        <EssentielLock feature="La rubrique Vidéos BRVM" plan={access.essentielPlan} />
+      </div>
+    );
+  }
   const sp = await searchParams;
   const theme = sp.theme && sp.theme in VIDEO_THEMES ? (sp.theme as VideoTheme) : undefined;
   const q = (sp.q ?? "").trim().slice(0, 80);

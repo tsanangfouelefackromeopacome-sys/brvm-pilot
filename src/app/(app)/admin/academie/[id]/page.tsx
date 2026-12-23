@@ -43,7 +43,7 @@ export default async function AdminCoursePage({ params }: { params: Promise<{ id
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <Link href="/admin/academie" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <Link data-back-link href="/admin/academie" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-3.5" aria-hidden /> Tous les cours
           </Link>
           <h2 className="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">

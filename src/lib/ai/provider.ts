@@ -13,7 +13,10 @@ export function getAiProvider(): AiProvider | null {
   return cached;
 }
 
-export function aiDailyLimit(premium: boolean) {
+/** Questions par jour selon le niveau d'accès (variables d'environnement, ajustables sans redéployer le code). */
+export function aiDailyLimit(tier: "gratuit" | "essentiel" | "premium") {
   const env = serverEnv();
-  return premium ? env.AI_DAILY_LIMIT_PREMIUM : env.AI_DAILY_LIMIT_FREE;
+  if (tier === "premium") return env.AI_DAILY_LIMIT_PREMIUM;
+  if (tier === "essentiel") return env.AI_DAILY_LIMIT_ESSENTIEL;
+  return env.AI_DAILY_LIMIT_FREE;
 }

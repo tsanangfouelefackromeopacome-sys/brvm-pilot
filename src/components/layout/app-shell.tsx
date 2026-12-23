@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BackButton } from "./back-button";
 import { MobileTabBar } from "./mobile-nav";
 import { SidebarNav } from "./sidebar-nav";
 import { ThemeToggle } from "./theme-toggle";
@@ -67,6 +68,7 @@ export function AppShell({
         </header>
 
         <main id="contenu" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12">
+          <BackButton home="/tableau-de-bord" className="mb-3" />
           {children}
         </main>
       </div>

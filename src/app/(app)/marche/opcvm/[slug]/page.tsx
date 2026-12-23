@@ -44,7 +44,7 @@ export default async function FundPage({ params }: { params: Params }) {
 
   return (
     <div className="space-y-6">
-      <Link href="/marche/opcvm" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link data-back-link href="/marche/opcvm" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> OPCVM
       </Link>
 

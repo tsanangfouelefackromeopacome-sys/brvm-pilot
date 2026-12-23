@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guide d'utilisation — BRVM PILOT</title>
+<!--
+  Source du guide d'utilisation PDF (public/guide/guide-utilisation-brvm-pilot.pdf).
+  Pour régénérer le PDF après une modification : node scripts/guide-pdf.mjs
+-->
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { color: #101114; line-height: 1.25; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid #d4af65; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  strong { color: #101114; }
+  .gold { color: #806121; }
+  section { break-before: page; }
+  section.suite { break-before: auto; margin-top: 8mm; }
+  .chemin { display: inline-block; background: #f6efe0; color: #5b4416; border: 1px solid #e6d3a6; border-radius: 4px; padding: 0 2mm; font-weight: 600; font-size: 9.5pt; white-space: nowrap; }
+  .encadre { border: 1px solid #e6d3a6; background: #fbf7ee; border-radius: 6px; padding: 3.5mm 4.5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .encadre.info { border-color: #cfd8e3; background: #f4f7fb; }
+  .encadre.alerte { border-color: #ecc9c9; background: #fcf4f4; }
+  .encadre p:last-child, .encadre ul:last-child { margin-bottom: 0; }
+  .titre-encadre { font-weight: 700; margin-bottom: 1.5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #e2e4e8; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  td.oui { color: #1f7a4d; font-weight: 700; text-align: center; }
+  td.non { color: #9aa0a8; text-align: center; }
+  .etapes { counter-reset: etape; list-style: none; padding-left: 0; }
+  .etapes li { counter-increment: etape; position: relative; padding-left: 9mm; margin-bottom: 2.5mm; }
+  .etapes li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%; background: #d4af65; color: #101114; font-weight: 700; font-size: 9pt; text-align: center; line-height: 6mm; }
+  .question { font-style: italic; color: #3a3d44; }
+
+  /* Couverture */
+  .couverture { height: 297mm; width: 210mm; background: #101114; color: #f3f4f6; padding: 28mm 22mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .couverture img { width: 26mm; height: 26mm; border-radius: 6mm; }
+  .couverture .marque { font-size: 11pt; letter-spacing: 0.3em; color: #d4af65; font-weight: 700; margin-top: 6mm; }
+  .couverture h1 { color: #ffffff; font-size: 34pt; margin: 0 0 6mm; }
+  .couverture .accroche { font-size: 14pt; color: #d9dbe0; max-width: 140mm; }
+  .couverture .bas { border-top: 1px solid #3a3d44; padding-top: 6mm; font-size: 10pt; color: #b5b9c1; }
+  .couverture .bas strong { color: #d4af65; }
+
+  .sommaire ol { padding-left: 9mm; font-size: 11pt; }
+  .sommaire li { margin-bottom: 2mm; }
+  .pied { font-size: 8.5pt; color: #6b7079; margin-top: 8mm; }
+</style>
+</head>
+<body>
+
+<div class="couverture">
+  <div>
+    <img src="../../public/icon-512.png" alt="">
+    <div class="marque">BRVM PILOT</div>
+  </div>
+  <div>
+    <h1>Guide d'utilisation</h1>
+    <p class="accroche">Toutes les fonctionnalités de l'application, expliquées pas à pas : comprendre la BRVM, suivre vos investissements et apprendre chaque jour.</p>
+  </div>
+  <div class="bas">
+    <p><strong>www.brvmpilot.com</strong></p>
+    <p>Édition de décembre 2026. Plateforme éducative : BRVM PILOT n'est ni une SGI, ni une bourse, ni un conseiller financier agréé.</p>
+  </div>
+</div>
+
+<div class="sommaire">
+  <h2>Sommaire</h2>
+  <ol>
+    <li>Bienvenue sur BRVM PILOT</li>
+    <li>Créer son compte et installer l'application</li>
+    <li>Activer votre offre après l'achat</li>
+    <li>Se repérer dans l'application</li>
+    <li>Le tableau de bord et le bilan de la séance</li>
+    <li>Marché BRVM : actions, indices, obligations et OPCVM</li>
+    <li>Ma sélection, portefeuille et dividendes</li>
+    <li>Les outils et calculateurs</li>
+    <li>Apprendre : BRVM Inspiration, Académie et lexique</li>
+    <li>L'Assistant PILOT IA</li>
+    <li>Les Vidéos BRVM</li>
+    <li>Actualités, sociétés cotées et acteurs agréés</li>
+    <li>Notifications, profil et paramètres</li>
+    <li>Questions fréquentes et aide</li>
+  </ol>
+  <div class="encadre info">
+    <p class="titre-encadre">Comment lire ce guide</p>
+    <p>Les chemins à suivre dans l'application sont écrits ainsi : <span class="chemin">Profil &gt; Abonnement</span>. Ils correspondent aux noms des rubriques du menu.</p>
+  </div>
+  <div class="encadre alerte">
+    <p class="titre-encadre">À savoir</p>
+    <p>BRVM PILOT est une <strong>plateforme éducative</strong>. Elle n'achète ni ne vend de titres pour vous et ne donne pas de recommandation d'achat ou de vente. Pour investir, vous passez par une SGI agréée par l'AMF-UMOA. Les décisions d'investissement restent les vôtres.</p>
+  </div>
+</div>
+
+<section>
+  <h2>1. Bienvenue sur BRVM PILOT</h2>
+  <p>BRVM PILOT est votre compagnon pour <strong>comprendre la Bourse régionale des valeurs mobilières (BRVM)</strong>, suivre vos investissements et développer votre culture financière, à votre rythme.</p>
+  <p>L'application rassemble au même endroit :</p>
+  <ul>
+    <li>les <strong>cours de clôture officiels</strong> de la BRVM, repris chaque jour de bourse du Bulletin Officiel de la Cote ;</li>
+    <li>le <strong>suivi de votre portefeuille</strong> et de vos dividendes ;</li>
+    <li>des <strong>outils de calcul</strong> fiables (intérêts composés, plus-value, obligations…) ;</li>
+    <li>une <strong>Académie</strong> en trois niveaux, un lexique et des contenus quotidiens ;</li>
+    <li>l'<strong>Assistant PILOT IA</strong> et les <strong>Vidéos BRVM</strong>.</li>
+  </ul>
+
+  <h3>Les formules</h3>
+  <table>
+    <tr><th>Fonctionnalité</th><th>Gratuit</th><th>Essentiel<br>1 500 FCFA</th><th>Premium + e-book<br>5 000 FCFA</th><th>Accompagnement<br>30 000 FCFA</th></tr>
+    <tr><td>Tableau de bord, marché, bilan de la séance</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>Portefeuille, dividendes, ma sélection, outils</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>BRVM Inspiration, lexique, actualités</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>Académie : parcours Débutant</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>Assistant PILOT IA</td><td class="non">—</td><td class="oui">✓</td><td class="oui">✓ étendu</td><td class="oui">✓ étendu</td></tr>
+    <tr><td>Vidéos BRVM</td><td class="non">—</td><td class="oui">✓</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>Académie : parcours Intermédiaire et Expert</td><td class="non">—</td><td class="non">—</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>E-books, alertes dividendes, archives d'Inspiration</td><td class="non">—</td><td class="non">—</td><td class="oui">✓</td><td class="oui">✓</td></tr>
+    <tr><td>Mise en relation avec une SGI, stratégie définie ensemble</td><td class="non">—</td><td class="non">—</td><td class="non">—</td><td class="oui">✓</td></tr>
+  </table>
+  <p>Chaque achat donne <strong>12 mois d'accès</strong>, renouvelables. Les prix affichés sur la page <span class="chemin">Tarifs</span> font foi.</p>
+
+</section>
+
+<section>
+  <h2>2. Créer son compte et installer l'application</h2>
+  <h3>Créer votre compte</h3>
+  <ol class="etapes">
+    <li>Ouvrez <strong>www.brvmpilot.com</strong> et touchez <strong>Créer mon compte</strong>.</li>
+    <li>Saisissez votre nom, votre adresse e-mail et un mot de passe.</li>
+    <li>Validez. Trois questions rapides, dont votre niveau d'investisseur, personnalisent ensuite votre espace : l'Académie et l'assistant s'adaptent à votre niveau.</li>
+  </ol>
+  <div class="encadre">
+    <p class="titre-encadre">Conseil important</p>
+    <p>Utilisez <strong>la même adresse e-mail</strong> que celle de vos achats sur la boutique Chariow : votre accès s'activera alors tout seul.</p>
+  </div>
+
+  <h3>Installer BRVM PILOT sur votre téléphone</h3>
+  <p>Pas besoin de passer par un magasin d'applications : l'application s'installe depuis le navigateur.</p>
+  <ul>
+    <li><strong>Android (Chrome)</strong> : ouvrez le site, touchez le menu <strong>⋮</strong> puis <strong>Ajouter à l'écran d'accueil</strong> (ou <strong>Installer l'application</strong>).</li>
+    <li><strong>iPhone (Safari)</strong> : ouvrez le site, touchez le bouton <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.</li>
+  </ul>
+  <p>L'icône BRVM PILOT apparaît alors avec vos autres applications.</p>
+
+  <h3>Mot de passe oublié</h3>
+  <p>Sur la page de connexion, touchez <strong>Mot de passe oublié</strong> et suivez les instructions.</p>
+</section>
+
+<section>
+  <h2>3. Activer votre offre après l'achat</h2>
+  <p>Le paiement se fait sur la <strong>boutique sécurisée Chariow</strong>, en un seul paiement. Aucune donnée de carte bancaire n'est saisie ni conservée sur BRVM PILOT.</p>
+
+  <h3>Cas 1 : activation automatique</h3>
+  <p>Si votre compte BRVM PILOT existe déjà <strong>avec la même adresse e-mail</strong> que votre achat, votre accès s'active tout seul dès que la boutique confirme le paiement. Vous recevez une notification dans l'application.</p>
+
+  <h3>Cas 2 : activation avec votre numéro de commande</h3>
+  <ol class="etapes">
+    <li>Retrouvez dans l'e-mail de confirmation de Chariow votre <strong>numéro de commande</strong>.</li>
+    <li>Connectez-vous à BRVM PILOT (ou créez votre compte).</li>
+    <li>Allez dans <span class="chemin">Profil &gt; Abonnement</span>, rubrique <strong>Activer une offre</strong>.</li>
+    <li>Choisissez l'offre achetée, collez le numéro de commande et validez.</li>
+    <li>L'accès s'active dès que la boutique confirme l'achat. Si une vérification manuelle est nécessaire, l'équipe s'en charge et vous êtes prévenu par notification.</li>
+  </ol>
+
+  <div class="encadre info">
+    <p class="titre-encadre">Bon à savoir</p>
+    <ul>
+      <li>Un numéro de commande n'active <strong>qu'un seul compte</strong>.</li>
+      <li>Vous êtes prévenu <strong>30 jours, 7 jours et la veille</strong> de la fin de votre accès, pour renouveler si vous le souhaitez.</li>
+      <li>Aucun jour payé n'est perdu : si vous avez déjà Premium et achetez l'Essentiel, l'Essentiel commence à la fin de votre Premium. Si vous passez de l'Essentiel à Premium, les jours d'Essentiel restants sont reportés après votre Premium.</li>
+      <li>La date de fin de votre accès est affichée dans <span class="chemin">Profil &gt; Abonnement</span>.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>4. Se repérer dans l'application</h2>
+  <ul>
+    <li><strong>Sur ordinateur</strong> : le menu est à gauche, en trois groupes : <strong>Investir</strong>, <strong>Apprendre</strong> et <strong>Compte</strong>.</li>
+    <li><strong>Sur téléphone</strong> : une barre en bas donne accès à l'Accueil, au Marché, au Portefeuille et à l'Académie ; le bouton <strong>Menu</strong> ouvre toutes les autres rubriques.</li>
+    <li><strong>Bouton Retour</strong> : en haut de chaque page, il vous ramène à la page précédente. Si vous êtes arrivé directement sur une page (par un lien partagé par exemple), il vous ramène à la rubrique principale.</li>
+    <li><strong>Cloche</strong> (en haut à droite) : vos notifications, avec le nombre de messages non lus.</li>
+    <li><strong>Soleil / lune</strong> : passer du thème sombre au thème clair.</li>
+    <li><strong>Vos initiales</strong> (en haut à droite) : accès rapide au profil, à votre abonnement, à ce guide et à la déconnexion.</li>
+  </ul>
+</section>
+
+<section class="suite">
+  <h2>5. Le tableau de bord et le bilan de la séance</h2>
+  <p>C'est votre page d'accueil. Elle résume en un coup d'œil :</p>
+  <ul>
+    <li>le <strong>bilan de la dernière séance</strong> : indice BRVM Composite, capitalisation, nombre de hausses et de baisses, plus fortes variations ;</li>
+    <li>la valeur et l'évolution de <strong>votre portefeuille</strong> ;</li>
+    <li>vos <strong>dividendes à venir</strong> ;</li>
+    <li>la <strong>citation du jour</strong> et le <strong>conseil du jour</strong> ;</li>
+    <li>votre <strong>progression dans l'Académie</strong> et les dernières actualités.</li>
+  </ul>
+  <p>Chaque soir de bourse, une notification vous présente le <strong>bilan de clôture</strong> dès que les chiffres officiels sont disponibles.</p>
+</section>
+
+<section>
+  <h2>6. Marché BRVM : actions, indices, obligations et OPCVM</h2>
+  <p>Rubrique <span class="chemin">Marché BRVM</span>. Les chiffres viennent des publications officielles de la BRVM (Bulletin Officiel de la Cote) : ce sont des <strong>cours de clôture</strong>, pas des cours en temps réel. La date de la séance est toujours indiquée.</p>
+  <h3>Actions et indices</h3>
+  <ul>
+    <li>La liste de toutes les actions cotées : cours, variation du jour, variation depuis le début de l'année, PER, rendement net.</li>
+    <li>Recherchez une société ou filtrez par secteur.</li>
+    <li>Touchez une action pour ouvrir sa <strong>fiche</strong> : graphique du cours, indicateurs, dernier dividende, publications officielles, et le bouton pour l'ajouter à votre portefeuille.</li>
+  </ul>
+  <h3>Obligations</h3>
+  <p>Onglet <span class="chemin">Marché BRVM &gt; Obligations</span> : les emprunts cotés, leurs cours, leur taux et les nouvelles cotations. Chaque obligation a sa fiche.</p>
+  <h3>OPCVM (FCP et SICAV)</h3>
+  <p>Onglet <span class="chemin">Marché BRVM &gt; OPCVM</span> : les fonds communs de placement et SICAV, avec leurs valeurs liquidatives publiées.</p>
+</section>
+
+<section class="suite">
+  <h2>7. Ma sélection, portefeuille et dividendes</h2>
+  <h3>Ma sélection</h3>
+  <p>Choisissez les sociétés et les secteurs qui vous intéressent. La page les analyse à part, avec les chiffres officiels de la dernière séance et des explications pour apprendre à les lire. Vous seul voyez votre sélection.</p>
+  <h3>Portefeuille</h3>
+  <ol class="etapes">
+    <li>Ouvrez <span class="chemin">Portefeuille</span> et touchez <strong>Ajouter une transaction</strong>.</li>
+    <li>Indiquez l'action, la date, la quantité, le prix et les frais de votre SGI.</li>
+    <li>L'application calcule la valeur de vos titres au dernier cours officiel, votre plus ou moins-value et la répartition par secteur.</li>
+  </ol>
+  <p>Vous pouvez créer plusieurs portefeuilles. Vos transactions sont <strong>strictement privées</strong> : personne d'autre ne peut les voir.</p>
+  <h3>Dividendes</h3>
+  <ul>
+    <li>Le <strong>calendrier</strong> des dividendes annoncés.</li>
+    <li>L'<strong>estimation de vos revenus</strong> à venir selon les titres que vous détenez.</li>
+    <li>Le suivi des dividendes <strong>réellement perçus</strong> : enregistrez-les en un geste.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>8. Les outils et calculateurs</h2>
+  <p>Rubrique <span class="chemin">Outils</span>. Les <strong>simulateurs</strong> utilisent vos propres chiffres : rien n'est enregistré, tout est calculé sur votre appareil. Les outils de <strong>données du marché</strong> utilisent les bulletins officiels de la BRVM.</p>
+  <table>
+    <tr><th>Outil</th><th>À quoi il sert</th></tr>
+    <tr><td>Mon profil d'investisseur</td><td>Onze questions pour connaître votre rapport au risque et la stratégie qui vous ressemble.</td></tr>
+    <tr><td>Calculatrice des intérêts composés</td><td>Ce que devient votre épargne avec un capital de départ, des versements mensuels et un rendement annuel.</td></tr>
+    <tr><td>Vivre de ses dividendes</td><td>Le capital à réunir pour le revenu visé, le temps pour y arriver et l'effort mensuel nécessaire.</td></tr>
+    <tr><td>Plus ou moins-value d'une action</td><td>Gain ou perte selon le cours de vente, frais de SGI et impôt compris, avec le cours d'équilibre.</td></tr>
+    <tr><td>Intérêts d'une obligation</td><td>L'échéancier complet : intérêts, remboursements, encours et rendement selon votre prix d'achat.</td></tr>
+    <tr><td>Fourchette de fluctuation</td><td>Les cours minimum et maximum possibles de chaque action à la prochaine séance.</td></tr>
+    <tr><td>La hausse profite-t-elle à toutes les valeurs ?</td><td>Hausses, baisses et valeurs inchangées à chaque séance, comparées à l'indice BRVM Composite.</td></tr>
+    <tr><td>Carte du marché</td><td>Toutes les actions en un coup d'œil, par secteur, colorées selon leur variation.</td></tr>
+    <tr><td>Classement des actions</td><td>Les actions triées par rendement net, PER, variation ou valeur échangée.</td></tr>
+  </table>
+  <p>Les résultats sont des estimations pédagogiques : ils ne garantissent aucun rendement futur.</p>
+</section>
+
+<section>
+  <h2>9. Apprendre : BRVM Inspiration, Académie et lexique</h2>
+  <h3>BRVM Inspiration</h3>
+  <ul>
+    <li>Chaque jour : une <strong>citation</strong>, un <strong>conseil de l'investisseur</strong> et une <strong>publication</strong> selon le thème du jour.</li>
+    <li>Téléchargez l'image de la citation pour la partager sur vos réseaux.</li>
+    <li>Ajoutez vos contenus préférés à vos <strong>favoris</strong>.</li>
+    <li>Testez-vous avec le <strong>quiz</strong>.</li>
+    <li>Les <strong>archives complètes</strong> sont incluses dans Premium.</li>
+  </ul>
+  <h3>Académie</h3>
+  <p>Des parcours en trois niveaux, avec des leçons courtes et un quiz à la fin de chaque parcours :</p>
+  <ul>
+    <li><strong>Débutant</strong> (gratuit) : comprendre la bourse, la BRVM, les actions, les dividendes, ouvrir un compte-titres ;</li>
+    <li><strong>Intermédiaire</strong> et <strong>Expert</strong> (Premium) : lire les états financiers, évaluer une société, construire et suivre un portefeuille.</li>
+  </ul>
+  <p>Votre progression est enregistrée : reprenez où vous vous êtes arrêté.</p>
+  <h3>Lexique</h3>
+  <p>Les mots de la bourse expliqués simplement, avec un exemple et leur application à la BRVM : <span class="chemin">BRVM Inspiration &gt; Lexique</span>.</p>
+</section>
+
+<section>
+  <h2>10. L'Assistant PILOT IA</h2>
+  <p>Inclus dans <strong>Essentiel</strong>, <strong>Premium</strong> et l'<strong>Accompagnement</strong>. Rubrique <span class="chemin">Assistant PILOT IA</span>.</p>
+  <p>L'assistant répond <strong>en quelques secondes</strong> à vos questions sur la bourse et la BRVM, avec des mots simples et adaptés à votre niveau.</p>
+  <h3>Comment l'utiliser</h3>
+  <ol class="etapes">
+    <li>Ouvrez la rubrique et écrivez votre question dans la zone en bas de l'écran.</li>
+    <li>Envoyez : la réponse s'affiche au fur et à mesure.</li>
+    <li>Posez une question de suivi pour approfondir : l'assistant garde le fil de la conversation.</li>
+  </ol>
+  <h3>Exemples de questions</h3>
+  <ul class="question">
+    <li>« Qu'est-ce que le PER et comment le lire pour une action de la BRVM ? »</li>
+    <li>« Quelle est la différence entre une SGI et une SGO ? »</li>
+    <li>« Comment se passe l'achat d'une action à la BRVM, étape par étape ? »</li>
+    <li>« Explique-moi la différence entre dividende brut et dividende net. »</li>
+    <li>« Qu'est-ce qu'une obligation et comment sont payés les intérêts ? »</li>
+  </ul>
+  <h3>Nombre de questions</h3>
+  <p>Un nombre de questions par jour s'applique selon votre formule (Premium et Accompagnement en ont davantage). Le compteur est affiché dans la rubrique et repart à zéro chaque jour.</p>
+  <div class="encadre alerte">
+    <p class="titre-encadre">Les limites de l'assistant</p>
+    <ul>
+      <li>C'est un outil pédagogique : ses réponses sont générées automatiquement et peuvent être inexactes ou incomplètes. Vérifiez les informations importantes.</li>
+      <li>Il ne connaît pas les cours en temps réel et ne donne pas de recommandation d'achat ou de vente.</li>
+      <li>N'y saisissez jamais d'informations sensibles (mots de passe, codes, numéros de carte).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="suite">
+  <h2>11. Les Vidéos BRVM</h2>
+  <p>Inclus dans <strong>Essentiel</strong>, <strong>Premium</strong> et l'<strong>Accompagnement</strong>. Rubrique <span class="chemin">Vidéos BRVM</span>.</p>
+  <ul>
+    <li>Les vidéos YouTube sur la BRVM, <strong>classées par thème</strong> et mises à jour automatiquement.</li>
+    <li>Un <strong>parcours vidéo pour bien débuter</strong>, à suivre dans l'ordre : passez d'une vidéo à la suivante avec les boutons Précédente et Suivante.</li>
+    <li>La lecture se fait <strong>directement dans l'application</strong>.</li>
+  </ul>
+  <p>Une vidéo de présentation de cette rubrique accompagne votre achat.</p>
+</section>
+
+<section>
+  <h2>12. Actualités, sociétés cotées et acteurs agréés</h2>
+  <h3>Actualités</h3>
+  <p>Les publications officielles de la BRVM et de l'AMF-UMOA, collectées automatiquement chaque heure, et les résumés de l'équipe BRVM PILOT. Une recherche par mot-clé permet de retrouver une annonce.</p>
+  <h3>Sociétés cotées</h3>
+  <p><span class="chemin">Actualités &gt; Sociétés</span> : toutes les sociétés cotées à la BRVM avec leur secteur, leur pays, leur dernier cours officiel, leurs coordonnées publiées par la BRVM et leurs annonces officielles des 12 derniers mois.</p>
+  <h3>Acteurs agréés (SGI et SGO)</h3>
+  <p><span class="chemin">Actualités &gt; Acteurs agréés</span> : la liste des intermédiaires agréés par l'AMF-UMOA.</p>
+  <ul>
+    <li>Pour <strong>acheter des actions</strong>, on passe par une <strong>SGI</strong> (société de gestion et d'intermédiation).</li>
+    <li>Pour confier son épargne à un <strong>fonds</strong>, on passe par une <strong>SGO</strong> (société de gestion d'OPCVM).</li>
+    <li>Touchez un acteur pour voir ses coordonnées, son site internet et les <strong>avis des membres</strong>. Vous pouvez laisser votre propre avis avec une note de 1 à 5 étoiles.</li>
+  </ul>
+</section>
+
+<section class="suite">
+  <h2>13. Notifications, profil et paramètres</h2>
+  <h3>Notifications</h3>
+  <ul>
+    <li>La <strong>cloche</strong> regroupe : bilan de la séance, citation du jour, dividendes à venir sur vos titres, nouveautés de l'Académie, activation et échéance de votre offre.</li>
+    <li>Pour les recevoir <strong>sur votre téléphone</strong>, même application fermée : <span class="chemin">Profil &gt; Préférences</span>, activez les notifications et acceptez la demande du navigateur.</li>
+  </ul>
+  <h3>Profil</h3>
+  <ul>
+    <li><strong>Informations personnelles</strong> : votre nom et votre niveau d'investisseur.</li>
+    <li><strong>Préférences</strong> : notifications, assistant et apparence.</li>
+    <li><strong>Abonnement</strong> : votre offre, sa date de fin, l'activation d'un achat.</li>
+    <li><strong>Sécurité</strong> : changer votre mot de passe.</li>
+    <li><strong>Données personnelles</strong> : vos données ne sont ni vendues ni partagées.</li>
+    <li><strong>Supprimer mon compte</strong> : à tout moment, depuis votre profil.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>14. Questions fréquentes et aide</h2>
+  <h3>J'ai payé mais mon accès n'est pas activé.</h3>
+  <p>Vérifiez que votre compte utilise la même adresse e-mail que votre achat. Sinon, saisissez votre numéro de commande dans <span class="chemin">Profil &gt; Abonnement</span>. L'accès s'active dès que la boutique confirme l'achat.</p>
+  <h3>Je ne retrouve pas mon numéro de commande.</h3>
+  <p>Il figure dans l'e-mail de confirmation envoyé par Chariow après le paiement. Pensez à regarder dans les courriers indésirables (spams).</p>
+  <h3>J'ai acheté avec une autre adresse e-mail.</h3>
+  <p>Aucun problème : utilisez simplement votre numéro de commande dans <span class="chemin">Profil &gt; Abonnement</span>.</p>
+  <h3>Les cours sont-ils en temps réel ?</h3>
+  <p>Non. BRVM PILOT affiche les cours de clôture officiels publiés par la BRVM après chaque séance. La date de la séance est indiquée.</p>
+  <h3>Puis-je acheter des actions dans l'application ?</h3>
+  <p>Non. BRVM PILOT est une plateforme éducative. Pour acheter des titres, vous passez par une SGI agréée (voir <span class="chemin">Actualités &gt; Acteurs agréés</span>).</p>
+  <h3>Comment renouveler mon accès ?</h3>
+  <p>Vous êtes prévenu avant la fin de votre accès. Il suffit d'acheter à nouveau l'offre sur la boutique : les nouveaux mois s'ajoutent à la suite.</p>
+
+  <div class="encadre">
+    <p class="titre-encadre">Besoin d'aide ?</p>
+    <p>Écrivez-nous depuis la page <span class="chemin">Contact</span> du site <strong>www.brvmpilot.com</strong>. Nous vous répondons rapidement.</p>
+  </div>
+
+  <p class="pied">BRVM PILOT est une plateforme éducative. Elle n'est ni une SGI, ni une bourse, ni un conseiller financier agréé, et ne fournit aucune recommandation d'investissement. Investir en bourse comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures.</p>
+</section>
+
+</body>
+</html>

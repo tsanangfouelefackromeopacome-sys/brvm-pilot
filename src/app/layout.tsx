@@ -18,11 +18,37 @@ export const metadata: Metadata = {
   description:
     "Votre compagnon intelligent pour comprendre la BRVM, suivre vos investissements et développer votre culture financière. Plateforme éducative.",
   applicationName: "BRVM PILOT",
+  keywords: [
+    "BRVM",
+    "Bourse régionale des valeurs mobilières",
+    "investir à la BRVM",
+    "bourse Afrique de l'Ouest",
+    "UEMOA",
+    "actions BRVM",
+    "dividendes BRVM",
+    "SGI",
+    "apprendre la bourse",
+    "BRVM Composite",
+  ],
+  authors: [{ name: "BRVM PILOT" }],
+  creator: "BRVM PILOT",
   openGraph: {
     title: "BRVM PILOT",
     description: "Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.",
+    siteName: "BRVM PILOT",
     locale: "fr_FR",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BRVM PILOT",
+    description: "Comprendre la BRVM, suivre ses investissements et développer sa culture financière.",
+  },
+  // Codes de validation Google Search Console et Bing Webmaster Tools (publics par nature),
+  // renseignés dans Vercel : GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
   },
 };
 

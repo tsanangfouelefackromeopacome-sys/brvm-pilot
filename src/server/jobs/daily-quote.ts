@@ -80,6 +80,7 @@ async function generateWithAi(ai: AiProvider, db: Service, theme: Category): Pro
     context: `Citations récentes à ne pas répéter :\n${recent.slice(0, 40).map((t) => `- ${t}`).join("\n")}`,
     messages: [{ role: "user", content: `Rédige la citation du jour. Thème suggéré : ${theme}.` }],
     maxTokens: 4000,
+    effort: "low",
     signal: AbortSignal.timeout(45_000),
   });
   if (result.refused || result.truncated) return null;

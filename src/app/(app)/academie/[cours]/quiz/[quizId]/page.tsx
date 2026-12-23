@@ -24,7 +24,7 @@ export default async function QuizPage({ params }: { params: Promise<{ cours: st
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link data-back-link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ChevronLeft className="size-4" aria-hidden /> {course.course.title}
       </Link>
       <PageHeader eyebrow="Quiz" title={data.quiz.title} description={data.quiz.description || "Vérifiez ce que vous avez retenu. La correction s'affiche après validation."} />
