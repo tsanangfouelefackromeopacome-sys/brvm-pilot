@@ -33,7 +33,14 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const [overview, quotes, source, payments] = await Promise.all([getPortfolioOverview(current), getLatestQuotes(), getMarketSourceStatus(), getDividendPayments()]);
   const { summary, transactions, meta, lastPriceDate, hasDemoPrices, splits, splitNotes } = overview;
 
-  const securities: SecurityOption[] = quotes.map((q) => ({ id: q.securityId, symbol: q.symbol, name: q.companyName, lastPrice: q.close, priceIsDemo: q.isDemo }));
+  const securities: SecurityOption[] = quotes.map((q) => ({
+    id: q.securityId,
+    symbol: q.symbol,
+    name: q.companyName,
+    lastPrice: q.close,
+    priceIsDemo: q.isDemo,
+    splits: overview.splits.get(q.securityId),
+  }));
   const portfolioOptions = portfolios.map((x) => ({ id: x.id, name: x.name }));
   const dividendsReceived = payments
     .filter((d) => !current || d.portfolio_id === current)

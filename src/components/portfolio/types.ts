@@ -4,6 +4,8 @@ export interface SecurityOption {
   name: string;
   lastPrice: number | null;
   priceIsDemo: boolean;
+  /** Fractionnements d'actions du titre (date d'effet, parité) */
+  splits?: { date: string; newShares: number; oldShares: number }[];
 }
 
 export interface PortfolioOption {

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { resolveFeeSchedule } from "@/lib/finance/fee-context";
 import { MARKET_FEES, computeFees } from "@/lib/finance/fees";
+import { adjustTradesForSplits, splitsLabelSince } from "@/lib/finance/splits";
 import { formatFCFA } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { transactionAmounts, transactionSchema, type TransactionInput, type TransactionValues } from "@/lib/validation/transaction";
@@ -68,13 +69,29 @@ export function TransactionForm({
         },
   });
   const { errors } = form.formState;
-  const [side, securityId, quantity, unitPrice, fees, broker] = useWatch({ control: form.control, name: ["side", "securityId", "quantity", "unitPrice", "fees", "broker"] });
+  const [side, securityId, date, quantity, unitPrice, fees, broker] = useWatch({
+    control: form.control,
+    name: ["side", "securityId", "date", "quantity", "unitPrice", "fees", "broker"],
+  });
   const selected = securities.find((s) => s.id === securityId);
   const q = Number(quantity);
   const p = Number(String(unitPrice).replace(/\s/g, "").replace(",", "."));
   const f = Number(String(fees).replace(",", ".")) || 0;
   const op = side === "vente" ? "vente" : "achat";
   const amounts = q > 0 && p > 0 ? transactionAmounts(op, q, p, f) : null;
+
+  // Opération antérieure à un fractionnement : saisie telle que sur l'avis d'opéré (anciennes
+  // actions), convertie en actions d'aujourd'hui pour les calculs.
+  const pastSplits = (selected?.splits ?? []).filter((s) => s.date <= today());
+  const splitLabel = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? splitsLabelSince(pastSplits, date) : null;
+  const converted =
+    splitLabel && Number.isInteger(q) && q > 0 && p > 0
+      ? adjustTradesForSplits(
+          [{ id: "saisie", securityId: securityId ?? "", side: op, date: date!, quantity: q, unitPrice: p, fees: 0 }],
+          new Map([[securityId ?? "", pastSplits]]),
+          today(),
+        )[0]
+      : null;
 
   // Frais calculés d'après le tarif de la SGI (le vôtre, sa grille officielle ou vos opérations
   // passées). Pré-remplis tant que vous n'avez pas modifié le montant vous-même.
@@ -246,6 +263,16 @@ export function TransactionForm({
             <Textarea id="notes" rows={2} placeholder="Ex. : renforcement après résultats annuels" {...form.register("notes")} />
           </Field>
         </div>
+
+        {splitLabel && (
+          <p className="rounded-lg border border-gold/30 bg-gold-soft/40 px-3 py-2.5 text-xs" role="note">
+            Opération antérieure au fractionnement {selected?.symbol} ({splitLabel}) : saisissez la quantité et le prix de votre avis
+            d&apos;opéré.
+            {converted && converted.quantity !== q
+              ? ` Ils seront convertis pour les calculs : ${converted.quantity.toLocaleString("fr-FR")} actions d'aujourd'hui à ${formatFCFA(converted.unitPrice, { decimals: 2 })}, même montant payé.`
+              : " Ils seront convertis en actions d'aujourd'hui pour les calculs, même montant payé."}
+          </p>
+        )}
 
         <div className="rounded-lg border bg-muted/30 p-3 text-sm" aria-live="polite">
           {amounts ? (
