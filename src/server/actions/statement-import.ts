@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { matchBroker } from "@/lib/brokers/match";
-import { validateTradeSequence, type Trade } from "@/lib/finance/portfolio";
-import { adjustTradesForSplits, type SplitEvent } from "@/lib/finance/splits";
+import type { Trade } from "@/lib/finance/portfolio";
+import { validateTradesWithSplits, type SplitEvent } from "@/lib/finance/splits";
 import { STATEMENT_INSTRUCTIONS, buildReviewLines, statementSchema, type ReviewLine } from "@/lib/import/statement";
 import { createClient } from "@/lib/supabase/server";
 import { transactionSchema } from "@/lib/validation/transaction";
@@ -150,14 +150,12 @@ export async function importStatementAction(input: unknown): Promise<ActionResul
   const splits = new Map<string, SplitEvent[]>();
   for (const s of splitRows ?? []) splits.set(s.security_id, [...(splits.get(s.security_id) ?? []), { date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }]);
   // Vérification en actions d'aujourd'hui (fractionnements survenus depuis les achats)
-  const sequenceError = validateTradeSequence(
-    adjustTradesForSplits(
-      [
-        ...existing,
-        ...rows.map((r, i) => ({ id: `import-${i}`, securityId: r.securityId, side: r.side, date: r.date, quantity: r.quantity, unitPrice: r.unitPrice, fees: r.fees, createdAt: new Date(now + i).toISOString() })),
-      ],
-      splits,
-    ),
+  const sequenceError = validateTradesWithSplits(
+    [
+      ...existing,
+      ...rows.map((r, i) => ({ id: `import-${i}`, securityId: r.securityId, side: r.side, date: r.date, quantity: r.quantity, unitPrice: r.unitPrice, fees: r.fees, createdAt: new Date(now + i).toISOString() })),
+    ],
+    splits,
   );
   if (sequenceError) return { ok: false, error: `${sequenceError} Vérifiez les dates et les quantités, ou ajoutez d'abord les achats correspondants.` };
 

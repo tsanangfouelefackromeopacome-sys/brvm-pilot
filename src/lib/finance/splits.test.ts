@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { computePosition, validateTradeSequence, type Trade } from "./portfolio";
-import { adjustPricesForSplits, adjustTradesForSplits, perShareFactorSince, sharesAsOf, splitAdjustedSecurities, splitsLabelSince, type SplitEvent } from "./splits";
+import { computePosition, summarizePortfolio, validateTradeSequence, type Trade } from "./portfolio";
+import {
+  adjustPricesForSplits,
+  adjustTradesForSplits,
+  perShareFactorSince,
+  sharesAsOf,
+  splitAdjustedSecurities,
+  splitsLabelSince,
+  tradeSplitNote,
+  validateTradesWithSplits,
+  type SplitEvent,
+} from "./splits";
 
 const SONATEL: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
 const trade = (date: string, quantity: number, side: Trade["side"] = "achat", securityId = "snts"): Trade => ({
@@ -87,5 +97,57 @@ describe("adjustTradesForSplits", () => {
   it("libellé des titres convertis", () => {
     const m = splitAdjustedSecurities([trade("a", "achat", "2025-05-02", 28, 17_400), trade("b", "achat", "2025-01-01", 5, 1000, "orac")], splits, "2026-12-23");
     expect([...m.entries()]).toEqual([["snts", "10 pour 1 le 26/10/2026"]]);
+  });
+});
+
+describe("Sonatel, 10 pour 1 le 26/10/2026 : 28 actions achetées à 25 000 FCFA en 2025", () => {
+  const SNTS: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
+  const splits = new Map([["snts", SNTS]]);
+  const op = (id: string, side: "achat" | "vente", date: string, quantity: number, unitPrice: number): Trade => ({ id, securityId: "snts", side, date, quantity, unitPrice, fees: 0 });
+  const achat = op("a", "achat", "2025-03-10", 28, 25_000);
+
+  it("position de 280 actions, PMP 25 000 → 2 500 FCFA, coût de revient inchangé", () => {
+    const p = computePosition("snts", adjustTradesForSplits([achat], splits, "2026-12-23"));
+    expect(p.quantity).toBe(280);
+    expect(p.averageCost).toBe(2500);
+    expect(p.costBasis).toBe(700_000);
+  });
+
+  it("valorisée 280 × 3 995 FCFA, sans fausse moins-value", () => {
+    const s = summarizePortfolio(adjustTradesForSplits([achat], splits, "2026-12-23"), { snts: 3995 });
+    expect(s.marketValue).toBe(1_118_600);
+    expect(s.unrealizedPnl).toBe(418_600);
+  });
+
+  it("vente de 280 actions après le fractionnement acceptée", () => {
+    expect(validateTradesWithSplits([achat, op("v", "vente", "2026-11-05", 280, 4000)], splits, "2026-12-23")).toBeNull();
+    expect(validateTradeSequence([achat, op("v", "vente", "2026-11-05", 280, 4000)])).toMatch(/Vente impossible/);
+  });
+
+  it("un refus précise que les quantités sont en actions d'aujourd'hui", () => {
+    expect(validateTradesWithSplits([achat, op("v", "vente", "2026-11-05", 281, 4000)], splits, "2026-12-23")).toBe(
+      "Vente impossible le 05/11/2026 : 281 titre(s) vendu(s) pour 280 détenu(s) à cette date. Quantités exprimées en actions d'aujourd'hui, fractionnement d'actions compris.",
+    );
+    // Sans opération convertie, message inchangé
+    expect(validateTradesWithSplits([op("b", "achat", "2026-11-01", 10, 4000), op("v", "vente", "2026-11-05", 11, 4000)], splits, "2026-12-23")).toBe(
+      "Vente impossible le 05/11/2026 : 11 titre(s) vendu(s) pour 10 détenu(s) à cette date.",
+    );
+  });
+
+  it("mention affichée sur l'opération saisie", () => {
+    expect(tradeSplitNote(achat, SNTS, "2026-12-23")).toEqual({
+      quantity: 280,
+      unitPrice: 2500,
+      note: "28 actions saisies = 280 actions depuis le fractionnement 10 pour 1 du 26/10/2026",
+    });
+    expect(tradeSplitNote({ ...achat, quantity: 1 }, SNTS, "2026-12-23")?.note).toBe("1 action saisie = 10 actions depuis le fractionnement 10 pour 1 du 26/10/2026");
+    expect(tradeSplitNote({ ...achat, date: "2026-10-26" }, SNTS, "2026-12-23")).toBeNull();
+    expect(tradeSplitNote(achat, SNTS, "2026-10-25")).toBeNull();
+    expect(tradeSplitNote(achat, [], "2026-12-23")).toBeNull();
+  });
+
+  it("dernier cours publié la veille du fractionnement, ramené à l'action d'aujourd'hui", () => {
+    expect(adjustPricesForSplits([{ date: "2026-10-23", close: 25_000 }], SNTS, "2026-10-26")[0].close).toBe(2500);
+    expect(adjustPricesForSplits([{ date: "2026-10-26", close: 4000 }], SNTS, "2026-10-26")[0].close).toBe(4000);
   });
 });

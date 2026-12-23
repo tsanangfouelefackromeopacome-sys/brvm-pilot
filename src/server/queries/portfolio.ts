@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { summarizePortfolio, type PortfolioSummary, type Trade } from "@/lib/finance/portfolio";
-import { adjustTradesForSplits, splitAdjustedSecurities, type SplitEvent } from "@/lib/finance/splits";
+import { adjustPricesForSplits, adjustTradesForSplits, splitAdjustedSecurities, type SplitEvent } from "@/lib/finance/splits";
 import { getStockSplits } from "./dividends";
 import { getLatestQuotes } from "./market";
 
@@ -102,7 +102,11 @@ export async function getPortfolioOverview(portfolioId?: string | null): Promise
   }));
 
   const relevant = quotes.filter((q) => meta[q.securityId]);
-  const lastPrices = Object.fromEntries(relevant.map((q) => [q.securityId, q.close]));
+  // Cours publié avant un fractionnement (le jour même, avant le Bulletin Officiel de la Cote du
+  // soir) : ramené à l'action d'aujourd'hui, comme les quantités, sinon 280 × 25 000 FCFA
+  const lastPrices = Object.fromEntries(
+    relevant.map((q) => [q.securityId, q.close != null && q.priceDate ? adjustPricesForSplits([{ date: q.priceDate, close: q.close }], splits.get(q.securityId) ?? [])[0].close : q.close]),
+  );
   // Positions exprimées en actions d'aujourd'hui (fractionnements survenus depuis l'achat)
   const summary = summarizePortfolio(adjustTradesForSplits(trades, splits), lastPrices);
   const lastPriceDate = relevant.reduce<string | null>(

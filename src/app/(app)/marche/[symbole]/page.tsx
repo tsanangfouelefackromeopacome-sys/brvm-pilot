@@ -242,6 +242,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
                   <span className="block text-xs font-medium">{formatPct(position.unrealizedPnlPct, { signed: true })}</span>
                 </dd>
               </dl>
+              {overview.splitNotes.has(security.id) && (
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  Fractionnement {overview.splitNotes.get(security.id)} pris en compte : quantité et prix moyen en actions d&apos;aujourd&apos;hui, vos saisies restent telles quelles.
+                </p>
+              )}
               <Link href="/portefeuille" className="mt-4 inline-block text-xs text-gold-text hover:underline">
                 Voir mon portefeuille
               </Link>

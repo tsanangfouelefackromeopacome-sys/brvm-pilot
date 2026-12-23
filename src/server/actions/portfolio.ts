@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { validateTradeSequence as validateRawSequence, type Trade } from "@/lib/finance/portfolio";
-import { adjustTradesForSplits } from "@/lib/finance/splits";
+import type { Trade } from "@/lib/finance/portfolio";
+import { validateTradesWithSplits } from "@/lib/finance/splits";
 import { createClient } from "@/lib/supabase/server";
 import { portfolioNameSchema, transactionSchema, type TransactionValues } from "@/lib/validation/transaction";
 import { zodFieldErrors, type ActionResult } from "./types";
@@ -24,7 +24,7 @@ async function loadSplits(supabase: Supabase) {
  */
 async function sequenceChecker(supabase: Supabase) {
   const splits = await loadSplits(supabase);
-  return (trades: Trade[]) => validateRawSequence(adjustTradesForSplits(trades, splits));
+  return (trades: Trade[]) => validateTradesWithSplits(trades, splits);
 }
 
 async function getUserClient() {
