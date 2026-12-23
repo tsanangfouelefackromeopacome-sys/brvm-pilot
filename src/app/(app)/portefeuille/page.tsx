@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Download, Wallet } from "lucide-react";
+import { Download, FileUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { DemoDataNotice } from "@/components/common/demo-notice";
 import { Disclaimer } from "@/components/common/disclaimer";
@@ -78,6 +78,9 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                 <Download /> Exporter (CSV)
               </a>
             )}
+            <Link href={`/portefeuille/importer${current ? `?p=${current}` : ""}`} className={buttonVariants({ variant: "outline", size: "lg" })}>
+              <FileUp /> Importer un relevé
+            </Link>
             <AddTransactionButton securities={securities} portfolios={portfolioOptions} defaultPortfolioId={defaultPortfolioId} />
           </>
         }
@@ -91,7 +94,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         <EmptyState
           icon={Wallet}
           title="Aucune transaction pour l'instant"
-          description="Ajoutez vos achats et ventes d'actions (date, quantité, prix, frais) depuis vos avis d'opéré. BRVM PILOT calcule ensuite automatiquement votre prix moyen, vos plus-values et la répartition de votre portefeuille."
+          description="Ajoutez vos achats et ventes d'actions (date, quantité, prix, frais) depuis vos avis d'opéré, ou importez le relevé de votre SGI (photo, PDF, Excel) : l'IA prépare les lignes à vérifier. BRVM PILOT calcule ensuite automatiquement votre prix moyen, vos plus-values et la répartition de votre portefeuille."
         />
       ) : (
         <>

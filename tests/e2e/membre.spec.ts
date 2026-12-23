@@ -5,7 +5,7 @@ test.describe("Membre", () => {
   test("les pages de l'espace membre respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(240_000);
     const pages = [
-      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/ma-selection", "/portefeuille", "/dividendes",
+      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/ma-selection", "/portefeuille", "/portefeuille/importer", "/dividendes",
       "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
       "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",

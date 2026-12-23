@@ -50,6 +50,18 @@ Points d'attention :
 
 ## Fait récemment
 
+- **23 décembre 2026 (nuit)** : frais de courtage calculés automatiquement et import de relevé par l'IA.
+  Dans « Ajouter une transaction », la SGI (liste officielle AMF-UMOA, sigle accepté : « FGI », « EIC »…)
+  et le tarif servent à pré-remplir les frais, toujours modifiables : 1) votre tarif enregistré (saisi ou lu
+  par l'IA sur votre fiche de tarification ou un avis d'opéré, ex. 447,13 FCFA ÷ 44 713 FCFA = 1 %) ;
+  2) la grille officielle de la SGI (renseignée par l'administrateur dans Administration > Acteurs agréés,
+  source obligatoire ; EIC chargée : courtage 1 % + BRVM 0,2 % + DC/BR 0,1 %, source : grille publiée par
+  Ecobank) ; 3) le taux déduit de vos opérations déjà saisies chez cette SGI. Un montant modifié à la main
+  n'est jamais écrasé. Nouvelle page « Importer un relevé » (Portefeuille) : photo ou capture, PDF, Excel ou
+  CSV (4 Mo, fichier non conservé, 5 lectures par jour) ; l'IA lit le relevé de portefeuille (position =
+  achat au prix de revient à la date du relevé), l'historique ou l'avis d'opéré ; chaque ligne est vérifiée
+  et corrigée avant l'ajout (société reconnue, doublons et titres déjà saisis décochés, points à vérifier
+  signalés, frais absents calculés selon votre tarif). Le cours du jour n'est jamais utilisé comme prix.
 - **23 décembre 2026 (soirée)** : onglet Dividendes alimenté par la BRVM. Lecture automatique 12 fois par jour
   de la page « Paiement de dividendes » de brvm.org (exercice, détachement, paiement, montant, avis officiel),
   historique 2015-2025 chargé (322 dividendes, 44 sociétés reconnues). Les avis officiels (PDF scannés) sont lus

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { CircleAlert, CircleCheck, CircleDashed, ExternalLink } from "lucide-react";
 import { ActorCorrectionButton, ActorLinksCheckButton } from "@/components/admin/actor-correction";
+import { BrokerTariffsAdmin } from "@/components/admin/broker-tariffs";
+import { documentReaderAvailable } from "@/lib/ai/documents";
 import { Pagination } from "@/components/common/pagination";
 import { NativeSelect } from "@/components/forms/native-select";
 import { Badge } from "@/components/ui/badge";
@@ -46,13 +48,34 @@ export default async function AdminActeursPage({ searchParams }: { searchParams:
   function base() {
     return supabase.from("market_actors").select("id", { count: "exact", head: true }).eq("is_active", true);
   }
-  const [{ data: actors, count: total }, active, failing, corrected, lastCheck] = await Promise.all([
+  const [{ data: actors, count: total }, active, failing, corrected, lastCheck, { data: sgis }, { data: grids }] = await Promise.all([
     q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     count((b) => b),
     count((b) => b.eq("website_check_status", "erreur")),
     count((b) => b.or(CORRECTED)),
     supabase.from("market_actors").select("website_checked_at").not("website_checked_at", "is", null).order("website_checked_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("market_actors").select("id, name").eq("is_active", true).eq("type_label", "Sociétés de Gestion et d'Intermédiation (SGI)").order("name"),
+    supabase.from("broker_tariffs").select("*"),
   ]);
+  const sgiName = new Map((sgis ?? []).map((x) => [x.id, x.name]));
+  const tariffs = (grids ?? [])
+    .map((g) => ({
+      marketActorId: g.market_actor_id,
+      name: sgiName.get(g.market_actor_id) ?? "SGI",
+      schedule: {
+        mode: "detail" as const,
+        buyPct: Number(g.buy_commission_pct),
+        sellPct: Number(g.sell_commission_pct),
+        minCommission: g.min_commission === null ? null : Number(g.min_commission),
+        taxPct: Number(g.tax_pct),
+        marketFeesIncluded: g.market_fees_included,
+      },
+      sourceLabel: g.source_label,
+      sourceUrl: g.source_url,
+      effectiveDate: g.effective_date,
+      note: g.note,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const href = (p: number) => {
     const params = new URLSearchParams({ statut: filter });
     if (search) params.set("q", search);
@@ -78,6 +101,8 @@ export default async function AdminActeursPage({ searchParams }: { searchParams:
         </p>
         <ActorLinksCheckButton />
       </div>
+
+      <BrokerTariffsAdmin brokers={sgis ?? []} tariffs={tariffs} aiAvailable={documentReaderAvailable()} />
 
       <form method="get" className="flex flex-wrap items-end gap-2">
         <label className="space-y-1 text-xs text-muted-foreground">

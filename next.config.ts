@@ -38,6 +38,11 @@ function canonicalOrigin() {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Relevés et fiches de tarification envoyés pour lecture par l'IA (4 Mo au plus, sous la
+    // limite de 4,5 Mo par requête de l'hébergeur).
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
