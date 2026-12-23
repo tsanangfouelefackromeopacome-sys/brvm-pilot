@@ -343,14 +343,14 @@ isOneToOne: false
                   ]
                 },"data_sources": {
                   Row: {
-                    "code": string,"created_at": string,"id": string,"is_demo": boolean,"is_enabled": boolean,"kind": string,"last_error": string | null,"last_sync_at": string | null,"license_note": string,"name": string,"news_category": string | null,"provider": string,"status": string,"updated_at": string,"url": string | null
+                    "code": string,"created_at": string,"id": string,"is_demo": boolean,"is_enabled": boolean,"kind": string,"last_error": string | null,"last_sync_at": string | null,"license_note": string,"name": string,"news_category": string | null,"provider": string,"status": string,"sync_state": NonNullable<Json>,"updated_at": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind": string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name": string,"news_category"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"url"?: string | null
+                    "code": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind": string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name": string,"news_category"?: string | null,"provider": string,"status"?: string,"sync_state"?: NonNullable<Json>,"updated_at"?: string,"url"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind"?: string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name"?: string,"news_category"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"url"?: string | null
+                    "code"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"is_enabled"?: boolean,"kind"?: string,"last_error"?: string | null,"last_sync_at"?: string | null,"license_note"?: string,"name"?: string,"news_category"?: string | null,"provider"?: string,"status"?: string,"sync_state"?: NonNullable<Json>,"updated_at"?: string,"url"?: string | null
                   }
                   Relationships: [
                     
@@ -401,14 +401,14 @@ isOneToOne: false
                   ]
                 },"dividends": {
                   Row: {
-                    "amount_per_share": number,"created_at": string,"created_by": string | null,"ex_date": string | null,"fiscal_year": number,"id": string,"payment_date": string | null,"record_date": string | null,"security_id": string,"source_label": string,"source_type": string,"source_url": string | null,"status": string,"updated_at": string
+                    "amount_note": string | null,"amount_per_share": number | null,"created_at": string,"created_by": string | null,"ex_date": string | null,"fiscal_year": number,"id": string,"issuer_label": string | null,"net_amount_per_share": number | null,"notice_checked_at": string | null,"notice_date": string | null,"payment_date": string | null,"record_date": string | null,"security_id": string,"source_label": string,"source_type": string,"source_url": string | null,"status": string,"updated_at": string,"withholding_rate": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_per_share": number,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year": number,"id"?: string,"payment_date"?: string | null,"record_date"?: string | null,"security_id": string,"source_label"?: string,"source_type": string,"source_url"?: string | null,"status"?: string,"updated_at"?: string
+                    "amount_note"?: string | null,"amount_per_share"?: number | null,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year": number,"id"?: string,"issuer_label"?: string | null,"net_amount_per_share"?: number | null,"notice_checked_at"?: string | null,"notice_date"?: string | null,"payment_date"?: string | null,"record_date"?: string | null,"security_id": string,"source_label"?: string,"source_type": string,"source_url"?: string | null,"status"?: string,"updated_at"?: string,"withholding_rate"?: number | null
                   }
                   Update: {
-                    "amount_per_share"?: number,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year"?: number,"id"?: string,"payment_date"?: string | null,"record_date"?: string | null,"security_id"?: string,"source_label"?: string,"source_type"?: string,"source_url"?: string | null,"status"?: string,"updated_at"?: string
+                    "amount_note"?: string | null,"amount_per_share"?: number | null,"created_at"?: string,"created_by"?: string | null,"ex_date"?: string | null,"fiscal_year"?: number,"id"?: string,"issuer_label"?: string | null,"net_amount_per_share"?: number | null,"notice_checked_at"?: string | null,"notice_date"?: string | null,"payment_date"?: string | null,"record_date"?: string | null,"security_id"?: string,"source_label"?: string,"source_type"?: string,"source_url"?: string | null,"status"?: string,"updated_at"?: string,"withholding_rate"?: number | null
                   }
                   Relationships: [
                     {

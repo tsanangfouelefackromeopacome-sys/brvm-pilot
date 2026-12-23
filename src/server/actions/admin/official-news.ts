@@ -5,10 +5,11 @@ import { rateLimit } from "@/lib/rate-limit";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { redactErrorMessage } from "@/lib/security/redact";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
+import { syncBrvmDividends } from "@/server/jobs/dividends-sync";
 import { collectOfficialNews } from "@/server/jobs/official-news";
 import type { ActionResult } from "../types";
 
-const OFFICIAL_CODES = ["brvm_publications", "amf_umoa"] as const;
+const OFFICIAL_CODES = ["brvm_publications", "amf_umoa", "brvm_dividendes"] as const;
 
 function revalidateAll() {
   for (const p of ["/actualites", "/actualites/societes", "/actualites/agrees", "/tableau-de-bord", "/admin/actualites", "/admin/sources"]) revalidatePath(p);
@@ -49,4 +50,27 @@ export async function setOfficialSourceEnabledAction(code: string, enabled: bool
   await logAdminAction(ctx, enabled ? "source_activee" : "source_desactivee", "data_source", data.id, { name: data.name });
   revalidateAll();
   return { ok: true, message: enabled ? "Collecte réactivée." : "Collecte suspendue." };
+}
+
+/** Lance tout de suite une lecture des dividendes publiés par la BRVM (mêmes règles que les passages planifiés). */
+export async function runDividendsSyncAction(): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return { ok: false, error: "Accès réservé aux administrateurs." };
+  const limit = rateLimit(`dividends-sync:${ctx.userId}`, 4, 10 * 60_000);
+  if (!limit.ok) return { ok: false, error: "Patientez quelques minutes avant une nouvelle lecture." };
+  try {
+    const r = await syncBrvmDividends(createServiceClient(), new Date().toISOString().slice(0, 10));
+    for (const p of ["/dividendes", "/tableau-de-bord", "/admin/sources", "/admin/notifications"]) revalidatePath(p);
+    if (r.error) return { ok: false, error: `Dividendes : ${r.error}` };
+    const parts = [
+      `${r.added} nouveau(x) dividende(s), ${r.updated} mis à jour (pages lues : ${r.pages.join(", ")})`,
+      r.historyDone ? "historique complet" : "historique en cours de reprise",
+      r.notices.read ? `${r.notices.read} avis officiel(s) lu(s) par l'IA, ${r.notices.enriched} complété(s) (brut, net, IRVM)` : null,
+      r.notices.error ? `Avis : ${r.notices.error}` : null,
+      r.unmatched.length ? `Émetteur(s) non reconnu(s) : ${r.unmatched.join(", ")}` : null,
+    ].filter(Boolean);
+    return { ok: true, message: parts.join(" · ") };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? redactErrorMessage(error.message) : "Lecture impossible." };
+  }
 }

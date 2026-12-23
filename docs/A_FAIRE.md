@@ -50,6 +50,17 @@ Points d'attention :
 
 ## Fait récemment
 
+- **23 décembre 2026 (soirée)** : onglet Dividendes alimenté par la BRVM. Lecture automatique 12 fois par jour
+  de la page « Paiement de dividendes » de brvm.org (exercice, détachement, paiement, montant, avis officiel),
+  historique 2015-2025 chargé (322 dividendes, 44 sociétés reconnues). Les avis officiels (PDF scannés) sont lus
+  par l'IA, les plus récents d'abord, pour préciser brut, net et taux d'IRVM (ex. : Société Générale CI
+  2 606 FCFA = brut, IRVM 12 %, alors que le tableau de brvm.org l'affiche comme « net »). Sur vos titres :
+  montant que vous toucherez (net et brut) selon le nombre d'actions, compte à rebours avant détachement,
+  rappel du dernier dividende pour les titres sans annonce. Nouveau tableau « Historique par société »
+  (4 exercices, rendement, évolution, tri), fiche société et tableau de bord en net/brut, alertes
+  « dividende annoncé » avec le montant calculé pour chaque détenteur, bouton « Lire les dividendes
+  maintenant » dans Administration > Sources.
+
 - **23 décembre 2026 (matin)** : vidéothèque — YouTube répondait « erreur 503 » sur les flux RSS de toutes les
   chaînes (panne de son côté, constatée aussi hors de Vercel). Quand un flux ne répond pas, les 15 dernières
   vidéos de la chaîne sont maintenant lues avec la clé YouTube (2 unités de quota par chaîne et par heure) ;

@@ -69,3 +69,38 @@ export function checkReceivedDividend(gross: number, tax: number, net: number): 
   }
   return null;
 }
+
+export interface PerShareAmounts {
+  /** Dividende brut par action (avant IRVM) */
+  gross: number | null;
+  /** Dividende net par action (après IRVM) — montant publié par la BRVM */
+  net: number | null;
+  /** Taux d'IRVM retenu (%) */
+  rate: number | null;
+  /** true si le brut ou le net est déduit de l'autre montant et du taux d'IRVM */
+  derived: boolean;
+}
+
+/**
+ * Montants par action d'une annonce : brut, net et taux d'IRVM, en déduisant le montant
+ * manquant quand le taux est connu (net = brut × (1 − taux)). Rien n'est inventé sans taux.
+ */
+export function perShareAmounts(gross: number | null, net: number | null, ratePct: number | null): PerShareAmounts {
+  const rate = ratePct != null && ratePct >= 0 && ratePct < 100 ? ratePct : null;
+  const g = gross != null && gross > 0 ? gross : null;
+  const n = net != null && net > 0 ? net : null;
+  if (g !== null && n !== null) return { gross: g, net: n, rate: rate ?? round2(((g - n) / g) * 100), derived: false };
+  if (g !== null && rate !== null) return { gross: g, net: Math.round(g * (1 - rate / 100) * 10000) / 10000, rate, derived: true };
+  if (n !== null && rate !== null) return { gross: Math.round((n / (1 - rate / 100)) * 10000) / 10000, net: n, rate, derived: true };
+  return { gross: g, net: n, rate, derived: false };
+}
+
+/** Revenu attendu d'une annonce pour un nombre d'actions : brut et net quand ils sont connus. */
+export function expectedDividendIncome(shares: number, amounts: PerShareAmounts) {
+  const safeShares = Math.max(0, Math.floor(shares));
+  return {
+    shares: safeShares,
+    gross: amounts.gross !== null ? round2(safeShares * amounts.gross) : null,
+    net: amounts.net !== null ? round2(safeShares * amounts.net) : null,
+  };
+}

@@ -20,6 +20,8 @@ export interface PaymentPrefill {
   paymentDate?: string;
   sharesHeld?: number;
   grossAmount?: number;
+  withholdingTax?: number;
+  netAmount?: number;
   label?: string;
 }
 
@@ -49,8 +51,8 @@ function PaymentForm({
       paymentDate: prefill?.paymentDate ?? new Date().toISOString().slice(0, 10),
       sharesHeld: prefill?.sharesHeld != null ? String(prefill.sharesHeld) : "",
       grossAmount: gross,
-      withholdingTax: "0",
-      netAmount: gross,
+      withholdingTax: prefill?.withholdingTax != null ? String(prefill.withholdingTax) : "0",
+      netAmount: prefill?.netAmount != null ? String(prefill.netAmount) : gross,
       notes: "",
     },
   });

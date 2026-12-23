@@ -20,7 +20,7 @@ export default async function AdminNotificationsPage() {
   const [{ data: dividends }, { data: logs }] = await Promise.all([
     supabase
       .from("dividends")
-      .select("id, fiscal_year, amount_per_share, ex_date, payment_date, status, source_type, securities(symbol, companies(name))")
+      .select("id, fiscal_year, amount_per_share, net_amount_per_share, ex_date, payment_date, status, source_type, securities(symbol, companies(name))")
       .gte("payment_date", daysAgoISO(30))
       .order("payment_date", { ascending: true })
       .limit(30),
@@ -49,7 +49,7 @@ export default async function AdminNotificationsPage() {
                 <li key={d.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                      {d.securities?.symbol} · {formatFCFA(d.amount_per_share, { decimals: 2 })} / action
+                      {d.securities?.symbol} · {formatFCFA(d.net_amount_per_share ?? d.amount_per_share, { decimals: 2 })} {d.net_amount_per_share !== null ? "net" : "brut"} / action
                       {d.source_type === "demo" && <DemoBadge />}
                     </p>
                     <p className="text-xs text-muted-foreground">

@@ -12,10 +12,10 @@ import { BocSource } from "@/components/market/boc-source";
 import { WatchButton } from "@/components/market/watch-button";
 import { buttonVariants } from "@/components/ui/button";
 import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
-import { dividendYield } from "@/lib/finance/dividends";
+import { dividendYield, perShareAmounts } from "@/lib/finance/dividends";
 import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL } from "@/server/queries/dividends";
+import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ScrollRegion } from "@/components/ui/scroll-region";
@@ -50,8 +50,13 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const shortHistory = historyStart != null && Date.parse(todayISO()) - Date.parse(historyStart) < 170 * 86_400_000;
   const periodLabel = shortHistory ? `depuis le ${formatDate(historyStart)}` : "6 mois";
   const price = quote?.close ?? null;
-  const lastPaid = dividends.find((d) => d.status === "verse") ?? dividends[0];
-  const historicalYield = lastPaid && price ? dividendYield(lastPaid.amount_per_share, price) : null;
+  const dividendRows = dividends.map((d) => ({
+    ...d,
+    amounts: perShareAmounts(d.amount_per_share === null ? null : Number(d.amount_per_share), d.net_amount_per_share === null ? null : Number(d.net_amount_per_share), d.withholding_rate === null ? null : Number(d.withholding_rate)),
+  }));
+  const lastPaid = dividendRows.find((d) => d.status === "verse" && referencePerShare(d.amounts) !== null);
+  const lastRef = lastPaid ? referencePerShare(lastPaid.amounts) : null;
+  const historicalYield = lastRef !== null && price ? dividendYield(lastRef, price) : null;
   const isDemo = Boolean(quote?.is_demo);
 
   return (
@@ -105,7 +110,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
             <PriceChart data={history.map((h) => ({ date: h.date, value: h.close }))} label={`Cours ${security.symbol}`} />
           </SectionCard>
 
-          <SectionCard title="Historique des dividendes" description="Dividende brut par action (DPA) par exercice">
+          <SectionCard title="Historique des dividendes" description="Dividende par action par exercice : net (après IRVM, publié par la BRVM) et brut">
             {dividends.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {quote?.last_dividend_net != null
@@ -118,11 +123,12 @@ export default async function CompanyPage({ params }: { params: Params }) {
                   <thead className="text-xs text-muted-foreground">
                     <tr className="border-b">
                       <th className="px-1 py-2 text-left font-medium">Exercice</th>
-                      <th className="px-1 py-2 text-right font-medium">DPA brut</th>
+                      <th className="px-1 py-2 text-right font-medium">Net / action</th>
+                      <th className="px-1 py-2 text-right font-medium">Brut / action</th>
                       <th className="px-1 py-2 text-right font-medium">
                         <span className="inline-flex items-center gap-1">
-                          Rendement*
-                          <InfoHint label="Rendement" text="Dividende annuel ÷ cours de référence × 100. Ici, le cours de référence est le dernier cours connu : c'est un rendement historique, pas une promesse de revenu futur." />
+                          Rendement net*
+                          <InfoHint label="Rendement" text="Dividende net par action (après IRVM, montant publié par la BRVM) ÷ cours de référence × 100 ; le brut sert si le net est inconnu. Ici, le cours de référence est le dernier cours connu : c'est un rendement historique, pas une promesse de revenu futur." />
                         </span>
                       </th>
                       <th className="px-1 py-2 text-left font-medium">Détachement</th>
@@ -132,11 +138,17 @@ export default async function CompanyPage({ params }: { params: Params }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {dividends.map((d) => (
+                    {dividendRows.map((d) => (
                       <tr key={d.id}>
                         <td className="px-1 py-2.5">{d.fiscal_year}</td>
-                        <td className="tabular px-1 py-2.5 text-right font-medium">{formatFCFA(d.amount_per_share)}</td>
-                        <td className="tabular px-1 py-2.5 text-right">{price ? formatPct(dividendYield(d.amount_per_share, price)) : "—"}</td>
+                        <td className="tabular px-1 py-2.5 text-right font-medium">
+                          {d.amounts.net !== null ? formatFCFA(d.amounts.net, { decimals: 2 }) : d.amount_note ? <span className="text-xs font-normal text-muted-foreground">{d.amount_note}</span> : "—"}
+                        </td>
+                        <td className="tabular px-1 py-2.5 text-right">
+                          {d.amounts.gross !== null ? formatFCFA(d.amounts.gross, { decimals: 2 }) : "—"}
+                          {d.amounts.rate !== null && <span className="block text-[11px] text-muted-foreground">IRVM {formatPct(d.amounts.rate)}</span>}
+                        </td>
+                        <td className="tabular px-1 py-2.5 text-right">{(() => { const ref = referencePerShare(d.amounts); return price && ref !== null ? formatPct(dividendYield(ref, price)) : "—"; })()}</td>
                         <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.ex_date)}</td>
                         <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.payment_date)}</td>
                         <td className="px-1 py-2.5">{DIVIDEND_STATUS_LABEL[d.status as keyof typeof DIVIDEND_STATUS_LABEL]}</td>

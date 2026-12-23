@@ -13,7 +13,14 @@ export interface CalendarRow {
   symbol: string;
   companyName: string;
   fiscalYear: number;
-  amountPerShare: number;
+  /** Dividende brut par action, si connu */
+  gross: number | null;
+  /** Dividende net par action (publié par la BRVM), si connu */
+  net: number | null;
+  /** Taux d'IRVM (%) */
+  rate: number | null;
+  /** Montant annoncé dans une autre monnaie */
+  amountNote: string | null;
   exDate: string | null;
   paymentDate: string | null;
   status: "estime" | "annonce" | "verse";
@@ -29,13 +36,14 @@ function Table({ rows }: { rows: CalendarRow[] }) {
   if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">Aucun dividende pour ce filtre.</p>;
   return (
     <div className="relative -mx-1 overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[780px] text-sm">
         <thead className="text-xs text-muted-foreground">
           <tr className="border-b">
             <th className="px-1 py-2 text-left font-medium">Société</th>
             <th className="px-1 py-2 text-left font-medium">Exercice</th>
-            <th className="px-1 py-2 text-right font-medium">DPA brut</th>
-            <th className="px-1 py-2 text-right font-medium">Rendement*</th>
+            <th className="px-1 py-2 text-right font-medium">Net / action</th>
+            <th className="px-1 py-2 text-right font-medium">Brut / action</th>
+            <th className="px-1 py-2 text-right font-medium">Rendement net*</th>
             <th className="px-1 py-2 text-left font-medium">Détachement</th>
             <th className="px-1 py-2 text-left font-medium">Paiement</th>
             <th className="px-1 py-2 text-left font-medium">Statut</th>
@@ -53,7 +61,13 @@ function Table({ rows }: { rows: CalendarRow[] }) {
                 <span className="block max-w-[200px] truncate text-xs text-muted-foreground">{r.companyName}</span>
               </td>
               <td className="px-1 py-2.5">{r.fiscalYear}</td>
-              <td className="tabular px-1 py-2.5 text-right font-medium">{formatFCFA(r.amountPerShare)}</td>
+              <td className="tabular px-1 py-2.5 text-right font-medium">
+                {r.net !== null ? formatFCFA(r.net, { decimals: 2 }) : r.amountNote ? <span className="text-xs font-normal text-muted-foreground">{r.amountNote}</span> : "—"}
+              </td>
+              <td className="tabular px-1 py-2.5 text-right">
+                {r.gross !== null ? formatFCFA(r.gross, { decimals: 2 }) : "—"}
+                {r.rate !== null && <span className="block text-[11px] text-muted-foreground">IRVM {formatPct(r.rate)}</span>}
+              </td>
               <td className="tabular px-1 py-2.5 text-right">{formatPct(r.yieldPct)}</td>
               <td className="px-1 py-2.5 whitespace-nowrap text-muted-foreground">{formatDate(r.exDate)}</td>
               <td className="px-1 py-2.5 whitespace-nowrap text-muted-foreground">{formatDate(r.paymentDate)}</td>
@@ -110,7 +124,7 @@ export function MarketDividendCalendar({ upcoming, past }: { upcoming: CalendarR
       <TabsContent value="historique" className="mt-4">
         <Table rows={filter(past)} />
       </TabsContent>
-      <p className="mt-3 text-xs text-muted-foreground">* Rendement = DPA brut ÷ dernier cours connu × 100. Un dividende passé ne garantit pas les dividendes futurs.</p>
+      <p className="mt-3 text-xs text-muted-foreground">* Rendement net = dividende net par action ÷ dernier cours connu × 100 (brut si le net est inconnu). Net = après IRVM, tel que publié dans l&apos;avis de la BRVM. Un dividende passé ne garantit pas les dividendes futurs.</p>
     </Tabs>
   );
 }

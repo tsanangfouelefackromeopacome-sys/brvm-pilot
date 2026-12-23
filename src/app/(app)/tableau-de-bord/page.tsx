@@ -17,7 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth/session";
 import { displayAuthor, NEWS_CATEGORY_LABEL, PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
-import { estimateDividendIncome } from "@/lib/finance/dividends";
+import { expectedDividendIncome } from "@/lib/finance/dividends";
 import { quantityHeldBefore } from "@/lib/finance/portfolio";
 import { buildSessionRecap } from "@/lib/market/session-recap";
 import { formatDate, formatDateLong, formatFCFA, formatNumber, todayISO } from "@/lib/format";
@@ -31,7 +31,7 @@ import {
   getTipOfTheDay,
   resolveVideos,
 } from "@/server/queries/content";
-import { getDividendAnnouncements } from "@/server/queries/dividends";
+import { getDividendAnnouncements, referencePerShare } from "@/server/queries/dividends";
 import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, toTrades } from "@/server/queries/portfolio";
 
@@ -88,7 +88,9 @@ export default async function DashboardPage() {
       ? summary.positions.find((p) => p.securityId === nextDividend.securityId)?.quantity ?? 0
       : quantityHeldBefore(trades, nextDividend.securityId, nextDividend.exDate ?? nextDividend.paymentDate!)
     : 0;
-  const nextEstimate = nextDividend && nextShares > 0 ? estimateDividendIncome(nextShares, nextDividend.amountPerShare) : null;
+  const nextIncome = nextDividend && nextShares > 0 ? expectedDividendIncome(nextShares, nextDividend.amounts) : null;
+  const nextEstimate = nextIncome && (nextIncome.net ?? nextIncome.gross) !== null ? { amount: (nextIncome.net ?? nextIncome.gross)!, kind: nextIncome.net !== null ? "net" : "brut" } : null;
+  const nextRef = nextDividend ? referencePerShare(nextDividend.amounts) : null;
 
   const firstName = profile.full_name.split(" ")[0];
   const progressPct = progress.total > 0 ? Math.round((progress.completed / progress.total) * 100) : 0;
@@ -259,14 +261,14 @@ export default async function DashboardPage() {
                   {nextDividend.symbol} · {nextDividend.companyName}
                 </Link>
                 <p className="tabular mt-1 text-sm text-muted-foreground">
-                  {formatFCFA(nextDividend.amountPerShare)} brut / action · paiement le {formatDate(nextDividend.paymentDate)}
+                  {nextRef !== null ? `${formatFCFA(nextRef, { decimals: 2 })} ${nextDividend.amounts.net !== null ? "net" : "brut"} / action` : (nextDividend.amountNote ?? "Montant : voir l'avis")} · paiement le {formatDate(nextDividend.paymentDate)}
                 </p>
                 {nextEstimate ? (
                   <p className="tabular mt-2 text-sm">
-                    Estimation pour vos {nextShares} actions : <strong className="text-gold-text">{formatFCFA(nextEstimate.gross)}</strong> brut
+                    Pour vos {nextShares} actions : <strong className="text-gold-text">{formatFCFA(nextEstimate.amount, { decimals: 2 })}</strong> {nextEstimate.kind}
                   </p>
                 ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">Vous ne détenez pas ce titre.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{nextShares > 0 ? "Montant annoncé hors FCFA : voir l'avis officiel." : "Vous ne détenez pas ce titre."}</p>
                 )}
               </div>
             ) : (

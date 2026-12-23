@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkReceivedDividend, dividendYield, estimateDividendIncome, receivedYield, yieldOnCost } from "./dividends";
+import { checkReceivedDividend, dividendYield, estimateDividendIncome, expectedDividendIncome, perShareAmounts, receivedYield, yieldOnCost } from "./dividends";
 
 describe("rendements de dividende", () => {
   it("rendement = dividende annuel / prix de référence × 100", () => {
@@ -38,5 +38,25 @@ describe("estimation des revenus", () => {
     expect(checkReceivedDividend(1000, 100, 900)).toBeNull();
     expect(checkReceivedDividend(1000, 100, 950)).toMatch(/net/);
     expect(checkReceivedDividend(1000, 1200, 0)).toMatch(/retenue/);
+  });
+});
+
+describe("montants par action (brut, net, IRVM)", () => {
+  it("garde les deux montants publiés et en déduit le taux", () => {
+    // Sonatel, exercice 2025 : brut 1 933, net 1 740 (IRVM 10 %)
+    expect(perShareAmounts(1933, 1740, null)).toEqual({ gross: 1933, net: 1740, rate: 9.98, derived: false });
+  });
+  it("déduit le net du brut et du taux d'IRVM (avis SGBC : 1 863 FCFA, IRVM 12 %)", () => {
+    expect(perShareAmounts(1863, null, 12)).toEqual({ gross: 1863, net: 1639.44, rate: 12, derived: true });
+  });
+  it("déduit le brut du net publié par la BRVM et du taux", () => {
+    expect(perShareAmounts(null, 92, 8).gross).toBe(100);
+  });
+  it("n'invente rien sans taux", () => {
+    expect(perShareAmounts(null, 92, null)).toEqual({ gross: null, net: 92, rate: null, derived: false });
+  });
+  it("calcule le revenu attendu sur les actions détenues", () => {
+    expect(expectedDividendIncome(733, perShareAmounts(null, 0.9, null))).toEqual({ shares: 733, gross: null, net: 659.7 });
+    expect(expectedDividendIncome(10, perShareAmounts(1933, 1740, null))).toEqual({ shares: 10, gross: 19330, net: 17400 });
   });
 });

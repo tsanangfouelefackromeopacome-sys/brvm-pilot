@@ -97,43 +97,101 @@ export async function sendDailyQuote(db: Service, today: string) {
   return { sent: ids.length, push: { sent: push.sent, failed: push.failed, configured: push.configured } };
 }
 
+const frDate = (iso: string) => iso.split("-").reverse().join("/");
+const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n).replace(/\u202f|\u00a0/g, " ")} FCFA`;
+
+type DividendForAlert = {
+  id: string;
+  security_id: string;
+  fiscal_year: number;
+  amount_per_share: number | null;
+  net_amount_per_share: number | null;
+  withholding_rate: number | null;
+  amount_note: string | null;
+  ex_date: string | null;
+  payment_date: string | null;
+  source_type: string;
+  securities: { symbol: string } | null;
+};
+
+/** « 1 740 FCFA net par action (brut 1 933 FCFA, IRVM 10 %) » — uniquement les montants connus. */
+export function dividendAmountText(d: Pick<DividendForAlert, "amount_per_share" | "net_amount_per_share" | "withholding_rate" | "amount_note">) {
+  const net = d.net_amount_per_share === null ? null : Number(d.net_amount_per_share);
+  const gross = d.amount_per_share === null ? null : Number(d.amount_per_share);
+  const extra = [gross !== null && net !== null ? `brut ${fcfa(gross)}` : null, d.withholding_rate !== null ? `IRVM ${String(Number(d.withholding_rate)).replace(".", ",")} %` : null].filter(Boolean);
+  if (net !== null) return `${fcfa(net)} net par action${extra.length ? ` (${extra.join(", ")})` : ""}`;
+  if (gross !== null) return `${fcfa(gross)} brut par action`;
+  return d.amount_note ? `${d.amount_note} par action` : "montant indiqué dans l'avis officiel";
+}
+
+/** Revenu attendu pour un nombre d'actions : net si connu, sinon brut. */
+function expectedText(d: DividendForAlert, shares: number) {
+  const net = d.net_amount_per_share === null ? null : Number(d.net_amount_per_share);
+  const gross = d.amount_per_share === null ? null : Number(d.amount_per_share);
+  const per = net ?? gross;
+  if (per === null) return "";
+  return ` Pour vos ${new Intl.NumberFormat("fr-FR").format(shares).replace(/\u202f|\u00a0/g, " ")} actions : environ ${fcfa(Math.round(shares * per * 100) / 100)} ${net !== null ? "net" : "brut"}.`;
+}
+
+/** Détenteurs actuels d'un titre (parmi les utilisateurs qui acceptent les alertes) et leur nombre d'actions. */
+async function holdersOf(db: Service, securityId: string, allowed: Set<string>) {
+  const { data: tx } = await db.from("transactions").select("user_id, side, quantity").eq("security_id", securityId);
+  const held = new Map<string, number>();
+  for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
+  return [...held].filter(([uid, q]) => q > 0 && allowed.has(uid));
+}
+
 /**
- * Alertes dividendes : détachement dans les 7 prochains jours pour les titres
- * réellement détenus. Le titre de la notification sert de clé de dédoublonnage.
+ * Alertes dividendes pour les titres réellement détenus :
+ *  1. annonce : un dividende vient d'être publié (enregistré depuis moins de 3 jours, paiement à venir) ;
+ *  2. détachement dans les 7 prochains jours.
+ * Le titre de la notification sert de clé de dédoublonnage. Le montant attendu est calculé
+ * sur le nombre d'actions détenues par chacun.
  */
 export async function sendDividendAlerts(db: Service, today: string) {
   const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
-  const { data: dividends, error } = await db
-    .from("dividends")
-    .select("id, security_id, amount_per_share, ex_date, payment_date, source_type, securities(symbol)")
-    .gte("ex_date", today)
-    .lte("ex_date", horizon);
-  if (error) throw new Error(`dividendes : ${error.message}`);
-  if (!dividends?.length) return { sent: 0 };
+  const recent = new Date(Date.parse(`${today}T00:00:00Z`) - 3 * 86_400_000).toISOString();
+  const columns = "id, security_id, fiscal_year, amount_per_share, net_amount_per_share, withholding_rate, amount_note, ex_date, payment_date, source_type, securities(symbol)";
+  const [soon, announced] = await Promise.all([
+    db.from("dividends").select(columns).gte("ex_date", today).lte("ex_date", horizon),
+    db.from("dividends").select(columns).gte("created_at", recent).gte("payment_date", today).neq("source_type", "demo"),
+  ]);
+  if (soon.error) throw new Error(`dividendes : ${soon.error.message}`);
+  if (announced.error) throw new Error(`dividendes : ${announced.error.message}`);
+  const alerts: { d: DividendForAlert; title: string; body: (shares: number) => string }[] = [];
+  for (const d of (announced.data ?? []) as DividendForAlert[]) {
+    const symbol = d.securities?.symbol ?? "?";
+    alerts.push({
+      d,
+      title: `Dividende annoncé : ${symbol} (exercice ${d.fiscal_year})`,
+      body: (shares) =>
+        `${dividendAmountText(d)}${d.ex_date ? `, détachement le ${frDate(d.ex_date)}` : ""}${d.payment_date ? `, paiement le ${frDate(d.payment_date)}` : ""}.${expectedText(d, shares)} Source : avis officiel de la BRVM.`,
+    });
+  }
+  for (const d of (soon.data ?? []) as DividendForAlert[]) {
+    const symbol = d.securities?.symbol ?? "?";
+    const demo = d.source_type === "demo" ? " (données de démonstration)" : "";
+    alerts.push({
+      d,
+      title: `Détachement du dividende ${symbol} le ${frDate(d.ex_date!)}`,
+      body: (shares) =>
+        `Dividende de ${dividendAmountText(d)}${d.payment_date ? `, paiement prévu le ${frDate(d.payment_date)}` : ""}${demo}.${expectedText(d, shares)} Pour en bénéficier, les titres doivent être détenus au plus tard la veille de la date de détachement. Vérifiez l'information auprès de la source officielle.`,
+    });
+  }
+  if (!alerts.length) return { sent: 0 };
 
   const allowed = new Set(await recipients(db, "alertes_dividendes"));
+  const holdersCache = new Map<string, [string, number][]>();
   let sent = 0;
-  for (const d of dividends) {
-    const symbol = d.securities?.symbol ?? "?";
-    const { data: tx } = await db.from("transactions").select("user_id, side, quantity").eq("security_id", d.security_id);
-    const held = new Map<string, number>();
-    for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
-    const holders = [...held].filter(([uid, q]) => q > 0 && allowed.has(uid)).map(([uid]) => uid);
+  for (const a of alerts) {
+    if (!holdersCache.has(a.d.security_id)) holdersCache.set(a.d.security_id, await holdersOf(db, a.d.security_id, allowed));
+    const holders = holdersCache.get(a.d.security_id)!;
     if (!holders.length) continue;
-
-    const title = `Détachement du dividende ${symbol} le ${d.ex_date!.split("-").reverse().join("/")}`;
-    const { data: already } = await db.from("notifications").select("user_id").eq("kind", "dividende").eq("title", title).in("user_id", holders);
+    const { data: already } = await db.from("notifications").select("user_id").eq("kind", "dividende").eq("title", a.title).in("user_id", holders.map(([uid]) => uid));
     const done = new Set((already ?? []).map((n) => n.user_id));
-    const demo = d.source_type === "demo" ? " (données de démonstration)" : "";
     const rows = holders
-      .filter((uid) => !done.has(uid))
-      .map((user_id) => ({
-        user_id,
-        kind: "dividende" as const,
-        title,
-        body: `Dividende de ${d.amount_per_share} FCFA brut par action${d.payment_date ? `, paiement prévu le ${d.payment_date.split("-").reverse().join("/")}` : ""}${demo}. Pour en bénéficier, les titres doivent être détenus avant la date de détachement. Vérifiez l'information auprès de la source officielle.`,
-        link: "/dividendes",
-      }));
+      .filter(([uid]) => !done.has(uid))
+      .map(([user_id, shares]) => ({ user_id, kind: "dividende" as const, title: a.title, body: a.body(shares), link: "/dividendes" }));
     await insertInChunks(db, rows);
     sent += rows.length;
   }

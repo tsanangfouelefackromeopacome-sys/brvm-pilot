@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash } from "lucide-react";
 import { BocImportButton } from "@/components/admin/boc-import-button";
 import { BocUploadForm } from "@/components/admin/boc-upload-form";
+import { DividendsSyncButton } from "@/components/admin/dividends-sync-button";
 import { NewsSourceDialog, SyncSourceButton } from "@/components/admin/news-source-form";
 import { OfficialNewsButton } from "@/components/admin/official-news-button";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
@@ -102,12 +103,25 @@ export default async function AdminSourcesPage() {
         <OfficialNewsButton />
       </section>
 
+      <section aria-labelledby="dividendes-titre" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="max-w-2xl">
+          <h2 id="dividendes-titre" className="font-medium">Dividendes publiés par la BRVM</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Lecture automatique 12 fois par jour de la page « Paiement de dividendes » de brvm.org (exercice, dates de détachement et de
+            paiement, montant, avis officiel). L&apos;historique est repris page par page. Les avis officiels (PDF scannés) sont lus par
+            l&apos;IA, les plus récents d&apos;abord, pour préciser le brut, le net et le taux d&apos;IRVM. Les dividendes apparaissent dans
+            l&apos;onglet Dividendes et sur la fiche de chaque société ; les détenteurs sont prévenus.
+          </p>
+        </div>
+        <DividendsSyncButton />
+      </section>
+
       <ul className="grid gap-3 lg:grid-cols-2">
         {sources.map((s) => {
           const st = STATUS[s.status] ?? STATUS.inactif;
           const Icon = st.icon;
           const rss = s.provider === "rss_autorise";
-          const official = s.code === "brvm_publications" || s.code === "amf_umoa";
+          const official = s.code === "brvm_publications" || s.code === "amf_umoa" || s.code === "brvm_dividendes";
           return (
             <li key={s.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
