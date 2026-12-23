@@ -122,12 +122,8 @@ par l'identifiant du produit Chariow (`prd_…`) enregistré dans **Administrati
 
 ## Ouvrir l'offre Essentiel dans l'application
 
-> **État au 23 décembre 2026** : produit créé (`https://digitalagency.mychariow.shop/prd_84ej17`) et relié à
-> l'offre Essentiel dans la base ; l'offre reste désactivée jusqu'à l'ajout de la clé Anthropic. La description
-> publiée sur Chariow (« BRVM Intelligence Pro ») annonce un « suivi en temps réel » et des « alertes sur les
-> mouvements importants » : l'application ne propose ni l'un ni l'autre (cours du Bulletin Officiel de la Cote
-> et cours provisoires de brvm.org), et elle ne cite ni l'assistant IA ni les Vidéos BRVM. Remplacer par les
-> textes ci-dessus.
+> **État au 23 décembre 2026** : produit `https://digitalagency.mychariow.shop/prd_84ej17` relié à l'offre
+> Essentiel, description et fichiers (vidéo de présentation, guide PDF) mis à jour sur Chariow, offre active.
 
 1. Créez le produit à 1 500 FCFA sur Chariow avec les textes ci-dessus et copiez son lien (il contient `prd_…`).
 2. Dans BRVM PILOT : **Administration > Paiements**, offre **Essentiel** : collez le lien d'achat, cochez **Active**, enregistrez.

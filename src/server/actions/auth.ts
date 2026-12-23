@@ -64,25 +64,22 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
     return { ok: false, error: authErrorMessage(error.code, "Inscription impossible pour le moment. Réessayez plus tard.") };
   }
 
-  if (!authEmailsEnabled()) {
-    // Sans e-mail de confirmation, Supabase ouvre la session tout de suite.
-    if (data.session) redirect("/bienvenue");
-    if (alreadyExists) {
-      return {
-        ok: false,
-        error:
-          "Un compte existe déjà avec cette adresse. Connectez-vous ; en cas d'oubli du mot de passe, écrivez-nous depuis la page Contact.",
-      };
-    }
-    // Configuration Supabase encore en mode « confirmation » : ne rien promettre de faux.
-    return { ok: true, message: "Vous pouvez maintenant vous connecter." };
+  const emails = authEmailsEnabled();
+  // Confirmation d'inscription désactivée dans Supabase : la session s'ouvre tout de suite.
+  if (data.session) redirect("/bienvenue");
+  if (alreadyExists) {
+    return {
+      ok: false,
+      error: emails
+        ? "Un compte existe déjà avec cette adresse. Connectez-vous ; en cas d'oubli, utilisez « Mot de passe oublié »."
+        : "Un compte existe déjà avec cette adresse. Connectez-vous ; en cas d'oubli du mot de passe, écrivez-nous depuis la page Contact.",
+    };
   }
-
-  // Message identique que l'adresse existe ou non (pas d'énumération des comptes).
-  return {
-    ok: true,
-    message: "Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien pour activer votre compte.",
-  };
+  // Confirmation demandée par Supabase. Avec les e-mails actifs, message identique que l'adresse
+  // existe ou non (pas d'énumération des comptes) ; sans e-mails, ne rien promettre de faux.
+  return emails
+    ? { ok: true, message: "Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien pour activer votre compte." }
+    : { ok: true, message: "Vous pouvez maintenant vous connecter." };
 }
 
 export async function signInAction(input: unknown, next?: string): Promise<ActionResult> {
