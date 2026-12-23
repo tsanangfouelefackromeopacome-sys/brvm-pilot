@@ -54,7 +54,7 @@ export default async function TarifsPage() {
         <p className="text-xs font-semibold tracking-[0.18em] text-gold-text uppercase">Tarifs</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Investissez avec connaissance, à votre rythme.</h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Commencez gratuitement.{plans.some((p) => p.code === "essentiel") ? " Débloquez l'assistant IA et les vidéos BRVM avec l'offre Essentiel," : ""} Achetez l'e-book pour débloquer Premium, ou faites-vous accompagner jusqu'à votre premier investissement.
+          Commencez gratuitement.{plans.some((p) => p.code === "essentiel") ? " Débloquez l'assistant IA et les vidéos BRVM avec l'offre Essentiel ; achetez" : " Achetez"} l'e-book pour débloquer Premium, ou faites-vous accompagner jusqu'à votre premier investissement.
         </p>
       </div>
 
@@ -78,8 +78,8 @@ export default async function TarifsPage() {
                 {plan.name}
               </h2>
               {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
-              <p className="mt-5 flex items-baseline gap-1.5">
-                <span className="text-4xl font-semibold tracking-tight tabular-nums">{paid ? formatFCFA(plan.price_fcfa) : "0 FCFA"}</span>
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
+                <span className={cn("font-semibold tracking-tight whitespace-nowrap tabular-nums", plans.length >= 4 ? "text-3xl" : "text-4xl")}>{paid ? formatFCFA(plan.price_fcfa) : "0 FCFA"}</span>
                 {suffix && <span className="text-sm text-muted-foreground">{suffix}</span>}
               </p>
               {paid && plan.is_price_indicative && <p className="mt-1 text-xs text-muted-foreground">Prix indicatif, susceptible d'évoluer.</p>}

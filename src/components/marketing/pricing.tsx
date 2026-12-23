@@ -28,8 +28,8 @@ export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole
             )}
             <h3 className="text-lg font-semibold">{plan.name}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
-            <p className="mt-5 flex items-baseline gap-1.5">
-              <span className="tabular text-3xl font-semibold">{plan.price_fcfa === 0 ? "0 FCFA" : formatFCFA(plan.price_fcfa)}</span>
+            <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
+              <span className="tabular text-3xl font-semibold whitespace-nowrap">{plan.price_fcfa === 0 ? "0 FCFA" : formatFCFA(plan.price_fcfa)}</span>
               {planPriceSuffix(plan.billing_period, plan.price_fcfa) && <span className="text-sm text-muted-foreground">{planPriceSuffix(plan.billing_period, plan.price_fcfa)}</span>}
             </p>
             {plan.is_price_indicative && <p className="mt-1 text-xs text-muted-foreground">Prix indicatif</p>}
