@@ -56,7 +56,8 @@ export function interpretTariffSheet(t: TariffSheet): TariffReading {
   if (t.type_document === "avis_opere" && t.montant_brut_operation && t.total_frais_operation != null && t.montant_brut_operation > 0) {
     const rate = validRate((t.total_frais_operation / t.montant_brut_operation) * 100);
     if (rate !== null) {
-      notes.unshift(`Taux déduit de l'avis d'opéré : frais ${t.total_frais_operation} FCFA pour ${t.montant_brut_operation} FCFA d'opération.`);
+      const fcfa = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n)} FCFA`;
+      notes.unshift(`Taux déduit de l'avis d'opéré : frais ${fcfa(t.total_frais_operation)} pour ${fcfa(t.montant_brut_operation)} d'opération.`);
       return { ...base, schedule: { mode: "global", buyPct: rate, sellPct: rate, minCommission: null, taxPct: 0 }, notes };
     }
   }

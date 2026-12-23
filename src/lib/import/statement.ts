@@ -138,7 +138,7 @@ export function buildReviewLines(statement: Statement, securities: SecurityRef[]
     return {
       key: `l${i}`,
       include: security !== null && quantity !== null && unitPrice !== null && !duplicate && !alreadyHeld,
-      label: [l.symbole, l.libelle].filter(Boolean).join(" — ").slice(0, 160),
+      label: (l.symbole && !l.libelle.toUpperCase().includes(l.symbole.toUpperCase()) ? `${l.symbole} — ${l.libelle}` : l.libelle || l.symbole || "").slice(0, 160),
       securityId: security?.id ?? null,
       side,
       fromPosition,

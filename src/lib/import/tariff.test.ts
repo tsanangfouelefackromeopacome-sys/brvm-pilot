@@ -27,6 +27,7 @@ describe("interpretTariffSheet", () => {
   it("avis d'opéré : taux réellement payé (447,13 ÷ 44 713 = 1 %)", () => {
     const r = interpretTariffSheet(sheet({ type_document: "avis_opere", nom_sgi: "FGI", montant_brut_operation: 44_713, total_frais_operation: 447.13 }));
     expect(r.schedule).toEqual({ mode: "global", buyPct: 1, sellPct: 1, minCommission: null, taxPct: 0 });
+    expect(r.notes[0].replace(/\u202f/g, " ")).toBe("Taux déduit de l'avis d'opéré : frais 447,13 FCFA pour 44 713 FCFA d'opération.");
   });
 
   it("taux invraisemblables ignorés, document hors sujet signalé", () => {

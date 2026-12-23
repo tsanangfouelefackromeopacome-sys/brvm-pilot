@@ -35,6 +35,9 @@ describe("buildReviewLines", () => {
   it("opération complète : prête à importer (exemple ETIT 733 × 61, frais 447,13)", () => {
     const [l] = buildReviewLines(doc([line({ symbole: "ETIT", libelle: "ECOBANK TRANSNATIONAL", date: "2025-03-10", quantite: 733, prix_unitaire: 61, frais: 447.13 })]), SEC, [], today);
     expect(l).toMatchObject({ include: true, securityId: "etit", side: "achat", date: "2025-03-10", quantity: 733, unitPrice: 61, fees: 447.13, warnings: [] });
+    expect(l.label).toBe("ETIT — ECOBANK TRANSNATIONAL");
+    const [m] = buildReviewLines(doc([line({ symbole: "ETIT", libelle: "ETIT — ECOBANK", quantite: 1, prix_unitaire: 1 })]), SEC, [], today);
+    expect(m.label).toBe("ETIT — ECOBANK");
   });
 
   it("position d'un relevé : achat au prix de revient, à la date du relevé, sans frais", () => {
