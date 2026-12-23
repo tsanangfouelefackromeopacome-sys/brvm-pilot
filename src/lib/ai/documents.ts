@@ -61,6 +61,8 @@ export async function extractFromDocuments<S extends z.ZodType>(opts: {
   schema: S;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Nouvel essai après une erreur passagère (1 par défaut ; 0 dans les tâches planifiées au temps compté) */
+  maxRetries?: number;
 }): Promise<{ data: z.infer<S>; model: string; inputTokens: number; outputTokens: number }> {
   const c = getClient();
   if (!c) throw new DocumentReadError("L'IA n'est pas configurée sur le serveur (clé ANTHROPIC_API_KEY absente).", "non_configure");
@@ -77,7 +79,7 @@ export async function extractFromDocuments<S extends z.ZodType>(opts: {
         output_config: { effort: "low", format: zodOutputFormat(opts.schema) },
         messages: [{ role: "user", content }],
       },
-      { timeout: opts.timeoutMs ?? 50_000 },
+      { timeout: opts.timeoutMs ?? 50_000, maxRetries: opts.maxRetries ?? 1 },
     );
   } catch (e) {
     if (e instanceof Anthropic.APIError) {

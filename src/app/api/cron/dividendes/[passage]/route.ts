@@ -6,7 +6,7 @@ import { syncBrvmDividends } from "@/server/jobs/dividends-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Dividendes publiés par la BRVM (brvm.org, « Paiement de dividendes »), plusieurs fois par

@@ -59,7 +59,8 @@ export async function runDividendsSyncAction(): Promise<ActionResult> {
   const limit = rateLimit(`dividends-sync:${ctx.userId}`, 4, 10 * 60_000);
   if (!limit.ok) return { ok: false, error: "Patientez quelques minutes avant une nouvelle lecture." };
   try {
-    const r = await syncBrvmDividends(createServiceClient(), new Date().toISOString().slice(0, 10));
+    // Lecture courte depuis l'administration (le reste est repris par les passages planifiés)
+    const r = await syncBrvmDividends(createServiceClient(), new Date().toISOString().slice(0, 10), { budgetMs: 50_000 });
     for (const p of ["/dividendes", "/tableau-de-bord", "/admin/sources", "/admin/notifications"]) revalidatePath(p);
     if (r.error) return { ok: false, error: `Dividendes : ${r.error}` };
     const parts = [

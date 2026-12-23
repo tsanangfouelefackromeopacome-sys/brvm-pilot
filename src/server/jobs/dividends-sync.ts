@@ -31,8 +31,8 @@ const MAX_HTML_BYTES = 2 * 1024 * 1024;
 const MAX_PDF_BYTES = 6 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 12_000;
 const AI_TIMEOUT_MS = 22_000;
-/** Durée maximale d'un passage (fonction limitée à 60 s) */
-const TIME_BUDGET_MS = 56_000;
+/** Durée maximale d'un passage (fonction limitée à 120 s) */
+const TIME_BUDGET_MS = 112_000;
 
 interface SyncState {
   /** Prochaine page d'historique à lire (1 = deuxième page) */
@@ -265,6 +265,8 @@ async function enrichFromNotice(
     schema: dividendNoticeSchema,
     maxTokens: 3000,
     timeoutMs: AI_TIMEOUT_MS,
+    // Pas de second essai dans le passage : l'avis sera relu au passage suivant
+    maxRetries: 0,
   });
   const pageAmount = row.net_amount_per_share === null ? null : Number(row.net_amount_per_share);
   const amounts = interpretNotice(data, { fiscalYear: row.fiscal_year, pageAmount });
@@ -345,6 +347,19 @@ export async function syncBrvmDividends(db: Service, today: string, opts: { budg
     error = e instanceof Error ? redactErrorMessage(e.message) : "Lecture impossible.";
   }
 
+  // État enregistré dès maintenant : un passage interrompu pendant la lecture des avis ne perd rien
+  const saveState = () =>
+    db
+      .from("data_sources")
+      .update({
+        status: error ? "erreur" : "ok",
+        last_error: error,
+        sync_state: { ...state } as { [key: string]: Json },
+        ...(error ? {} : { last_sync_at: new Date().toISOString() }),
+      })
+      .eq("id", source.id);
+  await saveState();
+
   // Fractionnements : une lecture par jour suffit (opérations rares, annoncées des semaines à l'avance)
   if (!error && state.splitsCheckedOn !== today && canFetch(0)) {
     try {
@@ -405,14 +420,6 @@ export async function syncBrvmDividends(db: Service, today: string, opts: { budg
     await Promise.all(reads);
   }
 
-  await db
-    .from("data_sources")
-    .update({
-      status: error ? "erreur" : "ok",
-      last_error: error,
-      sync_state: { ...state } as { [key: string]: Json },
-      ...(error ? {} : { last_sync_at: new Date().toISOString() }),
-    })
-    .eq("id", source.id);
+  await saveState();
   return error ? { ...result, error } : result;
 }
