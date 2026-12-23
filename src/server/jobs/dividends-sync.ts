@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DocumentReadError, documentReaderAvailable, extractFromDocuments } from "@/lib/ai/documents";
 import { DIVIDEND_NOTICE_INSTRUCTIONS, dividendNoticeSchema, interpretNotice } from "@/lib/market/brvm-pages/dividend-notice";
 import { BRVM_DIVIDENDS_PATH, latestPerIssuerYear, parseDividendsPage, type PageDividend } from "@/lib/market/brvm-pages/dividends";
+import { BRVM_SPLITS_PATH, dedupeSplits, parseSplitsPage, type PageSplit } from "@/lib/market/brvm-pages/splits";
 import { BRVM_CRAWL_DELAY_MS, BRVM_ORIGIN } from "@/lib/news/official/brvm";
 import { matchCompany, type CompanyRef } from "@/lib/news/official/companies";
 import { redactErrorMessage } from "@/lib/security/redact";
@@ -15,6 +16,8 @@ import type { Database, Json } from "@/lib/supabase/database.types";
  *  3. Les avis officiels (PDF scannés) sont lus par l'IA, les plus récents d'abord, pour obtenir
  *     le brut, le net et le taux d'IRVM : le tableau de brvm.org ne dit pas toujours si son
  *     montant est brut ou net.
+ *  4. Une fois par jour, la page « Fractionnement » : un dividende versé avant un fractionnement
+ *     est ramené à l'action actuelle pour le rendement (ex. Sonatel, 10 pour 1 le 26/10/2026).
  * Respect de brvm.org : une requête à la fois, 10 s d'écart au moins (robots.txt : Crawl-delay 10).
  */
 
@@ -37,6 +40,8 @@ interface SyncState {
   lastPage?: number;
   /** Historique entièrement lu */
   historyDone?: boolean;
+  /** Dernière lecture de la page « Fractionnement » (AAAA-MM-JJ) */
+  splitsCheckedOn?: string;
 }
 
 export interface DividendsSyncResult {
@@ -46,6 +51,9 @@ export interface DividendsSyncResult {
   updated: number;
   unmatched: string[];
   notices: { read: number; enriched: number; skipped: number; error?: string };
+  /** Fractionnements ajoutés (lecture quotidienne) ; null si la page n'a pas été relue */
+  splitsAdded: number | null;
+  splitsError?: string;
   historyDone: boolean;
   error?: string;
 }
@@ -104,6 +112,46 @@ async function loadCompanies(db: Service) {
 }
 
 const frDate = (iso: string) => iso.split("-").reverse().join("/");
+
+/**
+ * Enregistre les fractionnements lus sur brvm.org. Deux avis à quelques semaines d'écart pour la
+ * même opération (valeur théorique puis fractionnement) ne comptent qu'une fois.
+ */
+export async function upsertSplits(db: Service, rows: PageSplit[]) {
+  const { refs, securityByCompany } = await loadCompanies(db);
+  const found = dedupeSplits(rows)
+    .map((r) => {
+      const company = matchCompany(r.issuer, refs);
+      return { r, securityId: company ? securityByCompany.get(company.id) ?? null : null };
+    })
+    .filter((x): x is { r: PageSplit; securityId: string } => Boolean(x.securityId));
+  if (!found.length) return 0;
+  const { data: existing, error } = await db
+    .from("stock_splits")
+    .select("security_id, split_date, new_shares, old_shares")
+    .in("security_id", [...new Set(found.map((f) => f.securityId))]);
+  if (error) throw new Error(`fractionnements : ${error.message}`);
+  const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= 60 * 86_400_000;
+  const fresh = found.filter(
+    ({ r, securityId }) =>
+      !(existing ?? []).some((e) => e.security_id === securityId && e.new_shares === r.newShares && e.old_shares === r.oldShares && near(e.split_date, r.date)),
+  );
+  if (!fresh.length) return 0;
+  const { error: insertError } = await db.from("stock_splits").upsert(
+    fresh.map(({ r, securityId }) => ({
+      security_id: securityId,
+      split_date: r.date,
+      new_shares: r.newShares,
+      old_shares: r.oldShares,
+      parity: r.parity,
+      issuer_label: r.issuer.slice(0, 160),
+      source_url: r.noticeUrl ?? `${BRVM_ORIGIN}${BRVM_SPLITS_PATH}`,
+    })),
+    { onConflict: "security_id,split_date", ignoreDuplicates: true },
+  );
+  if (insertError) throw new Error(`fractionnements : ${insertError.message}`);
+  return fresh.length;
+}
 
 function sourceLabel(r: PageDividend) {
   if (r.noticeNumber && r.noticeDate) return `Avis BRVM n° ${r.noticeNumber} du ${frDate(r.noticeDate)}${r.corrective ? " (rectificatif)" : ""}`;
@@ -247,7 +295,16 @@ export async function syncBrvmDividends(db: Service, today: string, opts: { budg
   const started = Date.now();
   const budget = opts.budgetMs ?? TIME_BUDGET_MS;
   const elapsed = () => Date.now() - started;
-  const result: DividendsSyncResult = { pages: [], rows: 0, added: 0, updated: 0, unmatched: [], notices: { read: 0, enriched: 0, skipped: 0 }, historyDone: false };
+  const result: DividendsSyncResult = {
+    pages: [],
+    rows: 0,
+    added: 0,
+    updated: 0,
+    unmatched: [],
+    notices: { read: 0, enriched: 0, skipped: 0 },
+    splitsAdded: null,
+    historyDone: false,
+  };
 
   const { data: source } = await db.from("data_sources").select("id, is_enabled, sync_state").eq("code", DIVIDENDS_SOURCE).maybeSingle();
   if (!source) return { ...result, error: "Source « brvm_dividendes » absente (migration non appliquée)." };
@@ -286,6 +343,18 @@ export async function syncBrvmDividends(db: Service, today: string, opts: { budg
     result.unmatched = saved.unmatched;
   } catch (e) {
     error = e instanceof Error ? redactErrorMessage(e.message) : "Lecture impossible.";
+  }
+
+  // Fractionnements : une lecture par jour suffit (opérations rares, annoncées des semaines à l'avance)
+  if (!error && state.splitsCheckedOn !== today && canFetch(0)) {
+    try {
+      const page = parseSplitsPage((await client.get(`${BRVM_ORIGIN}${BRVM_SPLITS_PATH}`, "text/html", MAX_HTML_BYTES)).body.toString("utf8"));
+      result.splitsAdded = await upsertSplits(db, page.rows);
+      state.splitsCheckedOn = today;
+    } catch (e) {
+      // Sans gravité pour les dividendes : nouvel essai au passage suivant
+      result.splitsError = e instanceof Error ? redactErrorMessage(e.message) : "Lecture impossible.";
+    }
   }
 
   // 2. Avis officiels : les plus récents d'abord. Téléchargements espacés de 10 s ; la lecture par l'IA

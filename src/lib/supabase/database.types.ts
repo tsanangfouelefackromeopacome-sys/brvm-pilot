@@ -1103,6 +1103,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"stock_splits": {
+                  Row: {
+                    "created_at": string,"id": string,"issuer_label": string | null,"new_shares": number,"old_shares": number,"parity": string,"security_id": string,"source_url": string | null,"split_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"issuer_label"?: string | null,"new_shares": number,"old_shares": number,"parity"?: string,"security_id": string,"source_url"?: string | null,"split_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"issuer_label"?: string | null,"new_shares"?: number,"old_shares"?: number,"parity"?: string,"security_id"?: string,"source_url"?: string | null,"split_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_splits_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "stock_splits_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"store_pulse_deliveries": {
                   Row: {
                     "delivery_id": string | null,"detail": string | null,"event": string,"id": string,"product_id": string | null,"received_at": string,"result": string,"sale_id": string | null,"verification": string | null

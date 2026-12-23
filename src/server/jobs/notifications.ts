@@ -7,6 +7,7 @@ import { FOUNDER, isFounderQuote, quoteCardPath, quotePagePath } from "@/lib/con
 import { videoPlatformLabel } from "@/lib/content/videos";
 import { dayNumber } from "@/server/queries/content";
 import { deliverPush, type PushTarget } from "@/server/push";
+import { perShareFactorSince, type SplitEvent } from "@/lib/finance/splits";
 
 type Service = SupabaseClient<Database>;
 
@@ -135,10 +136,18 @@ function expectedText(d: DividendForAlert, shares: number) {
 
 /** Détenteurs actuels d'un titre (parmi les utilisateurs qui acceptent les alertes) et leur nombre d'actions. */
 async function holdersOf(db: Service, securityId: string, allowed: Set<string>) {
-  const { data: tx } = await db.from("transactions").select("user_id, side, quantity").eq("security_id", securityId);
+  const [{ data: tx }, { data: splitRows }] = await Promise.all([
+    db.from("transactions").select("user_id, side, quantity, trade_date").eq("security_id", securityId),
+    db.from("stock_splits").select("split_date, new_shares, old_shares").eq("security_id", securityId),
+  ]);
+  // Une opération saisie avant un fractionnement est convertie en actions actuelles
+  const splits: SplitEvent[] = (splitRows ?? []).map((s) => ({ date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }));
   const held = new Map<string, number>();
-  for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
-  return [...held].filter(([uid, q]) => q > 0 && allowed.has(uid));
+  for (const t of tx ?? []) {
+    const ratio = 1 / perShareFactorSince(splits, t.trade_date);
+    held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? 1 : -1) * Number(t.quantity) * ratio);
+  }
+  return [...held].map(([uid, q]) => [uid, Math.round(q * 1e6) / 1e6] as [string, number]).filter(([uid, q]) => q > 0 && allowed.has(uid));
 }
 
 /**

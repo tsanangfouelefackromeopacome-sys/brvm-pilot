@@ -67,6 +67,8 @@ export async function runDividendsSyncAction(): Promise<ActionResult> {
       r.historyDone ? "historique complet" : "historique en cours de reprise",
       r.notices.read ? `${r.notices.read} avis officiel(s) lu(s) par l'IA, ${r.notices.enriched} complété(s) (brut, net, IRVM)` : null,
       r.notices.error ? `Avis : ${r.notices.error}` : null,
+      r.splitsAdded !== null ? `fractionnements vérifiés${r.splitsAdded ? ` (${r.splitsAdded} nouveau(x))` : ""}` : null,
+      r.splitsError ? `Fractionnements : ${r.splitsError}` : null,
       r.unmatched.length ? `Émetteur(s) non reconnu(s) : ${r.unmatched.join(", ")}` : null,
     ].filter(Boolean);
     return { ok: true, message: parts.join(" · ") };

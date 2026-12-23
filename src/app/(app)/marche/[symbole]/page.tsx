@@ -15,7 +15,8 @@ import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { dividendYield, perShareAmounts } from "@/lib/finance/dividends";
 import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, referencePerShare } from "@/server/queries/dividends";
+import { perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
+import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ScrollRegion } from "@/components/ui/scroll-region";
@@ -34,13 +35,15 @@ export default async function CompanyPage({ params }: { params: Params }) {
   if (!data) notFound();
   const { security, company, quote, dividends, financials, publications, news } = data;
 
-  const [history, watchlist, source, overview, session] = await Promise.all([
+  const [history, watchlist, source, overview, session, splitsBySecurity] = await Promise.all([
     getPriceHistory(security.id, 190),
     getWatchlist(),
     getMarketSourceStatus(),
     getPortfolioOverview(),
     getLatestMarketSession(),
+    getStockSplits(),
   ]);
+  const splits = splitsBySecurity.get(security.id) ?? [];
   const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
   const last = history[history.length - 1];
   const periodHigh = history.length ? Math.max(...history.map((h) => h.high ?? h.close)) : null;
@@ -50,12 +53,16 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const shortHistory = historyStart != null && Date.parse(todayISO()) - Date.parse(historyStart) < 170 * 86_400_000;
   const periodLabel = shortHistory ? `depuis le ${formatDate(historyStart)}` : "6 mois";
   const price = quote?.close ?? null;
-  const dividendRows = dividends.map((d) => ({
-    ...d,
-    amounts: perShareAmounts(d.amount_per_share === null ? null : Number(d.amount_per_share), d.net_amount_per_share === null ? null : Number(d.net_amount_per_share), d.withholding_rate === null ? null : Number(d.withholding_rate)),
-  }));
-  const lastPaid = dividendRows.find((d) => d.status === "verse" && referencePerShare(d.amounts) !== null);
-  const lastRef = lastPaid ? referencePerShare(lastPaid.amounts) : null;
+  const dividendRows = dividends.map((d) => {
+    const amounts = perShareAmounts(d.amount_per_share === null ? null : Number(d.amount_per_share), d.net_amount_per_share === null ? null : Number(d.net_amount_per_share), d.withholding_rate === null ? null : Number(d.withholding_rate));
+    const ref = referencePerShare(amounts);
+    // Versé avant un fractionnement : ramené à l'action actuelle pour le comparer au cours du jour
+    const factor = perShareFactorSince(splits, d.ex_date ?? d.payment_date);
+    const splitLabel = factor !== 1 ? splitsLabelSince(splits, d.ex_date ?? d.payment_date) : null;
+    return { ...d, amounts, currentRef: ref === null ? null : Math.round(ref * factor * 10_000) / 10_000, splitLabel };
+  });
+  const lastPaid = dividendRows.find((d) => d.status === "verse" && d.currentRef !== null);
+  const lastRef = lastPaid ? lastPaid.currentRef : null;
   const historicalYield = lastRef !== null && price ? dividendYield(lastRef, price) : null;
   const isDemo = Boolean(quote?.is_demo);
 
@@ -148,7 +155,14 @@ export default async function CompanyPage({ params }: { params: Params }) {
                           {d.amounts.gross !== null ? formatFCFA(d.amounts.gross, { decimals: 2 }) : "—"}
                           {d.amounts.rate !== null && <span className="block text-[11px] text-muted-foreground">IRVM {formatPct(d.amounts.rate)}</span>}
                         </td>
-                        <td className="tabular px-1 py-2.5 text-right">{(() => { const ref = referencePerShare(d.amounts); return price && ref !== null ? formatPct(dividendYield(ref, price)) : "—"; })()}</td>
+                        <td className="tabular px-1 py-2.5 text-right">
+                          {price && d.currentRef !== null ? formatPct(dividendYield(d.currentRef, price)) : "—"}
+                          {d.splitLabel && d.currentRef !== null && (
+                            <span className="block text-[11px] text-muted-foreground" title={`Fractionnement ${d.splitLabel} : montant ramené à l'action actuelle pour le rendement`}>
+                              soit {formatFCFA(d.currentRef, { decimals: 2 })} / action actuelle
+                            </span>
+                          )}
+                        </td>
                         <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.ex_date)}</td>
                         <td className="px-1 py-2.5 text-muted-foreground">{formatDate(d.payment_date)}</td>
                         <td className="px-1 py-2.5">{DIVIDEND_STATUS_LABEL[d.status as keyof typeof DIVIDEND_STATUS_LABEL]}</td>
@@ -167,7 +181,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-3 text-xs text-muted-foreground">* Rendement calculé sur le dernier cours connu ({price ? formatFCFA(price) : "—"}).</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  * Rendement calculé sur le dernier cours connu ({price ? formatFCFA(price) : "—"}).
+                  {splits.length > 0 &&
+                    ` Fractionnement${splits.length > 1 ? "s" : ""} de l'action : ${splits.map((s) => `${s.newShares} pour ${s.oldShares} le ${formatDate(s.date)}`).join(", ")} ; les dividendes versés avant sont ramenés à l'action actuelle pour le rendement.`}
+                </p>
               </ScrollRegion>
             )}
           </SectionCard>

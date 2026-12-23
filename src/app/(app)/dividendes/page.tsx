@@ -12,10 +12,18 @@ import { DividendHistoryTable, type HistoryRow } from "@/components/dividends/di
 import { MarketDividendCalendar, type CalendarRow } from "@/components/dividends/market-calendar";
 import { requireUser } from "@/lib/auth/session";
 import { dividendYield, expectedDividendIncome, receivedYield, yieldOnCost } from "@/lib/finance/dividends";
-import { quantityHeldBefore } from "@/lib/finance/portfolio";
+import { sharesAsOf } from "@/lib/finance/splits";
 import { formatDate, formatFCFA, formatNumber, formatPct, todayISO } from "@/lib/format";
 import { parseNotificationPreferences } from "@/lib/validation/profile";
-import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getDividendAnnouncements, referencePerShare, type DividendAnnouncement } from "@/server/queries/dividends";
+import {
+  DIVIDEND_STATUS_LABEL,
+  SOURCE_TYPE_LABEL,
+  currentSharePerShare,
+  getDividendAnnouncements,
+  getStockSplits,
+  referencePerShare,
+  type DividendAnnouncement,
+} from "@/server/queries/dividends";
 import { getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
 
@@ -25,8 +33,10 @@ export default async function DividendsPage() {
   const { profile } = await requireUser();
   const today = todayISO();
   const year = Number(today.slice(0, 4));
-  const [announcements, overview, payments, quotes, portfolios, source] = await Promise.all([
-    getDividendAnnouncements(),
+  const splitsPromise = getStockSplits();
+  const [announcements, splitsBySecurity, overview, payments, quotes, portfolios, source] = await Promise.all([
+    splitsPromise.then((splits) => getDividendAnnouncements(splits)),
+    splitsPromise,
     getPortfolioOverview(),
     getDividendPayments(),
     getLatestQuotes(),
@@ -40,10 +50,15 @@ export default async function DividendsPage() {
   const defaultPortfolioId = portfolios.find((p) => p.is_default)?.id ?? portfolios[0]?.id ?? null;
   const securities = quotes.map((q) => ({ id: q.securityId, symbol: q.symbol, name: q.companyName }));
 
-  /** Actions détenues ouvrant droit au dividende : celles détenues la veille du détachement. */
+  /**
+   * Actions détenues ouvrant droit au dividende : celles détenues la veille du détachement, exprimées
+   * à cette date (une opération saisie avant un fractionnement est convertie : 28 Sonatel achetées
+   * en 2025 = 280 actions après le 10 pour 1 du 26/10/2026).
+   */
+  const splitsOf = (securityId: string) => splitsBySecurity.get(securityId) ?? [];
   const eligibleShares = (securityId: string, exDate: string | null) => {
-    if (exDate && exDate <= today) return quantityHeldBefore(trades, securityId, exDate);
-    return positions.get(securityId)?.quantity ?? 0;
+    if (exDate && exDate <= today) return sharesAsOf(trades, securityId, splitsOf(securityId), exDate, exDate);
+    return sharesAsOf(trades, securityId, splitsOf(securityId), exDate ?? today);
   };
 
   const upcomingAll = announcements.filter((d) => (d.paymentDate ?? d.exDate ?? "") >= today);
@@ -67,7 +82,13 @@ export default async function DividendsPage() {
   for (const d of pastAll) if (d.status === "verse" && !lastPaidBySecurity.has(d.securityId) && referencePerShare(d.amounts) !== null) lastPaidBySecurity.set(d.securityId, d);
   const withoutAnnouncement = overview.summary.positions
     .filter((p) => p.quantity > 0 && !announcedIds.has(p.securityId))
-    .map((p) => ({ p, symbol: overview.meta[p.securityId]?.symbol ?? "?", last: lastPaidBySecurity.get(p.securityId) ?? null }))
+    .map((p) => ({
+      p,
+      symbol: overview.meta[p.securityId]?.symbol ?? "?",
+      last: lastPaidBySecurity.get(p.securityId) ?? null,
+      // Nombre d'actions aujourd'hui, fractionnements compris
+      shares: sharesAsOf(trades, p.securityId, splitsOf(p.securityId), today),
+    }))
     .sort((a, b) => (a.last ? 0 : 1) - (b.last ? 0 : 1));
   const daysUntil = (iso: string | null) => (iso ? Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) : null);
 
@@ -99,9 +120,10 @@ export default async function DividendsPage() {
     sourceLabel: d.sourceType === "demo" ? "Démo (fictif)" : SOURCE_TYPE_LABEL[d.sourceType],
     sourceUrl: d.sourceUrl,
     yieldPct: (() => {
-      const ref = referencePerShare(d.amounts);
+      const ref = currentSharePerShare(d);
       return ref === null ? null : dividendYield(ref, priceById.get(d.securityId) ?? 0);
     })(),
+    split: d.split && currentSharePerShare(d) !== null ? { perCurrentShare: currentSharePerShare(d)!, label: d.split.label } : null,
     held: (positions.get(d.securityId)?.quantity ?? 0) > 0,
   });
   const hasDemo = announcements.some((d) => d.sourceType === "demo");
@@ -122,7 +144,13 @@ export default async function DividendsPage() {
       price,
       years: {},
     };
-    row.years[d.fiscalYear] = { amount: ref, kind: d.amounts.net !== null ? "net" : "brut", yieldPct: price ? dividendYield(ref, price) : null };
+    const current = currentSharePerShare(d) ?? ref;
+    row.years[d.fiscalYear] = {
+      amount: current,
+      kind: d.amounts.net !== null ? "net" : "brut",
+      yieldPct: price ? dividendYield(current, price) : null,
+      ...(d.split ? { split: { published: ref, label: d.split.label } } : {}),
+    };
     historyBySecurity.set(d.securityId, row);
   }
   const historyRows = [...historyBySecurity.values()];
@@ -234,20 +262,25 @@ export default async function DividendsPage() {
               <p className="text-sm font-medium">Vos autres titres : pas encore d&apos;annonce</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Rappel du dernier dividende versé. Si la société reconduisait le même montant (rien ne le garantit), voici ce que vous toucheriez.</p>
               <ul className="mt-3 divide-y text-sm">
-                {withoutAnnouncement.slice(0, 12).map(({ p, symbol, last }) => {
+                {withoutAnnouncement.slice(0, 12).map(({ p, symbol, last, shares }) => {
                   const ref = last ? referencePerShare(last.amounts) : null;
+                  const current = last ? currentSharePerShare(last) : null;
                   return (
                     <li key={p.securityId} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
                       <span>
                         <Link href={`/marche/${symbol}`} className="font-semibold hover:text-gold-text">
                           {symbol}
                         </Link>
-                        <span className="ml-2 text-xs text-muted-foreground">{formatNumber(p.quantity)} actions</span>
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {formatNumber(shares)} actions
+                          {shares !== p.quantity && `, fractionnement compris (${formatNumber(p.quantity)} saisies)`}
+                        </span>
                       </span>
-                      {last && ref !== null ? (
+                      {last && ref !== null && current !== null ? (
                         <span className="tabular text-xs text-muted-foreground">
-                          Dernier : {formatFCFA(ref, { decimals: 2 })} {last.amounts.net !== null ? "net" : "brut"} / action (exercice {last.fiscalYear}, payé le {formatDate(last.paymentDate)}) →{" "}
-                          <strong className="text-foreground">{formatFCFA(Math.floor(p.quantity) * ref, { decimals: 2 })}</strong> si reconduit
+                          Dernier : {formatFCFA(ref, { decimals: 2 })} {last.amounts.net !== null ? "net" : "brut"} / action (exercice {last.fiscalYear}, payé le {formatDate(last.paymentDate)})
+                          {last.split && `, soit ${formatFCFA(current, { decimals: 2 })} par action actuelle (fractionnement ${last.split.label})`} →{" "}
+                          <strong className="text-foreground">{formatFCFA(Math.floor(shares) * current, { decimals: 2 })}</strong> si reconduit
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">Aucun dividende enregistré pour ce titre</span>

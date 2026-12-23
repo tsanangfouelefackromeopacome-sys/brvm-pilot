@@ -18,7 +18,7 @@ import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth/session";
 import { displayAuthor, NEWS_CATEGORY_LABEL, PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { expectedDividendIncome } from "@/lib/finance/dividends";
-import { quantityHeldBefore } from "@/lib/finance/portfolio";
+import { sharesAsOf } from "@/lib/finance/splits";
 import { buildSessionRecap } from "@/lib/market/session-recap";
 import { formatDate, formatDateLong, formatFCFA, formatNumber, todayISO } from "@/lib/format";
 import {
@@ -31,7 +31,7 @@ import {
   getTipOfTheDay,
   resolveVideos,
 } from "@/server/queries/content";
-import { getDividendAnnouncements, referencePerShare } from "@/server/queries/dividends";
+import { getDividendAnnouncements, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, toTrades } from "@/server/queries/portfolio";
 
@@ -42,6 +42,7 @@ export default async function DashboardPage() {
   if (!profile.onboarding_completed) redirect("/bienvenue");
 
   const today = todayISO();
+  const splitsPromise = getStockSplits();
   const [overview, quotes, allIndices, source, quote, tip, news, publications, progress, dividends, payments, watchlist, glossary, session] = await Promise.all([
     getPortfolioOverview(),
     getLatestQuotes(),
@@ -52,7 +53,7 @@ export default async function DashboardPage() {
     getLatestNews(3),
     getLatestPublications(3),
     getAcademyProgress(),
-    getDividendAnnouncements(),
+    splitsPromise.then((splits) => getDividendAnnouncements(splits)),
     getDividendPayments(),
     getWatchlist(),
     getGlossary(),
@@ -83,10 +84,12 @@ export default async function DashboardPage() {
   const upcoming = dividends.filter((d) => d.paymentDate && d.paymentDate >= today);
   const nextHeld = upcoming.find((d) => heldIds.has(d.securityId));
   const nextDividend = nextHeld ?? upcoming[0] ?? null;
+  // Actions détenues (avant détachement s'il est passé), fractionnements compris
+  const nextSplits = nextDividend ? ((await splitsPromise).get(nextDividend.securityId) ?? []) : [];
   const nextShares = nextDividend && nextHeld
     ? nextDividend.exDate && nextDividend.exDate > today
-      ? summary.positions.find((p) => p.securityId === nextDividend.securityId)?.quantity ?? 0
-      : quantityHeldBefore(trades, nextDividend.securityId, nextDividend.exDate ?? nextDividend.paymentDate!)
+      ? sharesAsOf(trades, nextDividend.securityId, nextSplits, nextDividend.exDate)
+      : sharesAsOf(trades, nextDividend.securityId, nextSplits, nextDividend.exDate ?? nextDividend.paymentDate!, nextDividend.exDate ?? nextDividend.paymentDate!)
     : 0;
   const nextIncome = nextDividend && nextShares > 0 ? expectedDividendIncome(nextShares, nextDividend.amounts) : null;
   const nextEstimate = nextIncome && (nextIncome.net ?? nextIncome.gross) !== null ? { amount: (nextIncome.net ?? nextIncome.gross)!, kind: nextIncome.net !== null ? "net" : "brut" } : null;

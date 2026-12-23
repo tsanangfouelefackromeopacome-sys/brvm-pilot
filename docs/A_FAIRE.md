@@ -59,7 +59,11 @@ Points d'attention :
   rappel du dernier dividende pour les titres sans annonce. Nouveau tableau « Historique par société »
   (4 exercices, rendement, évolution, tri), fiche société et tableau de bord en net/brut, alertes
   « dividende annoncé » avec le montant calculé pour chaque détenteur, bouton « Lire les dividendes
-  maintenant » dans Administration > Sources.
+  maintenant » dans Administration > Sources. Fractionnements d'actions (page « Fractionnement » de brvm.org,
+  36 opérations depuis 2016, relue chaque jour) : un dividende versé avant un fractionnement est ramené à
+  l'action actuelle pour le rendement (Sonatel, 10 pour 1 le 26/10/2026 : 1 740 FCFA = 174 FCFA par action
+  actuelle, rendement 4,4 % et non 43 %), et les actions saisies avant l'opération sont converties pour le
+  calcul des dividendes (28 Sonatel achetées en 2025 = 280 actions aujourd'hui).
 
 - **23 décembre 2026 (matin)** : vidéothèque — YouTube répondait « erreur 503 » sur les flux RSS de toutes les
   chaînes (panne de son côté, constatée aussi hors de Vercel). Quand un flux ne répond pas, les 15 dernières

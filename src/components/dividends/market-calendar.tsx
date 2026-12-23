@@ -29,6 +29,8 @@ export interface CalendarRow {
   sourceLabel: string;
   sourceUrl: string | null;
   yieldPct: number | null;
+  /** Fractionnement survenu depuis : montant par action actuelle et opération */
+  split: { perCurrentShare: number; label: string } | null;
   held: boolean;
 }
 
@@ -68,7 +70,14 @@ function Table({ rows }: { rows: CalendarRow[] }) {
                 {r.gross !== null ? formatFCFA(r.gross, { decimals: 2 }) : "—"}
                 {r.rate !== null && <span className="block text-[11px] text-muted-foreground">IRVM {formatPct(r.rate)}</span>}
               </td>
-              <td className="tabular px-1 py-2.5 text-right">{formatPct(r.yieldPct)}</td>
+              <td className="tabular px-1 py-2.5 text-right">
+                {formatPct(r.yieldPct)}
+                {r.split && (
+                  <span className="block text-[11px] text-muted-foreground" title={`Fractionnement ${r.split.label} : montant ramené à l'action actuelle pour le rendement`}>
+                    soit {formatFCFA(r.split.perCurrentShare, { decimals: 2 })} / action actuelle
+                  </span>
+                )}
+              </td>
               <td className="px-1 py-2.5 whitespace-nowrap text-muted-foreground">{formatDate(r.exDate)}</td>
               <td className="px-1 py-2.5 whitespace-nowrap text-muted-foreground">{formatDate(r.paymentDate)}</td>
               <td className="px-1 py-2.5 text-xs">{r.statusLabel}</td>

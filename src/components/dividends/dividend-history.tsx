@@ -7,9 +7,11 @@ import { formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface HistoryCell {
-  /** Dividende par action retenu (net publié, sinon brut) */
+  /** Dividende par action retenu (net publié, sinon brut), exprimé par action actuelle */
   amount: number;
   kind: "net" | "brut";
+  /** Montant publié et opération, quand un fractionnement est survenu depuis le versement */
+  split?: { published: number; label: string };
   /** Rendement sur le dernier cours connu */
   yieldPct: number | null;
 }
@@ -24,6 +26,16 @@ export interface HistoryRow {
 }
 
 type Sort = "rendement" | "evolution" | "nom";
+
+/** Premier montant ramené à l'action actuelle (fractionnement), pour l'exemple de la note. */
+function findSplitExample(rows: HistoryRow[], years: number[]) {
+  for (const r of rows)
+    for (const y of [...years].reverse()) {
+      const cell = r.years[y];
+      if (cell?.split) return { symbol: r.symbol, cell };
+    }
+  return null;
+}
 
 /** Évolution du dernier exercice par rapport au précédent (en %). */
 function growth(row: HistoryRow, years: number[]) {
@@ -48,6 +60,8 @@ export function DividendHistoryTable({ rows, years, priceDate }: { rows: History
     const key = (r: HistoryRow) => (sort === "rendement" ? (r.years[lastYear]?.yieldPct ?? -1) : sort === "evolution" ? (growth(r, years) ?? -Infinity) : 0);
     return sort === "nom" ? list.sort((a, b) => a.symbol.localeCompare(b.symbol)) : list.sort((a, b) => key(b) - key(a));
   }, [rows, q, onlyHeld, sort, years, lastYear]);
+
+  const splitExample = findSplitExample(rows, years);
 
   if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">Aucun dividende enregistré pour ces exercices.</p>;
 
@@ -127,9 +141,19 @@ export function DividendHistoryTable({ rows, years, priceDate }: { rows: History
                     return (
                       <td key={y} colSpan={2} className="tabular px-1 py-2">
                         <span className="grid grid-cols-2 gap-1">
-                          <span className="text-right" title={c ? `${formatFCFA(c.amount, { decimals: 2 })} ${c.kind} par action` : undefined}>
+                          <span
+                            className="text-right"
+                            title={
+                              c
+                                ? c.split
+                                  ? `${formatFCFA(c.split.published, { decimals: 2 })} ${c.kind} publiés par action avant le fractionnement (${c.split.label}), soit ${formatFCFA(c.amount, { decimals: 2 })} par action actuelle`
+                                  : `${formatFCFA(c.amount, { decimals: 2 })} ${c.kind} par action`
+                                : undefined
+                            }
+                          >
                             {c ? formatNumber(c.amount, c.amount < 10 ? 2 : 0) : "–"}
                             {c?.kind === "brut" && <sup className="text-[9px] text-muted-foreground">b</sup>}
+                            {c?.split && <sup className="text-[9px] text-gold-text">f</sup>}
                           </span>
                           <span className={cn("text-right", c?.yieldPct != null && "text-positive")}>{c?.yieldPct != null ? formatPct(c.yieldPct) : "–"}</span>
                         </span>
@@ -149,6 +173,13 @@ export function DividendHistoryTable({ rows, years, priceDate }: { rows: History
         Div. = dividende net par action en FCFA, tel que publié par la BRVM (<sup>b</sup> = brut, quand le net n&apos;est pas publié). Rend. = dividende ÷ dernier cours connu
         {priceDate ? ` (séance du ${priceDate.split("-").reverse().join("/")})` : ""} × 100, pour comparer les sociétés entre elles. Évol. = variation du dernier dividende par rapport à
         l&apos;exercice précédent. Les dividendes passés ne garantissent pas les dividendes futurs.
+        {splitExample && (
+          <>
+            {" "}
+            <sup className="text-gold-text">f</sup> = montant ramené à l&apos;action actuelle après un fractionnement (ex. {splitExample.symbol} : {formatFCFA(splitExample.cell.split!.published, { decimals: 0 })} versés avant le fractionnement{" "}
+            {splitExample.cell.split!.label} = {formatFCFA(splitExample.cell.amount, { decimals: splitExample.cell.amount < 10 ? 2 : 0 })} par action actuelle).
+          </>
+        )}
       </p>
     </div>
   );
