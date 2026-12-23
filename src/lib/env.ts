@@ -32,6 +32,8 @@ const serverSchema = z.object({
   CHARIOW_PULSE_SECRET: z.string().optional(),
   EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
   EMAIL_FROM: z.string().default("BRVM PILOT <no-reply@example.com>"),
+  /** Adresse qui reçoit les réponses aux e-mails envoyés (l'expéditeur est une adresse « noreply ») */
+  EMAIL_REPLY_TO: z.string().email().optional(),
   RESEND_API_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   /** Vidéothèque BRVM : clé de l'API YouTube Data v3 (recherche « BRVM »). Sans clé : flux RSS des chaînes suivies. */

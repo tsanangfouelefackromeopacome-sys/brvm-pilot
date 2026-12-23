@@ -427,6 +427,7 @@ Garanties de l'import (`src/lib/news/`, `src/server/jobs/news-sync.ts`) :
 | `EMAIL_PROVIDER` | `console` (journal serveur, par défaut) ou `resend` |
 | `RESEND_API_KEY` | Clé Resend (serveur) |
 | `EMAIL_FROM` | Expéditeur sur un domaine vérifié chez Resend |
+| `EMAIL_REPLY_TO` | Adresse qui reçoit les réponses des membres (facultatif) |
 
 Utilisations : alerte à `LEGAL_CONTACT_EMAIL` à chaque message du formulaire de contact (le contenu
 du message n'est pas recopié dans l'e-mail) et e-mail à l'utilisateur après la décision sur une

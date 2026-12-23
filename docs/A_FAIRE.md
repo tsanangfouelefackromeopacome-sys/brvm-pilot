@@ -6,17 +6,17 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 
 | # | Quoi | Pourquoi | Où le régler |
 |---|---|---|---|
-| 1 | **Clé API Anthropic** (crédit de 5 $ prévu) | Faire fonctionner l'Assistant PILOT IA, réglé sur Claude Haiku 5.5 (aujourd'hui « non configuré ») | console.anthropic.com, puis Vercel : `ANTHROPIC_API_KEY` (type Secret) |
-| 2 | **Nom de domaine** : fait le 23 décembre 2026 (www.brvmpilot.com, anciennes adresses redirigées). Reste : communiquer l'adresse e-mail créée sur le domaine | Contact légal, expéditeur des e-mails, contact des notifications | Donner l'adresse à Claude |
-| 3 | **Service d'envoi d'e-mails** (Resend) | Confirmer les inscriptions, mot de passe oublié, messages aux abonnés | resend.com, puis Vercel : `RESEND_API_KEY`, `EMAIL_FROM` |
-| 4 | **Mentions légales** : fait le 20 décembre 2026 (éditeur, NIU, adresse, directeur de la publication) ; reste facultatif un e-mail de contact public, le formulaire suffit | — | Vercel : `LEGAL_CONTACT_EMAIL` si souhaité |
+| 1 | **Clé API Anthropic** (crédit de 5 $ prévu). Au 23 décembre 2026, elle n'apparaît pas dans les réglages du projet Vercel « brvm-pilot » | Faire fonctionner l'Assistant PILOT IA, réglé sur Claude Haiku 5.5, et ouvrir l'offre Essentiel | platform.claude.com, puis Vercel > projet brvm-pilot > Settings > Environment Variables : `ANTHROPIC_API_KEY` (cocher Production) |
+| 2 | **Nom de domaine** : fait le 23 décembre 2026 (www.brvmpilot.com, anciennes adresses redirigées). Adresses choisies : `noreply@brvmpilot.com` (expéditeur) et `contact@brvmpilot.com` (réponses et contact légal) | — | Les messages reçus sur contact@ arrivent dans Resend (Emails > Receiving) : mettre en place un transfert vers votre boîte habituelle si souhaité |
+| 3 | **Service d'envoi d'e-mails** (Resend) : domaine vérifié, `EMAIL_FROM` réglé. Reste : la clé | Mot de passe oublié, confirmation d'inscription, messages aux abonnés | Vercel : `RESEND_API_KEY` ; Supabase > Authentication > Emails > SMTP Settings : smtp.resend.com, port 465, utilisateur `resend`, mot de passe = la clé Resend, expéditeur `noreply@brvmpilot.com`, nom `BRVM PILOT` |
+| 4 | **Mentions légales** : fait (éditeur, NIU, adresse, directeur de la publication ; e-mail public `contact@brvmpilot.com` depuis le 23 décembre 2026) | — | — |
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
 | 10 | **Google Search Console** et **Bing Webmaster Tools** | Faire connaître le site aux moteurs plus vite (plan du site, adresses canoniques et données structurées prêts) | search.google.com/search-console : « Préfixe de l'URL » `https://www.brvmpilot.com`, méthode « Balise HTML » : donner le code à Claude (ou Vercel : `GOOGLE_SITE_VERIFICATION`), puis Sitemaps > `sitemap.xml`. Bing : importer depuis Search Console |
-| 13 | **Produit Chariow « Essentiel » à 1 500 FCFA** | Ouvrir l'offre Essentiel (assistant IA + Vidéos BRVM) | Textes prêts : `docs/CHARIOW_OFFRES.md` ; joindre le guide PDF ; puis Administration > Paiements > Essentiel : coller le lien, cocher « Active ». Ajouter d'abord la clé Anthropic (n° 1) |
+| 13 | **Produit Chariow « Essentiel » à 1 500 FCFA** : créé (`prd_84ej17`) et relié à l'offre le 23 décembre 2026 ; offre encore désactivée | Ouvrir l'offre Essentiel (assistant IA + Vidéos BRVM) | Après la clé Anthropic (n° 1) : Administration > Paiements > Essentiel : cocher « Active » (ou le demander à Claude). Revoir la description Chariow : elle annonce un suivi « en temps réel » et des alertes que l'offre ne contient pas (textes proposés : `docs/CHARIOW_OFFRES.md`) |
 | 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
 | 12 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
 
@@ -24,9 +24,10 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 
 1. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
-2. **Après l'adresse e-mail du domaine** : contact légal, expéditeur des e-mails, contact des
-   notifications sur téléphone.
-3. **Après les étapes 1 et 5** : tester l'assistant IA en ligne, intégrer le logo.
+2. **Après la clé Resend et le réglage SMTP de Supabase** : passer `AUTH_EMAILS` à `actifs`, relever la
+   limite d'e-mails d'authentification de Supabase, tester « Mot de passe oublié ».
+3. **Après l'étape 1** : tester l'assistant IA en ligne, puis activer l'offre Essentiel. **Après l'étape 5** :
+   intégrer le logo.
 
 ## Application mobile (App Store et Play Store) — plan
 
@@ -51,6 +52,10 @@ Points d'attention :
 
 ## Fait récemment
 
+- **23 décembre 2026 (suite)** : offre Essentiel installée dans la base de production et reliée au
+  produit Chariow `prd_84ej17` (désactivée en attendant la clé Anthropic) ; adresse du site mise à jour
+  dans Supabase (liens des e-mails vers www.brvmpilot.com) ; e-mails envoyés depuis
+  `noreply@brvmpilot.com`, réponses vers `contact@brvmpilot.com`, e-mail public des mentions légales.
 - 23 décembre 2026 : offre Essentiel à 1 500 FCFA (assistant IA + Vidéos BRVM, désactivée jusqu'à la création du produit Chariow), domaine www.brvmpilot.com avec redirection des anciennes adresses, bouton Retour sur chaque page, assistant sur Claude Haiku 5.5, pages plus rapides, référencement (adresses canoniques, données structurées, page Lexique publique), guide d'utilisation PDF, textes des offres Chariow.
 
 - Mentions légales et confidentialité complétées (20 décembre 2026) d'après l'attestation
