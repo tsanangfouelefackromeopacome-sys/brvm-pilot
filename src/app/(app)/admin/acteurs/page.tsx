@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CircleAlert, CircleCheck, CircleDashed, ExternalLink } from "lucide-react";
 import { ActorCorrectionButton, ActorLinksCheckButton } from "@/components/admin/actor-correction";
 import { BrokerTariffsAdmin } from "@/components/admin/broker-tariffs";
+import { TariffDecisionsAdmin, type AdminTariffDecision } from "@/components/admin/tariff-decisions";
+import { tariffProposalSchema } from "@/lib/market/brvm-pages/tariff-decisions";
 import { documentReaderAvailable } from "@/lib/ai/documents";
 import { Pagination } from "@/components/common/pagination";
 import { NativeSelect } from "@/components/forms/native-select";
@@ -48,15 +50,34 @@ export default async function AdminActeursPage({ searchParams }: { searchParams:
   function base() {
     return supabase.from("market_actors").select("id", { count: "exact", head: true }).eq("is_active", true);
   }
-  const [{ data: actors, count: total }, active, failing, corrected, lastCheck, { data: sgis }, { data: grids }] = await Promise.all([
+  const DECISION_COLUMNS = "url, title, published_on, status, note, market_actor_id, proposal";
+  const [{ data: actors, count: total }, active, failing, corrected, lastCheck, { data: sgis }, { data: grids }, { data: openDecisions }, { data: recentDecisions }] = await Promise.all([
     q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     count((b) => b),
     count((b) => b.eq("website_check_status", "erreur")),
     count((b) => b.or(CORRECTED)),
     supabase.from("market_actors").select("website_checked_at").not("website_checked_at", "is", null).order("website_checked_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("market_actors").select("id, name").eq("is_active", true).eq("type_label", "Sociétés de Gestion et d'Intermédiation (SGI)").order("name"),
-    supabase.from("broker_tariffs").select("*"),
+    supabase
+      .from("broker_tariffs")
+      .select(
+        "market_actor_id, buy_commission_pct, sell_commission_pct, min_commission, tax_pct, market_fees_included, source_label, source_url, effective_date, note, commission_is_max, prices_excl_tax, source_kind, grid_lines",
+      ),
+    supabase.from("tariff_decisions").select(DECISION_COLUMNS).in("status", ["a_valider", "nouvelle", "echec"]).order("published_on", { ascending: false, nullsFirst: false }).limit(20),
+    supabase.from("tariff_decisions").select(DECISION_COLUMNS).in("status", ["integree", "ignoree"]).order("updated_at", { ascending: false }).limit(6),
   ]);
+  const decisions: AdminTariffDecision[] = [...(openDecisions ?? []), ...(recentDecisions ?? [])].map((d) => {
+    const p = tariffProposalSchema.safeParse(d.proposal);
+    return {
+      url: d.url,
+      title: d.title,
+      publishedOn: d.published_on,
+      status: d.status,
+      note: d.note,
+      actorId: d.market_actor_id,
+      proposal: p.success ? { buyPct: p.data.buyPct, isMax: p.data.isMax, exclTax: p.data.exclTax, lines: p.data.lines.length, decidedOn: p.data.decidedOn } : null,
+    };
+  });
   const sgiName = new Map((sgis ?? []).map((x) => [x.id, x.name]));
   const tariffs = (grids ?? [])
     .map((g) => ({
@@ -74,6 +95,10 @@ export default async function AdminActeursPage({ searchParams }: { searchParams:
       sourceUrl: g.source_url,
       effectiveDate: g.effective_date,
       note: g.note,
+      isMax: g.commission_is_max,
+      exclTax: g.prices_excl_tax,
+      sourceKind: g.source_kind,
+      lineCount: Array.isArray(g.grid_lines) ? g.grid_lines.length : 0,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const href = (p: number) => {
@@ -102,6 +127,7 @@ export default async function AdminActeursPage({ searchParams }: { searchParams:
         <ActorLinksCheckButton />
       </div>
 
+      <TariffDecisionsAdmin decisions={decisions} brokers={sgis ?? []} aiAvailable={documentReaderAvailable()} />
       <BrokerTariffsAdmin brokers={sgis ?? []} tariffs={tariffs} aiAvailable={documentReaderAvailable()} />
 
       <form method="get" className="flex flex-wrap items-end gap-2">

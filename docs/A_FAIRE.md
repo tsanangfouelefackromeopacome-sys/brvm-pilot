@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026 (nuit).
+Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026 (nuit, fin).
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -25,8 +25,9 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 
 1. **Après l'étape 5** : intégrer le logo.
 2. **Après l'étape 10** : poser la balise de vérification Google et envoyer le plan du site.
-3. **Grilles tarifaires des SGI** : ajouter chaque grille officielle dès qu'un document publié par la SGI
-   est disponible (EIC chargée ; les autres SGI ne publient pas leur grille en ligne).
+3. **Grilles tarifaires des SGI** : 36 SGI sur 40 ont leur grille. Manquent Everest Finance, Oragroup
+   Securities, United Capital for Africa et Global Capital : les ajouter dès que leur décision est publiée
+   (la veille du lundi et du jeudi les repère) ou qu'un document de la SGI est transmis.
 
 Décision de Roméo (23 décembre 2026) : l'inscription reste **sans confirmation par e-mail**, même si
 les e-mails fonctionnent. Le « Mot de passe oublié » par e-mail reste actif.
@@ -53,6 +54,20 @@ Points d'attention :
 - Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
+
+- **23 décembre 2026 (nuit, fin)** : grilles tarifaires de 36 SGI sur 40 (migration `20270101000400`).
+  26 transcrites des décisions d'homologation de l'AMF-UMOA (ou du CREPMF) publiées sur brvm.org, 9 du relevé
+  Rich Bourse transmis par Roméo (avec l'accord de Rich Bourse), plus EIC (grille Ecobank, complétée).
+  Chaque grille garde son détail ligne par ligne, sa source et la mention « taux maximum » ou « hors taxes ».
+  Dès qu'on saisit sa SGI dans une opération, sa grille s'affiche (courtage, cession sur dossier, garde
+  des titres, tenue de compte) avec un lien vers la grille complète. Quand la grille ne donne qu'un plafond,
+  le taux réellement payé lors de vos opérations passe avant. Nouvel outil « Frais des SGI »
+  (`/outils/frais-sgi`, comparateur et fiche détaillée de chaque SGI). La fiche de chaque SGI (Acteurs agréés)
+  montre ses frais et le dépôt minimum pour ouvrir un compte. Coordonnées corrigées d'après le fichier de
+  Roméo : 9 sites, 27 e-mails, 28 téléphones, 13 adresses. Veille automatique le lundi et le jeudi
+  (`/api/cron/grilles-sgi`) : nouvelle décision sur brvm.org, lecture du PDF par l'IA, grille appliquée
+  quand tout concorde, sinon proposée dans Administration > Acteurs agréés (Appliquer / Ignorer).
+  Reconnaissance des noms de SGI améliorée (« NSIA Capital », « CGF », « OAM », « GEK », « UCA »…).
 
 - **23 décembre 2026 (nuit, suite)** : portefeuille ajusté aux fractionnements d'actions. Les opérations
   saisies avant un fractionnement sont converties en actions d'aujourd'hui au calcul (quantité × parité,

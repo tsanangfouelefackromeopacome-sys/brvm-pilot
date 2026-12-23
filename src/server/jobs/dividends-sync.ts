@@ -81,7 +81,7 @@ async function readLimited(res: Response, max: number) {
 }
 
 /** brvm.org : une requête à la fois, 10 s d'écart au moins. */
-function brvmClient() {
+export function brvmClient() {
   let last = 0;
   const waitFor = () => Math.max(0, last ? last + BRVM_CRAWL_DELAY_MS - Date.now() : 0);
   const get = async (url: string, accept: string, max: number) => {

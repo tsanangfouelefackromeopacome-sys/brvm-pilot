@@ -3,11 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { matchBroker, normalizeBroker } from "@/lib/brokers/match";
 import { deducedRatePct, type FeeSchedule } from "@/lib/finance/fees";
+import { BROKER_TARIFF_COLUMNS, officialTariffFromRow, type OfficialTariff } from "@/lib/finance/sgi-grid";
 import { TARIFF_SHEET_INSTRUCTIONS, interpretTariffSheet, tariffSheetSchema, type TariffReading } from "@/lib/import/tariff";
+import { tariffProposalSchema } from "@/lib/market/brvm-pages/tariff-decisions";
 import { createClient } from "@/lib/supabase/server";
 import { brokerTariffSchema, myTariffSchema } from "@/lib/validation/fees";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { ImportError, importsLeftToday, readUploadedDocument } from "@/server/import/read-document";
+import { applyTariffProposal } from "@/server/jobs/tariff-decisions";
 import { documentReaderAvailable } from "@/lib/ai/documents";
 import { zodFieldErrors, type ActionResult } from "./types";
 
@@ -19,7 +22,7 @@ export interface BrokerOption {
 export interface FeeContext {
   brokers: BrokerOption[];
   /** Grilles officielles des SGI (par identifiant de SGI) */
-  official: Record<string, { schedule: FeeSchedule; sourceLabel: string; sourceUrl: string | null; effectiveDate: string | null; note: string | null }>;
+  official: Record<string, OfficialTariff & { effectiveDate: string | null; note: string | null }>;
   mine: { id: string; brokerName: string; marketActorId: string | null; schedule: FeeSchedule; source: "saisie" | "fiche_importee"; isDefault: boolean }[];
   /** Taux déduits des opérations déjà saisies, par SGI (nom normalisé) */
   deduced: { key: string; brokerName: string; buyPct: number | null; sellPct: number | null; count: number }[];
@@ -41,7 +44,7 @@ export async function getFeeContextAction(): Promise<ActionResult<FeeContext>> {
   if (!user) return { ok: false, error: "Session expirée. Reconnectez-vous." };
   const [{ data: actors }, { data: official }, { data: mine }, { data: tx }, importsLeft] = await Promise.all([
     supabase.from("market_actors").select("id, name").eq("is_active", true).eq("type_label", SGI_TYPE).order("name"),
-    supabase.from("broker_tariffs").select("*"),
+    supabase.from("broker_tariffs").select(BROKER_TARIFF_COLUMNS),
     supabase.from("user_broker_fees").select("*").eq("user_id", user.id).order("updated_at", { ascending: false }),
     supabase.from("transactions").select("broker, side, quantity, unit_price, fees, trade_date, created_at").eq("user_id", user.id).not("broker", "is", null).order("created_at", { ascending: false }).limit(500),
     importsLeftToday(supabase, user.id, "tarif"),
@@ -73,18 +76,7 @@ export async function getFeeContextAction(): Promise<ActionResult<FeeContext>> {
     ok: true,
     data: {
       brokers,
-      official: Object.fromEntries(
-        (official ?? []).map((o) => [
-          o.market_actor_id,
-          {
-            schedule: { mode: "detail", buyPct: Number(o.buy_commission_pct), sellPct: Number(o.sell_commission_pct), minCommission: num(o.min_commission), taxPct: Number(o.tax_pct), marketFeesIncluded: o.market_fees_included },
-            sourceLabel: o.source_label,
-            sourceUrl: o.source_url,
-            effectiveDate: o.effective_date,
-            note: o.note,
-          },
-        ]),
-      ),
+      official: Object.fromEntries((official ?? []).map((o) => [o.market_actor_id, officialTariffFromRow(o)])),
       mine: mineRows,
       deduced,
       suggestedBroker: mineRows.find((m) => m.isDefault)?.brokerName ?? (tx ?? []).find((t) => t.broker?.trim())?.broker?.trim() ?? null,
@@ -185,6 +177,9 @@ export async function saveBrokerTariffAction(input: unknown): Promise<ActionResu
     source_url: v.sourceUrl,
     effective_date: v.effectiveDate,
     note: v.note,
+    commission_is_max: v.commissionIsMax,
+    prices_excl_tax: v.pricesExclTax,
+    // Le détail ligne par ligne (grid_lines) et l'origine de la grille ne sont pas envoyés : ils sont conservés.
     updated_at: new Date().toISOString(),
     updated_by: ctx.userId,
   });
@@ -203,4 +198,38 @@ export async function deleteBrokerTariffAction(marketActorId: string): Promise<A
   await logAdminAction(ctx, "grille_sgi_supprimee", "market_actor", marketActorId);
   revalidatePath("/admin/acteurs");
   return { ok: true, message: "Grille supprimée." };
+}
+
+/** Administration : applique la grille lue par l'IA dans une décision d'homologation publiée par la BRVM. */
+export async function applyTariffDecisionAction(url: string, marketActorId?: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return { ok: false, error: "Accès réservé aux administrateurs." };
+  if (typeof url !== "string" || !url.startsWith("https://www.brvm.org/") || url.length > 500) return { ok: false, error: "Décision introuvable." };
+  const { data: d } = await ctx.supabase.from("tariff_decisions").select("url, title, published_on, market_actor_id, proposal").eq("url", url).maybeSingle();
+  if (!d) return { ok: false, error: "Décision introuvable." };
+  const actorId = marketActorId && /^[0-9a-f-]{36}$/i.test(marketActorId) ? marketActorId : d.market_actor_id;
+  if (!actorId) return { ok: false, error: "Choisissez la SGI concernée." };
+  const parsed = tariffProposalSchema.safeParse(d.proposal);
+  if (!parsed.success) return { ok: false, error: "Aucune grille lisible pour cette décision : saisissez-la à la main." };
+  try {
+    await applyTariffProposal(ctx.supabase, actorId, d.url, parsed.data, ctx.userId, d.published_on);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error && e.message.startsWith("Taux") ? e.message : "Enregistrement impossible." };
+  }
+  await ctx.supabase.from("tariff_decisions").update({ status: "integree", market_actor_id: actorId, note: "Grille vérifiée et appliquée par l'administrateur." }).eq("url", d.url);
+  await logAdminAction(ctx, "grille_sgi_decision_appliquee", "market_actor", actorId, { decision: d.title.slice(0, 120) });
+  revalidatePath("/admin/acteurs");
+  revalidatePath("/outils/frais-sgi", "layout");
+  return { ok: true, message: "Grille appliquée : elle s'affiche déjà pour les clients de cette SGI." };
+}
+
+export async function ignoreTariffDecisionAction(url: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return { ok: false, error: "Accès réservé aux administrateurs." };
+  if (typeof url !== "string" || !url.startsWith("https://www.brvm.org/") || url.length > 500) return { ok: false, error: "Décision introuvable." };
+  const { error } = await ctx.supabase.from("tariff_decisions").update({ status: "ignoree", note: "Ignorée par l'administrateur." }).eq("url", url);
+  if (error) return { ok: false, error: "Mise à jour impossible." };
+  await logAdminAction(ctx, "grille_sgi_decision_ignoree", "tariff_decision", null, { url: url.slice(0, 200) });
+  revalidatePath("/admin/acteurs");
+  return { ok: true, message: "Décision ignorée." };
 }

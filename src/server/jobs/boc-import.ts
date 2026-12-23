@@ -271,7 +271,8 @@ async function setSourceError(db: Service, message: string) {
  * Alerte des administrateurs : notification dans l'application et sur leurs appareils.
  * Une seule alerte par titre et par jour (le titre contient la date ou le fichier concerné).
  */
-export async function alertAdmins(db: Service, title: string, body: string, today = todayISO()) {
+export async function alertAdmins(db: Service, title: string, body: string, today = todayISO(), opts: { link?: string; tag?: string } = {}) {
+  const link = opts.link ?? "/admin/sources";
   const { data: admins } = await db.from("profiles").select("id").eq("role", "administrateur");
   if (!admins?.length) return 0;
   const { count } = await db
@@ -282,10 +283,10 @@ export async function alertAdmins(db: Service, title: string, body: string, toda
     .gte("created_at", `${today}T00:00:00Z`);
   if (count) return 0;
   const ids = admins.map((a) => a.id);
-  await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "systeme" as const, title, body, link: "/admin/sources" })));
+  await insertInChunks(db, ids.map((user_id) => ({ user_id, kind: "systeme" as const, title, body, link })));
   try {
     const targets = await subscriptionsOf(db, ids);
-    if (targets.length) await deliverPush(targets, { title, body, url: "/admin/sources", tag: "alerte-boc" });
+    if (targets.length) await deliverPush(targets, { title, body, url: link, tag: opts.tag ?? "alerte-boc" });
   } catch {
     // L'alerte dans l'application suffit si l'envoi sur les appareils échoue
   }

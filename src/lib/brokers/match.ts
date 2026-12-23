@@ -40,23 +40,57 @@ export function brokerShortName(name: string) {
   return m && !/^ex\s/i.test(m[1]) ? m[1].trim() : name.replace(/\s*\([^)]*\)/g, "").trim();
 }
 
+/** Sans le mot « SGI » en tête (« SGI NSIA CAPITAL » s'écrit souvent « NSIA Capital »). */
+const withoutSgi = (s: string) => s.replace(/^sgi\s+/, "");
+
+/** Noms d'usage, anciens noms et sigles absents de la liste officielle → début du nom officiel. */
+const ALIASES: Record<string, string> = {
+  uca: "united capital for africa",
+  "edc investment corporation": "ecobank investment corporation",
+  "images finances internationales": "image finances internationales",
+  "africaine de bourse": "attijari securities west africa",
+  "matha capital": "matha securities",
+  "sgi nsia finances": "sgi nsia capital",
+  "nsia finances": "sgi nsia capital",
+};
+
+/** Mots trop courants pour désigner une SGI à eux seuls. */
+const GENERIC = new Set(["sgi", "societe", "africa", "african", "africaine", "capital", "finance", "finances", "bourse", "global", "united", "compagnie", "securities"]);
+
 export function matchBroker<T extends BrokerRef>(input: string | null | undefined, brokers: T[]): T | null {
   if (!input) return null;
   const q = normalizeBroker(input);
   if (q.length < 2) return null;
   const qBase = q.replace(/\([^)]*\)/g, " ").replace(/\b(sa|s a)\b/g, " ").replace(/\s+/g, " ").trim();
   const qAcr = brokerAcronym(input);
-  const exact = brokers.find((b) => normalizeBroker(b.name) === q || baseName(b.name) === qBase);
+  const exact = brokers.find((b) => normalizeBroker(b.name) === q || baseName(b.name) === qBase || withoutSgi(baseName(b.name)) === withoutSgi(qBase));
   if (exact) return exact;
+  const alias = ALIASES[qBase];
+  if (alias) {
+    const target = brokers.find((b) => baseName(b.name).startsWith(alias));
+    if (target) return target;
+  }
+  // Sigle : « CGF » pour « (CGF BOURSE) », « OAM » pour « (OAM CI) »
   const byAcronym = brokers.find((b) => {
     const a = brokerAcronym(b.name);
-    return a !== null && (a === q || a === qBase || (qAcr !== null && a === qAcr));
+    const short = withoutSgi(qBase);
+    return a !== null && !a.startsWith("ex ") && (a === q || a === qBase || a === short || (qAcr !== null && a === qAcr) || (short.length >= 3 && a.split(" ")[0] === short));
   });
   if (byAcronym) return byAcronym;
   // « SGI Bénin » / « Hudson » : début du nom, s'il ne désigne qu'une seule SGI
-  if (qBase.length >= 4) {
-    const prefix = brokers.filter((b) => baseName(b.name).startsWith(qBase) || qBase.startsWith(baseName(b.name)));
+  const qShort = withoutSgi(qBase);
+  if (qShort.length >= 4) {
+    const prefix = brokers.filter((b) => {
+      const name = withoutSgi(baseName(b.name));
+      return name.startsWith(qShort) || qShort.startsWith(name);
+    });
     if (prefix.length === 1) return prefix[0];
+  }
+  // Premier mot distinctif : « GEK » pour « GEK CAPITAL », « Matha … » pour « MATHA SECURITIES »
+  const first = qShort.split(" ")[0];
+  if (first.length >= 3 && !GENERIC.has(first)) {
+    const byWord = brokers.filter((b) => withoutSgi(baseName(b.name)).split(" ")[0] === first);
+    if (byWord.length === 1) return byWord[0];
   }
   return null;
 }

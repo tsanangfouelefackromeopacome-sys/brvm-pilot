@@ -203,14 +203,14 @@ isOneToOne: false
                   ]
                 },"broker_tariffs": {
                   Row: {
-                    "buy_commission_pct": number,"effective_date": string | null,"market_actor_id": string,"market_fees_included": boolean,"min_commission": number | null,"note": string | null,"sell_commission_pct": number,"source_label": string,"source_url": string | null,"tax_pct": number,"updated_at": string,"updated_by": string | null
+                    "buy_commission_pct": number,"commission_is_max": boolean,"commission_range": string | null,"decision_ref": string | null,"effective_date": string | null,"grid_lines": NonNullable<Json>,"market_actor_id": string,"market_fees_included": boolean,"min_commission": number | null,"note": string | null,"prices_excl_tax": boolean,"sell_commission_pct": number,"source_kind": string,"source_label": string,"source_url": string | null,"tax_pct": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "buy_commission_pct": number,"effective_date"?: string | null,"market_actor_id": string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"sell_commission_pct": number,"source_label": string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "buy_commission_pct": number,"commission_is_max"?: boolean,"commission_range"?: string | null,"decision_ref"?: string | null,"effective_date"?: string | null,"grid_lines"?: NonNullable<Json>,"market_actor_id": string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"prices_excl_tax"?: boolean,"sell_commission_pct": number,"source_kind"?: string,"source_label": string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "buy_commission_pct"?: number,"effective_date"?: string | null,"market_actor_id"?: string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"sell_commission_pct"?: number,"source_label"?: string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "buy_commission_pct"?: number,"commission_is_max"?: boolean,"commission_range"?: string | null,"decision_ref"?: string | null,"effective_date"?: string | null,"grid_lines"?: NonNullable<Json>,"market_actor_id"?: string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"prices_excl_tax"?: boolean,"sell_commission_pct"?: number,"source_kind"?: string,"source_label"?: string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -711,14 +711,14 @@ isOneToOne: false
                   ]
                 },"market_actors": {
                   Row: {
-                    "amf_id": number,"approval_date": string | null,"approval_ref": string | null,"corrected_at": string | null,"corrected_by": string | null,"country": string | null,"email": string | null,"email_override": string | null,"head_office": string | null,"head_office_override": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"phone_override": string | null,"synced_at": string,"type_label": string,"website": string | null,"website_check_note": string | null,"website_check_status": string | null,"website_checked_at": string | null,"website_failing_since": string | null,"website_hidden": boolean,"website_verified": string | null,"website_verified_on": string | null
+                    "account_minimum": string | null,"amf_id": number,"approval_date": string | null,"approval_ref": string | null,"corrected_at": string | null,"corrected_by": string | null,"country": string | null,"email": string | null,"email_override": string | null,"head_office": string | null,"head_office_override": string | null,"id": string,"is_active": boolean,"legal_form": string | null,"name": string,"phone": string | null,"phone_override": string | null,"synced_at": string,"type_label": string,"website": string | null,"website_check_note": string | null,"website_check_status": string | null,"website_checked_at": string | null,"website_failing_since": string | null,"website_hidden": boolean,"website_verified": string | null,"website_verified_on": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label": string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
+                    "account_minimum"?: string | null,"amf_id": number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name": string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label": string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
                   }
                   Update: {
-                    "amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label"?: string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
+                    "account_minimum"?: string | null,"amf_id"?: number,"approval_date"?: string | null,"approval_ref"?: string | null,"corrected_at"?: string | null,"corrected_by"?: string | null,"country"?: string | null,"email"?: string | null,"email_override"?: string | null,"head_office"?: string | null,"head_office_override"?: string | null,"id"?: string,"is_active"?: boolean,"legal_form"?: string | null,"name"?: string,"phone"?: string | null,"phone_override"?: string | null,"synced_at"?: string,"type_label"?: string,"website"?: string | null,"website_check_note"?: string | null,"website_check_status"?: string | null,"website_checked_at"?: string | null,"website_failing_since"?: string | null,"website_hidden"?: boolean,"website_verified"?: string | null,"website_verified_on"?: string | null
                   }
                   Relationships: [
                     {
@@ -1252,6 +1252,26 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tariff_decisions": {
+                  Row: {
+                    "attempts": number,"decided_on": string | null,"found_at": string,"market_actor_id": string | null,"note": string | null,"proposal": Json | null,"published_on": string | null,"status": string,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"decided_on"?: string | null,"found_at"?: string,"market_actor_id"?: string | null,"note"?: string | null,"proposal"?: Json | null,"published_on"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "attempts"?: number,"decided_on"?: string | null,"found_at"?: string,"market_actor_id"?: string | null,"note"?: string | null,"proposal"?: Json | null,"published_on"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tariff_decisions_market_actor_id_fkey"
+      columns: ["market_actor_id"]
+isOneToOne: false
+      referencedRelation: "market_actors"
       referencedColumns: ["id"]
     }
                   ]

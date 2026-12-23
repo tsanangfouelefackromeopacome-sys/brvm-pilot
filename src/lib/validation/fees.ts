@@ -56,6 +56,8 @@ export const brokerTariffSchema = feeScheduleSchema.extend({
     .or(z.literal(""))
     .transform((v) => v || null),
   note: z.string().trim().max(300).nullish().transform((v) => v || null),
+  commissionIsMax: z.boolean().optional().default(false),
+  pricesExclTax: z.boolean().optional().default(false),
 });
 
 export type MyTariffInput = z.input<typeof myTariffSchema>;

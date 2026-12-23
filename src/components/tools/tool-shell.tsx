@@ -15,7 +15,7 @@ export function ToolShell({ slug, children, description }: { slug: string; child
           Tous les outils
         </Link>
         <PageHeader
-          eyebrow={tool?.group === "marche" ? "Données du marché" : "Simulateur"}
+          eyebrow={tool?.group === "marche" ? "Données du marché" : tool?.group === "reference" ? "Références officielles" : "Simulateur"}
           title={tool?.title ?? "Outil"}
           description={description ?? tool?.description}
         />

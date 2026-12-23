@@ -145,7 +145,7 @@ export async function getMarketActors() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("market_actors")
-    .select(`${ACTOR_COLUMNS}, website_verified, website_verified_on, website_hidden, email_override, phone_override, head_office_override`)
+    .select(`${ACTOR_COLUMNS}, website_verified, website_verified_on, website_hidden, email_override, phone_override, head_office_override, account_minimum`)
     .eq("is_active", true)
     .order("type_label")
     .order("name");
@@ -160,6 +160,7 @@ export async function getMarketActors() {
     email_override: null,
     phone_override: null,
     head_office_override: null,
+    account_minimum: null,
   }));
 }
 

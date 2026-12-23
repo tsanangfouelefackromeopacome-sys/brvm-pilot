@@ -13,6 +13,7 @@ import { ACTOR_SORTS, actorTypeShort, groupByCountry, parseActorSort, sortActors
 import { simplify } from "@/lib/news/official/text";
 import { cn } from "@/lib/utils";
 import { getActorRatings, getMarketActors } from "@/server/queries/news";
+import { getSgiTariffs } from "@/server/queries/sgi-tariffs";
 
 export const metadata: Metadata = { title: "Acteurs agréés · Actualités" };
 
@@ -21,7 +22,7 @@ type SP = Promise<{ q?: string; type?: string; tri?: string; pays?: string }>;
 export default async function ActeursAgreesPage({ searchParams }: { searchParams: SP }) {
   await requireUser();
   const sp = await searchParams;
-  const [actors, ratings] = await Promise.all([getMarketActors(), getActorRatings()]);
+  const [actors, ratings, tariffs] = await Promise.all([getMarketActors(), getActorRatings(), getSgiTariffs()]);
   // Les SGI d'abord, puis les SGO, les SICAV, les SGP… (voir lib/news/actors.ts)
   const types = sortActorTypes([...new Set(actors.map((a) => a.type_label))]);
   const countries = [...new Set(actors.map((a) => a.country).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, "fr"));
@@ -62,7 +63,7 @@ export default async function ActeursAgreesPage({ searchParams }: { searchParams
     <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((a) => (
         <li key={a.id}>
-          <ActorCard actor={a} rating={ratings.get(a.id) ?? null} syncedAt={syncedAt} />
+          <ActorCard actor={a} rating={ratings.get(a.id) ?? null} syncedAt={syncedAt} tariff={tariffs.get(a.id) ?? null} />
         </li>
       ))}
     </ul>

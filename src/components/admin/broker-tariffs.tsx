@@ -19,6 +19,11 @@ export interface AdminBrokerTariff {
   sourceUrl: string | null;
   effectiveDate: string | null;
   note: string | null;
+  isMax: boolean;
+  exclTax: boolean;
+  /** decision_amf, sgi, releve, admin */
+  sourceKind: string;
+  lineCount: number;
 }
 
 const pct = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} %`;
@@ -62,7 +67,15 @@ export function BrokerTariffsAdmin({ brokers, tariffs, aiAvailable }: { brokers:
           {tariffs.map((t) => (
             <li key={t.marketActorId} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0">
-                <p className="font-medium">{brokerShortName(t.name)}</p>
+                <p className="font-medium">
+                  {brokerShortName(t.name)}
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {t.sourceKind === "decision_amf" ? "décision AMF-UMOA" : t.sourceKind === "releve" ? "relevé" : "saisie"}
+                    {t.lineCount ? ` · ${t.lineCount} lignes` : ""}
+                    {t.isMax ? " · taux maximum" : ""}
+                    {t.exclTax ? " · HT" : ""}
+                  </span>
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Courtage {t.schedule.buyPct === t.schedule.sellPct ? pct(t.schedule.buyPct) : `${pct(t.schedule.buyPct)} à l'achat, ${pct(t.schedule.sellPct)} à la vente`}
                   {t.schedule.minCommission ? `, minimum ${t.schedule.minCommission.toLocaleString("fr-FR")} FCFA` : ""}
@@ -100,7 +113,11 @@ export function BrokerTariffsAdmin({ brokers, tariffs, aiAvailable }: { brokers:
           brokers={brokers}
           initialActorId={editing === "new" ? null : editing.marketActorId}
           initialSchedule={editing === "new" ? null : editing.schedule}
-          initialSource={editing === "new" ? undefined : { label: editing.sourceLabel, url: editing.sourceUrl, date: editing.effectiveDate, note: editing.note }}
+          initialSource={
+            editing === "new"
+              ? undefined
+              : { label: editing.sourceLabel, url: editing.sourceUrl, date: editing.effectiveDate, note: editing.note, isMax: editing.isMax, exclTax: editing.exclTax }
+          }
           aiAvailable={aiAvailable}
           importsLeft={30}
           onSaved={() => router.refresh()}

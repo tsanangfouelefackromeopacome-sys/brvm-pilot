@@ -51,6 +51,7 @@
     { "path": "/api/cron/videos/24", "schedule": "35 23 * * *" },
     { "path": "/api/cron/sites-acteurs/1", "schedule": "23 3 * * 1" },
     { "path": "/api/cron/sites-acteurs/2", "schedule": "23 4 * * 1" },
+    { "path": "/api/cron/grilles-sgi", "schedule": "47 4 * * 1,4" },
     { "path": "/api/cron/dividendes/1", "schedule": "50 5 * * *" },
     { "path": "/api/cron/dividendes/2", "schedule": "50 6 * * *" },
     { "path": "/api/cron/dividendes/3", "schedule": "50 7 * * *" },

@@ -28,6 +28,9 @@ interface FormState {
   sourceUrl: string;
   effectiveDate: string;
   note: string;
+  /** Administration : taux de la grille = plafonds homologués */
+  isMax: boolean;
+  exclTax: boolean;
 }
 
 const str = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
@@ -62,7 +65,7 @@ export function TariffDialog({
   initialSchedule?: FeeSchedule | null;
   initialActorId?: string | null;
   /** Administration : source de la grille déjà enregistrée */
-  initialSource?: { label: string; url: string | null; date: string | null; note: string | null };
+  initialSource?: { label: string; url: string | null; date: string | null; note: string | null; isMax?: boolean; exclTax?: boolean };
   aiAvailable: boolean;
   importsLeft: number;
   onSaved?: () => void;
@@ -82,6 +85,8 @@ export function TariffDialog({
     sourceUrl: initialSource?.url ?? "",
     effectiveDate: initialSource?.date ?? "",
     note: initialSource?.note ?? "",
+    isMax: Boolean(initialSource?.isMax),
+    exclTax: Boolean(initialSource?.exclTax),
   });
   const [source, setSource] = useState<"saisie" | "fiche_importee">("saisie");
   const [notes, setNotes] = useState<string[]>([]);
@@ -168,7 +173,16 @@ export function TariffDialog({
     };
     startSaving(async () => {
       const res = isAdmin
-        ? await saveBrokerTariffAction({ ...base, marketActorId: form.marketActorId, sourceLabel: form.sourceLabel, sourceUrl: form.sourceUrl, effectiveDate: form.effectiveDate, note: form.note })
+        ? await saveBrokerTariffAction({
+            ...base,
+            marketActorId: form.marketActorId,
+            sourceLabel: form.sourceLabel,
+            sourceUrl: form.sourceUrl,
+            effectiveDate: form.effectiveDate,
+            note: form.note,
+            commissionIsMax: form.isMax,
+            pricesExclTax: form.exclTax,
+          })
         : await saveMyTariffAction({ ...base, brokerName: form.brokerName, source, isDefault: form.isDefault });
       if (res.ok) {
         toast.success(res.message ?? "Tarif enregistré.");
@@ -288,6 +302,23 @@ export function TariffDialog({
                     <span className="block text-xs text-muted-foreground">Sinon elles sont ajoutées : 0,3 % en plus, payées par l&apos;acheteur comme par le vendeur.</span>
                   </span>
                 </label>
+                {isAdmin && (
+                  <>
+                    <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--gold)]" checked={form.isMax} onChange={(e) => set("isMax", e.target.checked)} />
+                      <span>
+                        Taux maximum (plafond homologué)
+                        <span className="block text-xs text-muted-foreground">
+                          La SGI peut appliquer moins : le taux réellement payé par un client, déduit de ses opérations, passera avant.
+                        </span>
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--gold)]" checked={form.exclTax} onChange={(e) => set("exclTax", e.target.checked)} />
+                      <span>Taux hors taxes</span>
+                    </label>
+                  </>
+                )}
               </>
             )}
           </div>

@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Outils" };
 export default function ToolsPage() {
   const calculators = TOOLS.filter((t) => t.group === "calcul");
   const market = TOOLS.filter((t) => t.group === "marche");
+  const reference = TOOLS.filter((t) => t.group === "reference");
   return (
     <div className="space-y-8">
       <PageHeader
@@ -19,6 +20,11 @@ export default function ToolsPage() {
 
       <ToolGroup title="Simulateurs" description="Vous saisissez vos propres chiffres : rien n'est enregistré, tout est calculé sur votre appareil." tools={calculators} />
       <ToolGroup title="Données du marché" description="Calculés à partir des bulletins officiels de la BRVM importés chaque jour de bourse." tools={market} />
+      <ToolGroup
+        title="Références officielles"
+        description="Les textes publiés par l'AMF-UMOA et la BRVM, repris avec leur source et vérifiés chaque semaine."
+        tools={reference}
+      />
 
       <p className="rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
         Les outils qui demandent plusieurs années d&apos;historique (rendement de la BRVM sur longue période, indice avec dividendes réinvestis

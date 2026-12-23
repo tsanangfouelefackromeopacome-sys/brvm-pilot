@@ -1,12 +1,12 @@
-import { ArrowDownUp, ChartColumn, HandCoins, Landmark, LayoutGrid, ListOrdered, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ChartColumn, HandCoins, Landmark, LayoutGrid, ListOrdered, Receipt, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
 
 export interface ToolEntry {
   slug: string;
   title: string;
   description: string;
   icon: LucideIcon;
-  /** calcul : simulateur à partir de vos chiffres ; marche : données officielles du BOC */
-  group: "calcul" | "marche";
+  /** calcul : simulateur à partir de vos chiffres ; marche : données officielles du BOC ; reference : textes officiels (AMF-UMOA) */
+  group: "calcul" | "marche" | "reference";
 }
 
 export const TOOLS: ToolEntry[] = [
@@ -72,6 +72,13 @@ export const TOOLS: ToolEntry[] = [
     description: "Les actions triées par rendement net, PER, variation ou valeur échangée, selon le Bulletin Officiel de la Cote.",
     icon: ListOrdered,
     group: "marche",
+  },
+  {
+    slug: "frais-sgi",
+    title: "Frais des SGI",
+    description: "Courtage, garde des titres et tenue de compte de chaque SGI, d'après les grilles homologuées par l'AMF-UMOA.",
+    icon: Receipt,
+    group: "reference",
   },
 ];
 

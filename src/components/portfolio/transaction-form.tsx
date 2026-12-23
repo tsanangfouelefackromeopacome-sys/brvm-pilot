@@ -10,7 +10,8 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { resolveFeeSchedule } from "@/lib/finance/fee-context";
+import { GridSummary } from "@/components/sgi/grid-summary";
+import { officialTariffFor, resolveFeeSchedule } from "@/lib/finance/fee-context";
 import { MARKET_FEES, computeFees } from "@/lib/finance/fees";
 import { adjustTradesForSplits, splitsLabelSince } from "@/lib/finance/splits";
 import { formatFCFA } from "@/lib/format";
@@ -99,6 +100,8 @@ export function TransactionForm({
   const [feesTouched, setFeesTouched] = useState(Boolean(initial));
   const [tariffOpen, setTariffOpen] = useState(false);
   const resolved = ctx ? resolveFeeSchedule(broker, ctx) : null;
+  // Grille publiée de la SGI saisie, affichée dès que la SGI est reconnue
+  const published = ctx ? officialTariffFor(broker, ctx) : null;
   const gross = q > 0 && p > 0 ? Math.round(q * p * 100) / 100 : 0;
   const estimate = resolved && gross > 0 ? computeFees(op, gross, resolved.schedule) : null;
   const estimateTotal = estimate?.total ?? null;
@@ -224,7 +227,8 @@ export function TransactionForm({
             {estimate && resolved ? (
               <p>
                 <Calculator className="mr-1 inline size-3.5 text-gold-text" aria-hidden />
-                {autoApplied ? "Calculé selon" : "Selon"} {resolved.label} :{" "}
+                {autoApplied ? "Calculé selon" : "Selon"} {resolved.label}
+                {resolved.origin === "officiel" && published?.tariff.exclTax ? " (hors taxes)" : ""} :{" "}
                 {estimate.lines.length === 1 ? `${estimate.effectivePct.toLocaleString("fr-FR")} % de ${formatFCFA(gross, { decimals: 2 })}` : estimate.lines.map((l) => `${l.label} ${formatFCFA(l.amount, { decimals: 2 })}`).join(" + ")}{" "}
                 = <strong className="text-foreground">{formatFCFA(estimate.total, { decimals: 2 })}</strong>
                 {autoApplied ? ". Modifiable si votre avis d'opéré indique un autre montant." : "."}
@@ -248,6 +252,15 @@ export function TransactionForm({
               </button>
             )}
           </div>
+          {published && (
+            <GridSummary
+              actorId={published.actorId}
+              shortName={published.shortName}
+              tariff={published.tariff}
+              newTab
+              className="rounded-lg border bg-muted/30 px-3 py-2.5 sm:col-span-2"
+            />
+          )}
           {portfolios.length > 1 && (
             <Field id="portfolioId" label="Portefeuille" error={errors.portfolioId?.message}>
               <NativeSelect id="portfolioId" {...form.register("portfolioId")}>

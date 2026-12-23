@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { GridSummary } from "@/components/sgi/grid-summary";
+import { brokerShortName } from "@/lib/brokers/match";
+import type { OfficialTariff } from "@/lib/finance/sgi-grid";
 import { formatDate } from "@/lib/format";
 import { actorCoordinates, joinFr, mapLink, phoneLinks, REVIEW_STATUS_LABEL, websiteLabel, type ActorRating } from "@/lib/news/actors";
 import { deleteActorReviewAction, loadActorReviewsAction, saveActorReviewAction, type ActorReviewsData } from "@/server/actions/actor-reviews";
@@ -30,12 +33,25 @@ export interface ActorCardData {
   email_override: string | null;
   phone_override: string | null;
   head_office_override: string | null;
+  /** Dépôt minimum pour ouvrir un compte (SGI) */
+  account_minimum?: string | null;
 }
 
 const linkClass = "inline-flex items-center gap-1 break-all text-gold-text hover:underline";
 
 /** Carte d'un acteur agréé : un clic ouvre sa fiche complète (coordonnées, agrément, avis des membres). */
-export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
+export function ActorCard({
+  actor,
+  rating,
+  syncedAt,
+  tariff = null,
+}: {
+  actor: ActorCardData;
+  rating: ActorRating | null;
+  syncedAt: string | null;
+  /** Grille tarifaire publiée (SGI) */
+  tariff?: OfficialTariff | null;
+}) {
   const [open, setOpen] = useState(false);
   const { site, siteHidden, phone, email } = actorCoordinates(actor);
   return (
@@ -109,14 +125,14 @@ export function ActorCard({ actor, rating, syncedAt }: { actor: ActorCardData; r
               {actor.country && ` · ${actor.country}`}
             </DialogDescription>
           </DialogHeader>
-          {open && <ActorDetails actor={actor} rating={rating} syncedAt={syncedAt} />}
+          {open && <ActorDetails actor={actor} rating={rating} syncedAt={syncedAt} tariff={tariff} />}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null }) {
+function ActorDetails({ actor, rating, syncedAt, tariff }: { actor: ActorCardData; rating: ActorRating | null; syncedAt: string | null; tariff: OfficialTariff | null }) {
   const { site, email, phone, headOffice, corrected } = actorCoordinates(actor);
   const phones = phoneLinks(phone);
   const map = mapLink([actor.name, headOffice, actor.country]);
@@ -184,7 +200,14 @@ function ActorDetails({ actor, rating, syncedAt }: { actor: ActorCardData; ratin
             )}
           </Row>
         )}
+        {actor.account_minimum && (
+          <Row label="Dépôt minimum">
+            <span>{actor.account_minimum}</span>
+            <span className="mt-1 text-xs text-muted-foreground">Relevé Rich Bourse du 23/12/2026, à confirmer auprès de la SGI.</span>
+          </Row>
+        )}
       </dl>
+      {tariff && <GridSummary actorId={actor.id} shortName={brokerShortName(actor.name)} tariff={tariff} className="rounded-lg border bg-muted/30 p-3" />}
       {!email && !site && !phone && (
         <p className="text-xs text-muted-foreground">La liste officielle ne donne pas encore de coordonnées pour cet acteur.</p>
       )}
