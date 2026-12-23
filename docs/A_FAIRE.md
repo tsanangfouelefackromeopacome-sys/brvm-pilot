@@ -14,7 +14,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 | 6 | **Accord de la BRVM** sur la réutilisation des données du Bulletin Officiel de la Cote | Sécurité juridique (les données sont publiques, citées avec leur source) | Courrier ou e-mail à la BRVM |
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
-| 9 | **Chariow : vérifier le Pulse et faire un vrai achat** (aucune notification reçue pour `prd_84ej17` au 23 décembre 2026) | Les ventes doivent arriver toutes seules dans l'application | Chariow > Automatisation > Pulses : URL `https://www.brvmpilot.com/api/webhooks/chariow`, événement « Successful Sale », **tous les produits** (dont Essentiel) ; regarder l'onglet « Deliveries ». Puis Administration > Paiements > « Récupérer les ventes de la boutique ». Ensuite, achat d'essai avec une autre adresse. Facultatif : message au support Chariow pour lever le blocage de l'API |
+| 9 | **Chariow : vérifier le Pulse et faire un vrai achat** (aucune notification reçue pour `prd_84ej17` au 23 décembre 2026) | Les ventes doivent arriver toutes seules dans l'application | Chariow > Automatisation > Pulses : URL `https://www.brvmpilot.com/api/webhooks/chariow`, événement « Successful Sale », **tous les produits** (dont Essentiel) ; regarder l'onglet « Deliveries ». Ensuite, achat d'essai avec une autre adresse |
+| 14 | **Message au support Chariow** : le 23 décembre 2026, « Récupérer les ventes de la boutique » a confirmé que le pare-feu de Chariow (Cloudflare) bloque les serveurs de BRVM PILOT (« Sorry, you have been blocked », erreur 403) | Sans levée du blocage : pas de vérification automatique des numéros de commande ni de récupération des ventes manquées (les notifications Pulse, elles, fonctionnent) | Support Chariow (message prêt dans la conversation) ; puis recliquer sur « Récupérer les ventes de la boutique » |
 | 10 | **Google Search Console** et **Bing Webmaster Tools** | Faire connaître le site aux moteurs plus vite (plan du site, adresses canoniques et données structurées prêts) | search.google.com/search-console : « Préfixe de l'URL » `https://www.brvmpilot.com`, méthode « Balise HTML » : donner le code à Claude (ou Vercel : `GOOGLE_SITE_VERIFICATION`), puis Sitemaps > `sitemap.xml`. Bing : importer depuis Search Console |
 | 13 | **Produit Chariow « Essentiel » à 1 500 FCFA** : fait le 23 décembre 2026 (`prd_84ej17`, description corrigée, offre active) | — | Administration > Paiements pour changer le prix ou le lien |
 | 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
@@ -48,6 +49,10 @@ Points d'attention :
 - Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
+
+- **23 décembre 2026 (nuit)** : entrée « Offres et abonnement » dans le menu (groupe Compte), nouvelle page
+  `/abonnement` avec les formules détaillées comme sur la page Tarifs (formule en cours signalée, offres
+  incluses, achat, activation) ; l'ancienne adresse `/profil/abonnement` y mène ; guide PDF mis à jour.
 
 - **23 décembre 2026 (soir)** : rattrapage des ventes Chariow non notifiées (chaque matin et bouton
   « Récupérer les ventes de la boutique » dans Administration > Paiements), journal de la boutique plus

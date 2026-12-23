@@ -130,7 +130,7 @@ export async function updatePlanAction(input: z.input<typeof planSchema>): Promi
   if (error) return { ok: false, error: error.code === "23505" ? "Ce produit Chariow est déjà associé à une autre offre." : "Enregistrement impossible." };
   await logAdminAction(ctx, "offre_modifiee", "subscription_plan", v.planId, { prix: v.priceFcfa, lien: Boolean(v.purchaseUrl), active: v.isActive });
   revalidatePath("/tarifs");
-  revalidatePath("/profil/abonnement");
+  revalidatePath("/abonnement");
   revalidatePath("/admin/paiements");
   return { ok: true, message: "Offre mise à jour." };
 }
@@ -186,6 +186,6 @@ export async function syncShopSalesAction(): Promise<ActionResult> {
   if (!res.recorded) return { ok: true, message: `${found} Aucune vente manquante : tout était déjà enregistré.` };
   return {
     ok: true,
-    message: `${found} ${res.recorded} vente(s) manquante(s) enregistrée(s) : ${res.activated} accès activé(s) tout de suite, ${res.waiting} en attente du numéro de commande (l'acheteur le saisit dans Profil > Abonnement, activation immédiate).${res.errors ? ` ${res.errors} erreur(s) : voir le journal ci-dessous.` : ""}`,
+    message: `${found} ${res.recorded} vente(s) manquante(s) enregistrée(s) : ${res.activated} accès activé(s) tout de suite, ${res.waiting} en attente du numéro de commande (l'acheteur le saisit dans Offres et abonnement, activation immédiate).${res.errors ? ` ${res.errors} erreur(s) : voir le journal ci-dessous.` : ""}`,
   };
 }

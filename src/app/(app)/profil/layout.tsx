@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/common/page-header";
 
 const ITEMS = [
   { href: "/profil", label: "Profil et paramètres", exact: true },
-  { href: "/profil/abonnement", label: "Abonnement" },
+  { href: "/abonnement", label: "Abonnement" },
 ] as const;
 
 export default function ProfilLayout({ children }: { children: React.ReactNode }) {

@@ -4,6 +4,7 @@ import {
   Calculator,
   ChartCandlestick,
   Coins,
+  Crown,
   GraduationCap,
   LayoutDashboard,
   MonitorPlay,
@@ -54,6 +55,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Compte",
     items: [
       { href: "/ebook", label: "Ebook « La BRVM pour les Nuls »", icon: BookOpen },
+      { href: "/abonnement", label: "Offres et abonnement", icon: Crown },
       { href: "/profil", label: "Profil et paramètres", icon: UserCog },
       { href: "/admin", label: "Administration", icon: ShieldCheck, adminOnly: true },
     ],

@@ -54,7 +54,7 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         <DropdownMenuItem onClick={() => router.push("/profil")}>
           <UserCog /> Profil et paramètres
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/profil/abonnement")}>
+        <DropdownMenuItem onClick={() => router.push("/abonnement")}>
           <BadgeCheck /> Mon abonnement
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => window.open(USER_GUIDE_PDF, "_blank", "noopener")}>

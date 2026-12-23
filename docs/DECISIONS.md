@@ -323,6 +323,16 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   compte n'est activé par l'adresse e-mail que s'il existait avant l'achat ; sinon l'acheteur saisit
   son numéro de commande. En mode quotidien, un passage sans nouveauté n'est pas noté et un même refus
   de la boutique n'est noté qu'une fois par semaine, pour garder le journal lisible.
+- 23 décembre 2026 (suite) : le premier essai du rattrapage en production confirme le blocage par le
+  pare-feu Cloudflare de Chariow (page « Sorry, you have been blocked », erreur 403) : la levée relève du
+  support Chariow. Aucun contournement (proxy, changement d'adresse) n'est tenté. En attendant, les accès
+  s'activent par les notifications Pulse signées, et sinon par la validation de l'administrateur.
+- 23 décembre 2026 : page « Offres et abonnement » (`/abonnement`) dans le menu de l'espace membre, pour
+  que chacun voie le contenu de chaque formule avant de choisir. Les cartes sont le même composant que la
+  page Tarifs (`PlanCard`). La formule en cours et les offres déjà incluses n'ont pas de bouton d'achat
+  (sauf « Renouveler » pour la formule en cours). `/profil/abonnement` redirige (liens des notifications
+  déjà envoyées) ; l'onglet « Abonnement » du profil reste, car les textes des pages Chariow citent
+  « Profil > Abonnement ».
 
 ## Citations signées par le fondateur et image à partager
 

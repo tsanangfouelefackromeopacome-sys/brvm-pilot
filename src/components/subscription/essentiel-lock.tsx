@@ -44,7 +44,7 @@ export function EssentielLock({ feature, plan }: { feature: string; plan: { name
           Débloquer pour {formatFCFA(plan.priceFcfa)} <ExternalLink aria-hidden />
           <span className="sr-only">(boutique Chariow, nouvel onglet)</span>
         </a>
-        <Link href="/profil/abonnement?offre=essentiel" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <Link href="/abonnement?offre=essentiel#activer" className={buttonVariants({ variant: "outline", size: "lg" })}>
           Déjà acheté ? Activer mon accès
         </Link>
       </div>

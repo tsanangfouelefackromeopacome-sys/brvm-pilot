@@ -11,7 +11,7 @@ test.describe("Membre", () => {
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
       "/inspiration/favoris", "/academie", "/academie/comprendre-la-brvm", "/academie/comprendre-la-brvm/quest-ce-que-la-brvm",
       "/videotheque", "/assistant", "/actualites", "/actualites/societes", "/actualites/agrees", "/notifications", "/profil",
-      "/profil/abonnement",
+      "/abonnement",
     ];
     expect(await problemesAccessibilite(page, pages)).toEqual([]);
   });
@@ -129,8 +129,22 @@ test.describe("Membre", () => {
     await expect(page.getByText("Espace administrateur")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Utilisateurs" })).toHaveCount(0);
   });
+  test("offres et abonnement : accessible depuis le menu, formules détaillées, ancienne adresse redirigée", async ({ page }) => {
+    await page.goto("/tableau-de-bord");
+    await page.getByRole("navigation", { name: "Navigation principale" }).first().getByRole("link", { name: "Offres et abonnement" }).click();
+    await expect(page).toHaveURL(/\/abonnement$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Offres et abonnement" })).toBeVisible();
+    const formules = page.getByRole("region", { name: "Les formules" });
+    for (const nom of ["Gratuit", "Premium + e-book", "Accompagnement"]) await expect(formules.getByRole("heading", { level: 3, name: nom })).toBeVisible();
+    // Le contenu de chaque formule est détaillé, comme sur la page Tarifs
+    await expect(formules.getByRole("region", { name: "Gratuit" }).getByRole("listitem").first()).toBeVisible();
+    await expect(formules.getByRole("region", { name: "Gratuit" }).getByText("Votre formule", { exact: true })).toBeVisible();
+    await page.goto("/profil/abonnement?offre=premium");
+    await expect(page).toHaveURL(/\/abonnement\?offre=premium$/);
+  });
+
   test("abonnement : le numéro de commande est enregistré en attente, puis la demande peut être annulée", async ({ page }) => {
-    await page.goto("/profil/abonnement");
+    await page.goto("/abonnement");
     await expect(page.getByText(/12 mois d'accès/).first()).toBeVisible();
     // Une demande restée d'un essai précédent est d'abord annulée
     if (await page.getByRole("button", { name: "Annuler la demande" }).isVisible()) {

@@ -118,7 +118,7 @@ export default async function AdminPaymentsPage() {
 
       <SectionCard
         title="Boutique Chariow"
-        description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande dans Profil > Abonnement ; un numéro saisi avant la confirmation s'active dès que la boutique la notifie. Chaque achat donne 12 mois d'accès."
+        description="Achats confirmés par la boutique et notifications reçues. Une vente « en attente » s'active dès que l'acheteur saisit son numéro de commande dans Offres et abonnement ; un numéro saisi avant la confirmation s'active dès que la boutique la notifie. Chaque achat donne 12 mois d'accès."
       >
         <div className="space-y-6 text-sm">
           <div className="flex flex-wrap items-center gap-2">

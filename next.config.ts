@@ -50,14 +50,20 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   async redirects() {
+    // Ancienne adresse de la page d'abonnement (liens des notifications et e-mails déjà envoyés) ;
+    // les paramètres (?offre=…) sont conservés.
+    const moved = [{ source: "/profil/abonnement", destination: "/abonnement", permanent: false }];
     const origin = canonicalOrigin();
-    if (!origin) return [];
-    return LEGACY_HOSTS.map((host) => ({
-      source: "/:path((?!api/|_next/).*)",
-      has: [{ type: "host" as const, value: host.replace(/\./g, "\\.") }],
-      destination: `${origin}/:path`,
-      permanent: true,
-    }));
+    if (!origin) return moved;
+    return [
+      ...LEGACY_HOSTS.map((host) => ({
+        source: "/:path((?!api/|_next/).*)",
+        has: [{ type: "host" as const, value: host.replace(/\./g, "\\.") }],
+        destination: `${origin}/:path`,
+        permanent: true,
+      })),
+      ...moved,
+    ];
   },
 };
 

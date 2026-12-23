@@ -38,7 +38,7 @@ export async function requestSubscriptionAction(input: SubscriptionRequestInput)
     return { ok: false, error: "Impossible d'enregistrer votre demande. Réessayez." };
   }
   await trackEventAction({ eventType: "clic_abonnement", entityType: "subscription_plan", entityId: parsed.data.planCode });
-  revalidatePath("/profil/abonnement");
+  revalidatePath("/abonnement");
   return { ok: true, message: "Demande enregistrée. Votre accès sera activé dès la vérification de votre achat." };
 }
 
@@ -47,7 +47,7 @@ export async function cancelSubscriptionRequestAction(id: string): Promise<Actio
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_subscription_request", { p_subscription_id: id });
   if (error) return { ok: false, error: "Impossible d'annuler cette demande." };
-  revalidatePath("/profil/abonnement");
+  revalidatePath("/abonnement");
   return { ok: true, message: "Demande annulée." };
 }
 
@@ -104,7 +104,7 @@ export async function claimStorePurchaseAction(code: string, planCode: string = 
       return { ok: false, error: claimError(error.code) ?? "Impossible d'enregistrer votre numéro de commande. Réessayez." };
     }
     await trackEventAction({ eventType: "clic_abonnement", entityType: "subscription_plan", entityId: plan });
-    revalidatePath("/profil/abonnement");
+    revalidatePath("/abonnement");
     return {
       ok: true,
       message:
@@ -124,7 +124,7 @@ export async function claimStorePurchaseAction(code: string, planCode: string = 
   if (error) return { ok: false, error: claimError(error.code) ?? "Activation impossible. Réessayez ou contactez le fondateur." };
   const { data: sub } = subId ? await service.from("subscriptions").select("ends_at").eq("id", subId).maybeSingle() : { data: null };
   await trackEventAction({ eventType: "clic_abonnement", entityType: "store_purchase", entityId: sale.productId });
-  revalidatePath("/profil/abonnement");
+  revalidatePath("/abonnement");
   revalidatePath("/", "layout");
   return { ok: true, message: `Achat confirmé par la boutique : votre accès est actif${sub?.ends_at ? ` jusqu'au ${formatDate(sub.ends_at)}` : ""} !` };
 }

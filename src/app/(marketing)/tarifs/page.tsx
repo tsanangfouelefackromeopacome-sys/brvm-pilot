@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Check, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Disclaimer } from "@/components/common/disclaimer";
+import { PlanCard } from "@/components/subscription/plan-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getSessionUserId } from "@/lib/auth/session";
-import { formatFCFA } from "@/lib/format";
-import { ACTIVATION_STEPS, planPriceSuffix, purchaseLabel } from "@/lib/payments/plans";
+import { ACTIVATION_STEPS, purchaseLabel } from "@/lib/payments/plans";
 import { cn } from "@/lib/utils";
 import { getPlans } from "@/server/queries/commerce";
 
@@ -62,35 +62,10 @@ export default async function TarifsPage() {
         {plans.map((plan) => {
           const featured = plan.code === "premium";
           const paid = plan.price_fcfa > 0;
-          const href = !loggedIn ? (paid ? `/inscription?offre=${plan.code}` : "/inscription") : paid ? `/profil/abonnement?offre=${plan.code}` : "/tableau-de-bord";
+          const href = !loggedIn ? (paid ? `/inscription?offre=${plan.code}` : "/inscription") : paid ? `/abonnement?offre=${plan.code}#activer` : "/tableau-de-bord";
           const cta = !loggedIn ? (paid ? "Déjà acheté ? Créer mon compte et l'activer" : "Créer mon compte gratuit") : paid ? "Déjà acheté ? Activer mon accès" : "Accéder à mon espace";
-          const suffix = planPriceSuffix(plan.billing_period, plan.price_fcfa);
           return (
-            <section
-              key={plan.id}
-              aria-labelledby={`offre-${plan.code}`}
-              className={cn("relative flex flex-col rounded-2xl border bg-card p-6 sm:p-7", featured && "border-gold/60 ring-1 ring-gold/30")}
-            >
-              {featured && (
-                <span className="absolute -top-3 left-6 rounded-full bg-gold px-3 py-1 text-xs font-semibold text-[#101114]">Le plus choisi</span>
-              )}
-              <h2 id={`offre-${plan.code}`} className="text-lg font-semibold">
-                {plan.name}
-              </h2>
-              {plan.description && <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>}
-              <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
-                <span className={cn("font-semibold tracking-tight whitespace-nowrap tabular-nums", plans.length >= 4 ? "text-3xl" : "text-4xl")}>{paid ? formatFCFA(plan.price_fcfa) : "0 FCFA"}</span>
-                {suffix && <span className="text-sm text-muted-foreground">{suffix}</span>}
-              </p>
-              {paid && plan.is_price_indicative && <p className="mt-1 text-xs text-muted-foreground">Prix indicatif, susceptible d'évoluer.</p>}
-              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
+            <PlanCard key={plan.id} plan={plan} compact={plans.length >= 4}>
               {paid && plan.purchase_url ? (
                 <div className="mt-7 space-y-2">
                   <a
@@ -111,7 +86,7 @@ export default async function TarifsPage() {
                   {paid ? `Choisir ${plan.name}` : cta}
                 </Link>
               )}
-            </section>
+            </PlanCard>
           );
         })}
       </div>

@@ -16,7 +16,7 @@ type Verification = "api_boutique" | "signature_seule";
  * - Si la clé API est configurée, la vente est en plus revérifiée auprès de l'API.
  * - L'accès est activé pour le compte de même adresse e-mail s'il existait avant
  *   l'achat, ou celui où l'acheteur a déjà saisi son numéro de commande ; sinon il le saisit
- *   plus tard (Profil > Abonnement). Chaque achat donne 12 mois d'accès.
+ *   plus tard (Offres et abonnement). Chaque achat donne 12 mois d'accès.
  * Chaque notification signée est notée (Admin > Paiements). Les nouvelles tentatives
  * de la boutique sont sans effet : une vente n'est enregistrée qu'une fois.
  */

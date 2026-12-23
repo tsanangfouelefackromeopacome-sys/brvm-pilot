@@ -156,7 +156,7 @@ export async function sendSubscriptionReminders(db: Service) {
   const send = async (userId: string, title: string, body: string) => {
     const targets = await subscriptionsOf(db, [userId]);
     if (!targets.length) return;
-    const res = await deliverPush(targets, { title, body, url: "/profil/abonnement", tag: "abonnement" });
+    const res = await deliverPush(targets, { title, body, url: "/abonnement", tag: "abonnement" });
     pushed += res.sent;
     gone.push(...res.gone);
   };

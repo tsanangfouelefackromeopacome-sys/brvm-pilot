@@ -36,7 +36,7 @@ export async function notifyStoreActivation(db: Db, saleId: string) {
     const targets = await subscriptionsOf(db, [purchase.user_id]);
     if (!targets.length) return;
     const plan = purchase.subscriptions?.subscription_plans?.name ?? "Premium";
-    const res = await deliverPush(targets, { title: `Votre accès ${plan} est actif`, body: "Merci pour votre achat ! Il a été confirmé par la boutique.", url: "/profil/abonnement", tag: "abonnement" });
+    const res = await deliverPush(targets, { title: `Votre accès ${plan} est actif`, body: "Merci pour votre achat ! Il a été confirmé par la boutique.", url: "/abonnement", tag: "abonnement" });
     if (res.gone.length) await db.from("push_subscriptions").delete().in("id", res.gone);
   } catch (e) {
     console.error("[boutique] notification d'activation", e);

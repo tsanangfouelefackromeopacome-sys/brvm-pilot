@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   const usage = await getAiUsage(supabase);
   if (usage.locked) {
     const price = usage.access.essentielPlan ? ` (${formatFCFA(usage.access.essentielPlan.priceFcfa)} pour 12 mois)` : "";
-    return json(403, `L'assistant PILOT est inclus dans l'offre Essentiel${price}, Premium et l'Accompagnement. Rendez-vous dans Profil > Abonnement pour l'activer.`);
+    return json(403, `L'assistant PILOT est inclus dans l'offre Essentiel${price}, Premium et l'Accompagnement. Rendez-vous dans « Offres et abonnement » pour l'activer.`);
   }
   if (usage.remaining <= 0) {
     return json(429, `Vous avez atteint votre limite de ${usage.limit} questions aujourd'hui.${usage.premium ? "" : " Passez à Premium pour en poser davantage."}`);

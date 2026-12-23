@@ -61,7 +61,7 @@ export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole
                     <span className="sr-only">(boutique Chariow, nouvel onglet)</span>
                   </a>
                   <Link
-                    href={currentRole ? `/profil/abonnement?offre=${plan.code}` : `/inscription?offre=${plan.code}`}
+                    href={currentRole ? `/abonnement?offre=${plan.code}#activer` : `/inscription?offre=${plan.code}`}
                     className={buttonVariants({ variant: "ghost", size: "sm", className: "w-full" })}
                   >
                     Déjà acheté ? Activer mon accès
@@ -69,7 +69,7 @@ export function PricingGrid({ plans, currentRole }: { plans: Plan[]; currentRole
                 </div>
               ) : (
                 <Link
-                  href={currentRole ? `/profil/abonnement?offre=${plan.code}` : `/inscription?offre=${plan.code}`}
+                  href={currentRole ? `/abonnement?offre=${plan.code}#activer` : `/inscription?offre=${plan.code}`}
                   className={buttonVariants({ variant: featured ? "default" : "outline", size: "lg", className: "w-full" })}
                 >
                   Choisir {plan.name}

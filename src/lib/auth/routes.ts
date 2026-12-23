@@ -13,6 +13,7 @@ export const PROTECTED_PREFIXES = [
   "/actualites",
   "/notifications",
   "/profil",
+  "/abonnement",
   "/admin",
   "/bienvenue",
 ];
