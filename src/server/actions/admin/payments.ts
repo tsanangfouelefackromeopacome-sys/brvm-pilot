@@ -5,7 +5,9 @@ import { z } from "zod";
 import { sendEmail } from "@/lib/email";
 import { PAID_PLAN_CODES } from "@/lib/payments/plans";
 import { chariowProductIdFromUrl, checkChariowKey } from "@/lib/store/chariow";
+import { createServiceClient } from "@/lib/supabase/admin";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
+import { syncStoreSales } from "@/server/jobs/store-sync";
 import { zodFieldErrors, type ActionResult } from "../types";
 
 const DENIED: ActionResult = { ok: false, error: "Accès réservé aux administrateurs." };
@@ -155,4 +157,35 @@ export async function checkShopKeyAction(): Promise<ActionResult> {
   if (status === "inconnue")
     return { ok: false, error: `Clé inconnue de la boutique (erreur 401) : la valeur enregistrée dans Vercel n'est pas une clé active. Créez une nouvelle clé dans Chariow, remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement.${said}` };
   return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
+}
+
+/**
+ * Rattrapage des ventes de la boutique (bouton de l'administration) : lit les ventes payées
+ * par l'API Chariow et enregistre celles que la boutique n'a pas notifiées.
+ */
+export async function syncShopSalesAction(): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  const res = await syncStoreSales(createServiceClient());
+  revalidatePath("/admin/paiements");
+  if (res.status === "non_configure") return { ok: false, error: "Clé API absente : ajoutez CHARIOW_API_KEY dans Vercel, puis redéployez." };
+  if (res.status === "injoignable") return { ok: false, error: "La boutique ne répond pas pour le moment. Réessayez dans quelques minutes." };
+  if (res.status === "refusee") {
+    const r = res.refusal;
+    if (res.httpStatus === 401) return { ok: false, error: "Clé inconnue de la boutique (erreur 401) : créez une nouvelle clé dans Chariow avec « Lire les ventes », remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement." };
+    if (r?.missingScopes.length) return { ok: false, error: `Il manque à la clé la permission : ${r.missingScopes.join(", ")}. Créez une nouvelle clé dans Chariow en cochant « Lire les ventes », remplacez CHARIOW_API_KEY dans Vercel, puis demandez un redéploiement.` };
+    return {
+      ok: false,
+      error: r?.detail
+        ? `La boutique refuse la lecture des ventes depuis les serveurs de BRVM PILOT (erreur 403, probablement son pare-feu). Les ventes notifiées par la boutique continuent d'activer les accès. Détail technique : ${r.detail}`
+        : `La boutique refuse la lecture des ventes (erreur 403).${r?.message ? ` Réponse de Chariow : « ${r.message} »` : ""}`,
+    };
+  }
+  await logAdminAction(ctx, "boutique_rattrapage", "store_purchase", null, { lues: res.read, nouvelles: res.recorded, activees: res.activated });
+  const found = `${res.read} vente(s) lue(s) dans la boutique, dont ${res.matching} pour les offres BRVM PILOT.`;
+  if (!res.recorded) return { ok: true, message: `${found} Aucune vente manquante : tout était déjà enregistré.` };
+  return {
+    ok: true,
+    message: `${found} ${res.recorded} vente(s) manquante(s) enregistrée(s) : ${res.activated} accès activé(s) tout de suite, ${res.waiting} en attente du numéro de commande (l'acheteur le saisit dans Profil > Abonnement, activation immédiate).${res.errors ? ` ${res.errors} erreur(s) : voir le journal ci-dessous.` : ""}`,
+  };
 }

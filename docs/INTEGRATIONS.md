@@ -275,7 +275,7 @@ Le lien d'achat et le produit de la boutique de chaque offre sont dans `subscrip
 
 ### Boutique Chariow : activation automatique
 
-Un accès n'est activé que si **la boutique confirme la vente**. Trois chemins, du plus automatique au
+Un accès n'est activé que si **la boutique confirme la vente**. Quatre chemins, du plus automatique au
 plus manuel :
 
 1. **Notification de la boutique (Pulse)** : à chaque vente payée, Chariow appelle
@@ -290,7 +290,15 @@ plus manuel :
    unique pour chaque achat) reçu par e-mail. Le serveur interroge l'API Chariow (`GET /v1/sales/{id}`)
    avec `CHARIOW_API_KEY`, exige le statut `completed` ou `settled` et un produit reconnu, puis appelle
    `claim_store_sale`. Limite : 8 essais par heure et par compte.
-3. **Manuel** : le membre envoie une demande (ou contacte le fondateur) ; un administrateur vérifie
+3. **Rattrapage par l'API** (filet de sécurité) : chaque matin (tâche `/api/cron/matin`, 6 h 17 UTC)
+   et à la demande (Administration > Paiements > « Récupérer les ventes de la boutique »), le serveur
+   lit les ventes payées (`GET /v1/sales?per_page=50&page=N`, 20 pages au plus) et enregistre celles
+   des offres BRVM PILOT que la boutique n'a pas notifiées (notification manquée, vente antérieure au
+   branchement du produit). Mêmes règles d'activation que les notifications ; origine
+   `api_boutique` ; chaque vente rattrapée et chaque refus de la boutique sont notés dans le journal
+   (événement `rattrapage_api`). Fonctionne seulement si l'API accepte les appels du site (clé valide
+   et pas de blocage par le pare-feu de Chariow).
+4. **Manuel** : le membre envoie une demande (ou contacte le fondateur) ; un administrateur vérifie
    l'achat dans le tableau de bord Chariow, puis valide la demande (Admin > Paiements) ou active l'offre
    directement depuis Admin > Utilisateurs (« Activer une offre »).
 
@@ -309,7 +317,9 @@ Règles communes (migration `20261219000200_achats_boutique.sql`) :
    déclarez-la dans Vercel sous `CHARIOW_API_KEY` (sensible, jamais dans le code ni dans une
    conversation).
 2. Chariow > Automatisation > Pulses > Ajouter : URL `https://<votre-domaine>/api/webhooks/chariow`,
-   événement « Successful Sale », produits : l'e-book et l'accompagnement.
+   événement « Successful Sale », produits : **tous les produits reliés à une offre** (Essentiel,
+   e-book, accompagnement). Un produit absent du Pulse n'envoie aucune notification : seul le
+   rattrapage par l'API, ou le numéro de commande, peut alors activer l'accès.
 3. Copiez le « Signing secret » du Pulse (onglet Overview) dans Vercel sous `CHARIOW_PULSE_SECRET`.
 4. Redéployez. Testez avec l'onglet « Deliveries » du Pulse (rejouer une livraison réelle).
 

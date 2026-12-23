@@ -315,6 +315,14 @@ gratuite et en test, et ne pas payer de service d'envoi pour l'instant.
   de Chariow (erreur 403). Roméo a choisi de **garder Chariow** : l'activation repose sur les
   notifications signées, la demande vérifiée par l'équipe reste possible, et le message au support
   Chariow est facultatif. Aucun autre prestataire n'est intégré pour l'instant.
+- 23 décembre 2026 : la page Chariow affichait « 3+ achats » pour le produit relié à l'offre Essentiel
+  (`prd_84ej17`) sans qu'aucune notification n'arrive (ventes réalisées sur l'ancien produit avant son
+  branchement, ou produit absent du Pulse). Ajout d'un **rattrapage par l'API** : lecture des ventes
+  payées chaque matin et à la demande de l'administrateur, enregistrement des ventes manquantes avec
+  l'origine `api_boutique` (migration `20261231000100`). Les règles d'activation ne changent pas : un
+  compte n'est activé par l'adresse e-mail que s'il existait avant l'achat ; sinon l'acheteur saisit
+  son numéro de commande. En mode quotidien, un passage sans nouveauté n'est pas noté et un même refus
+  de la boutique n'est noté qu'une fois par semaine, pour garder le journal lisible.
 
 ## Citations signées par le fondateur et image à partager
 

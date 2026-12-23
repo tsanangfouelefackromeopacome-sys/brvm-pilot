@@ -1501,7 +1501,7 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: string
                            },
 "record_store_sale":
-{ Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string }; Returns: string
+{ Args: { "p_amount"?: number,"p_currency"?: string,"p_email": string,"p_product_id": string,"p_sale_id": string,"p_sold_at"?: string,"p_source"?: string }; Returns: string
                            },
 "register_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined

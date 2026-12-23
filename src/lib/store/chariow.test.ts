@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChariowError, chariowProductIdFromUrl, checkChariowKey, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, saleIdCandidates, verifyPulseSignature } from "./chariow";
+import { ChariowError, chariowProductIdFromUrl, checkChariowKey, extractPulseSale, findPaidSale, listPaidSales, payloadShape, purchaseCodeKey, purchaseCodeSchema, saleIdCandidates, verifyPulseSignature } from "./chariow";
 
 const SECRET = "whsec_test_secret";
 const sign = (body: string, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body, "utf8").digest("hex")}`;
@@ -192,5 +192,75 @@ describe("findPaidSale", () => {
     expect(await checkChariowKey()).toEqual({ status: "injoignable" });
     vi.stubEnv("CHARIOW_API_KEY", "");
     expect(await checkChariowKey()).toEqual({ status: "absente" });
+  });
+});
+
+describe("listPaidSales", () => {
+  const sale = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    status: "completed",
+    amount: { value: 1500, currency: "xaf" },
+    product: { id: "prd_84ej17" },
+    customer: { email: `${id}@exemple.test` },
+    completed_at: "2026-12-01T09:00:00+00:00",
+    ...over,
+  });
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubEnv("CHARIOW_API_KEY", "sk_test_cle_factice");
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it("lit toutes les pages et ne garde que les ventes payées avec un produit", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ data: [sale("sal_a1"), sale("sal_a2", { status: "awaiting_payment" }), sale("sal_a3", { product: null })], meta: { current_page: 1, last_page: 2 } }))
+      .mockResolvedValueOnce(Response.json({ data: [sale("sal_b1", { status: "settled" }), { id: "??", status: "completed" }], meta: { current_page: 2, last_page: 2 } }));
+    const res = await listPaidSales({ perPage: 3 });
+    expect(res.sales.map((s) => s.id)).toEqual(["sal_a1", "sal_b1"]);
+    expect(res).toMatchObject({ read: 5, truncated: false });
+    expect(res.sales[0]).toEqual({ id: "sal_a1", productId: "prd_84ej17", email: "sal_a1@exemple.test", amount: 1500, currency: "XAF", soldAt: "2026-12-01T09:00:00+00:00" });
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(["https://api.chariow.com/v1/sales?per_page=3&page=1", "https://api.chariow.com/v1/sales?per_page=3&page=2"]);
+  });
+
+  it("s'arrête sans lien « page suivante », ou sur une page incomplète", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: [sale("sal_c1")], links: { next: null } }));
+    expect((await listPaidSales({ perPage: 1 })).sales).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(Response.json({ data: [sale("sal_d1")] }));
+    expect((await listPaidSales({ perPage: 2 })).sales).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("signale une lecture limitée au nombre de pages prévu", async () => {
+    fetchMock.mockImplementation(async () => Response.json({ data: [sale(`sal_e${Math.random().toString(36).slice(2, 8)}`)], links: { next: "https://api.chariow.com/v1/sales?page=suivante" } }));
+    const res = await listPaidSales({ perPage: 1, maxPages: 3 });
+    expect(res).toMatchObject({ read: 3, truncated: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("s'arrête quand la durée prévue est dépassée", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fetchMock.mockImplementation(async () => {
+      vi.advanceTimersByTime(10_000);
+      return Response.json({ data: [sale("sal_f1")], links: { next: "https://api.chariow.com/v1/sales?page=suivante" } });
+    });
+    const res = await listPaidSales({ perPage: 1, budgetMs: 25_000 });
+    vi.useRealTimers();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(res.truncated).toBe(true);
+  });
+
+  it("refus de la boutique ou réponse inattendue : erreur explicite", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    fetchMock.mockResolvedValueOnce(new Response("<html>Just a moment...</html>", { status: 403, headers: { "content-type": "text/html", server: "cloudflare", "cf-mitigated": "challenge" } }));
+    await expect(listPaidSales()).rejects.toMatchObject({ kind: "non_configure", httpStatus: 403, refusal: { detail: expect.stringContaining("blocage challenge") } });
+    fetchMock.mockResolvedValueOnce(Response.json({ ventes: [] }));
+    await expect(listPaidSales()).rejects.toMatchObject({ kind: "indisponible" });
   });
 });

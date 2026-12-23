@@ -229,6 +229,52 @@ export async function findPaidSale(rawCode: string): Promise<VerifiedSale> {
   throw new ChariowError("Commande introuvable.", "introuvable");
 }
 
+const salesPageSchema = z.object({
+  data: z.array(z.unknown()),
+  meta: z.object({ current_page: z.coerce.number().nullish(), last_page: z.coerce.number().nullish() }).partial().nullish(),
+  links: z.object({ next: z.string().nullish() }).partial().nullish(),
+});
+
+/** Résultat de la lecture des ventes : ventes payées, et nombre de ventes lues au total */
+export interface PaidSalesPage {
+  sales: VerifiedSale[];
+  read: number;
+  /** Lecture arrêtée à la limite de pages ou de durée (il reste peut-être des ventes plus anciennes) */
+  truncated: boolean;
+}
+
+/**
+ * Ventes payées de la boutique, des plus récentes aux plus anciennes (liste paginée de l'API).
+ * Sert au rattrapage des ventes que la boutique n'a pas notifiées. Les ventes non payées ou
+ * sans produit sont ignorées ; une vente au format inattendu aussi. La lecture s'arrête après
+ * `budgetMs` (les tâches planifiées ont une durée limitée).
+ */
+export async function listPaidSales({ perPage = 50, maxPages = 20, budgetMs = 25_000 }: { perPage?: number; maxPages?: number; budgetMs?: number } = {}): Promise<PaidSalesPage> {
+  const sales: VerifiedSale[] = [];
+  const startedAt = Date.now();
+  let read = 0;
+  for (let page = 1; page <= maxPages; page++) {
+    if (page > 1 && Date.now() - startedAt > budgetMs) break;
+    const body = await call(`/sales?per_page=${perPage}&page=${page}`);
+    const parsed = salesPageSchema.safeParse(body);
+    if (!parsed.success) {
+      if (page === 1) throw new ChariowError("Réponse inattendue de la boutique.", "indisponible");
+      break;
+    }
+    const { data, meta, links } = parsed.data;
+    read += data.length;
+    for (const item of data) {
+      const sale = saleSchema.safeParse(item);
+      if (!sale.success || !PAID.has(sale.data.status) || !sale.data.product?.id) continue;
+      sales.push(toVerified(sale.data));
+    }
+    const last = meta?.last_page != null && meta.current_page != null ? meta.current_page >= meta.last_page : null;
+    const done = last ?? (links ? !links.next : data.length < perPage);
+    if (done || data.length === 0) return { sales, read, truncated: false };
+  }
+  return { sales, read, truncated: true };
+}
+
 /** Signature d'une notification (Pulse) : HMAC-SHA256 du corps brut, comparaison en temps constant. */
 export function verifyPulseSignature(rawBody: string, header: string | null, secret: string): boolean {
   if (!header?.startsWith("sha256=")) return false;

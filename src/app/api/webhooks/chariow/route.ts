@@ -1,8 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/admin";
 import { redactErrorMessage } from "@/lib/security/redact";
-import { subscriptionsOf } from "@/server/jobs/notifications";
-import { deliverPush } from "@/server/push";
-import { ChariowError, chariowConfigured, extractPulseSale, findPaidSale, payloadShape, purchaseCodeKey, purchaseCodeSchema, verifyPulseSignature } from "@/lib/store/chariow";
+import { notifyStoreActivation } from "@/server/jobs/store-sync";
+import { ChariowError, chariowConfigured, extractPulseSale, findPaidSale, payloadShape, purchaseCodeSchema, verifyPulseSignature } from "@/lib/store/chariow";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -95,21 +94,6 @@ export async function POST(request: Request) {
     p_sold_at: sale.soldAt ?? undefined,
   });
   if (error) return done(`erreur : ${redactErrorMessage(error.message, 40)}`, verification, 500);
-  if (data === "active" || data === "active_par_code") await notifyActivation(db, sale.id);
+  if (data === "active" || data === "active_par_code") await notifyStoreActivation(db, sale.id);
   return done(data ?? "inconnu", verification);
-}
-
-/** Accès activé par la notification : prévient le membre sur ses appareils (la notification in-app est créée en base). */
-async function notifyActivation(db: ReturnType<typeof createServiceClient>, saleId: string) {
-  try {
-    const { data: purchase } = await db.from("store_purchases").select("user_id, subscriptions(ends_at, subscription_plans(name))").eq("code_key", purchaseCodeKey(saleId)).maybeSingle();
-    if (!purchase?.user_id) return;
-    const targets = await subscriptionsOf(db, [purchase.user_id]);
-    if (!targets.length) return;
-    const plan = purchase.subscriptions?.subscription_plans?.name ?? "Premium";
-    const res = await deliverPush(targets, { title: `Votre accès ${plan} est actif`, body: "Merci pour votre achat ! Il a été confirmé par la boutique.", url: "/profil/abonnement", tag: "abonnement" });
-    if (res.gone.length) await db.from("push_subscriptions").delete().in("id", res.gone);
-  } catch (e) {
-    console.error("[boutique] notification d'activation", e);
-  }
 }

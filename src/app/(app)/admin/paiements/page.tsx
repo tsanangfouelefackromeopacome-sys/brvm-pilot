@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PlanSettingsForm, ReviewRequestForm } from "@/components/admin/payment-forms";
 import { ShopKeyButton } from "@/components/admin/shop-key-button";
+import { ShopSyncButton } from "@/components/admin/shop-sync-button";
 import { SectionCard } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatFCFA } from "@/lib/format";
@@ -27,6 +28,13 @@ const PULSE_RESULT: Record<string, string> = {
   vente_introuvable: "Vente inconnue de la boutique (test ?)",
   vente_non_payee: "Vente non payée",
   boutique_injoignable: "Boutique injoignable, nouvelle tentative prévue",
+  cle_inconnue: "Clé API inconnue de la boutique",
+  acces_refuse: "Lecture des ventes refusée par la boutique",
+};
+
+const EVENT_LABEL: Record<string, string> = {
+  "successful.sale": "Vente notifiée",
+  rattrapage_api: "Rattrapage par l'API",
 };
 
 export default async function AdminPaymentsPage() {
@@ -121,6 +129,7 @@ export default async function AdminPaymentsPage() {
               Notifications (CHARIOW_PULSE_SECRET) : {shopPulse ? "configurées" : "absentes"}
             </Badge>
             {shopKey && <ShopKeyButton />}
+            {shopKey && <ShopSyncButton />}
           </div>
 
           <div>
@@ -149,20 +158,20 @@ export default async function AdminPaymentsPage() {
           </div>
 
           <div>
-            <h3 className="mb-2 font-medium">Dernières notifications reçues</h3>
+            <h3 className="mb-2 font-medium">Journal de la boutique (notifications et rattrapages)</h3>
             {deliveries?.length ? (
               <ul className="divide-y rounded-lg border">
                 {deliveries.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                     <span className="min-w-0">
-                      {formatDateTime(d.received_at)} · {d.event}
+                      {formatDateTime(d.received_at)} · {EVENT_LABEL[d.event] ?? d.event}
                       {d.sale_id && <span className="ml-1 font-mono text-xs">{d.sale_id}</span>}
                       <span className="block text-xs text-muted-foreground">
-                        {d.verification === "api_boutique" ? "Vérifiée auprès de la boutique (clé API valide)" : d.verification === "signature_seule" ? "Signature valide, sans vérification par la clé API" : "Signature valide"}
+                        {d.event === "rattrapage_api" ? "Vente lue dans la boutique par son API (non notifiée)" : d.verification === "api_boutique" ? "Vérifiée auprès de la boutique (clé API valide)" : d.verification === "signature_seule" ? "Signature valide, sans vérification par la clé API" : "Signature valide"}
                       </span>
                       {d.detail && (
                         <details className="mt-1 text-xs text-muted-foreground">
-                          <summary className="cursor-pointer">Format reçu (noms des champs, sans les valeurs)</summary>
+                          <summary className="cursor-pointer">{d.event === "rattrapage_api" ? "Détail" : "Format reçu (noms des champs, sans les valeurs)"}</summary>
                           <code className="mt-1 block font-mono break-all">{d.detail}</code>
                         </details>
                       )}

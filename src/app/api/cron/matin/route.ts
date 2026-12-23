@@ -4,13 +4,14 @@ import { verifyCronRequest } from "@/server/jobs/auth";
 import { ensureQuoteOfTheDay } from "@/server/jobs/daily-quote";
 import { sendDailyQuote, sendDividendAlerts, sendSubscriptionReminders } from "@/server/jobs/notifications";
 import { dayNumber } from "@/server/queries/content";
+import { syncStoreSales } from "@/server/jobs/store-sync";
 import { redactErrorMessage } from "@/lib/security/redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Tâche du matin : nouvelle citation du jour et sa diffusion, alertes dividendes, rappels d'échéance et expiration des abonnements. */
+/** Tâche du matin : nouvelle citation du jour et sa diffusion, alertes dividendes, ventes de la boutique non notifiées, rappels d'échéance et expiration des abonnements. */
 export async function GET(request: Request) {
   const denied = verifyCronRequest(request);
   if (denied) return denied;
@@ -30,5 +31,7 @@ export async function GET(request: Request) {
   await run("citation_du_jour", () => sendDailyQuote(db, today));
   await run("alertes_dividendes", () => sendDividendAlerts(db, today));
   await run("abonnements_echeances", () => sendSubscriptionReminders(db));
+  // En dernier (appels à la boutique, durée limitée) : ventes que ses notifications n'ont pas apportées
+  await run("boutique_rattrapage", () => syncStoreSales(db, { quiet: true }));
   return Response.json(report, { headers: { "Cache-Control": "no-store" } });
 }
