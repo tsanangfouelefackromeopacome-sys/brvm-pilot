@@ -69,7 +69,8 @@ export default async function DividendsPage() {
     .map((d) => {
       const shares = eligibleShares(d.securityId, d.exDate);
       const pos = positions.get(d.securityId);
-      const ref = referencePerShare(d.amounts);
+      // Le PMP du portefeuille est en actions actuelles : le dividende aussi (fractionnement compris)
+      const ref = currentSharePerShare(d);
       return { d, shares, income: expectedDividendIncome(shares, d.amounts), yoc: pos && pos.averageCost > 0 && ref !== null ? yieldOnCost(ref, pos.averageCost) : null };
     })
     .filter((x) => x.shares > 0);
@@ -88,6 +89,8 @@ export default async function DividendsPage() {
       last: lastPaidBySecurity.get(p.securityId) ?? null,
       // Nombre d'actions aujourd'hui, fractionnements compris
       shares: sharesAsOf(trades, p.securityId, splitsOf(p.securityId), today),
+      // Nombre d'actions tel que saisi (p.quantity est désormais converti par le moteur du portefeuille)
+      entered: sharesAsOf(trades, p.securityId, [], today),
     }))
     .sort((a, b) => (a.last ? 0 : 1) - (b.last ? 0 : 1));
   const daysUntil = (iso: string | null) => (iso ? Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) : null);
@@ -262,7 +265,7 @@ export default async function DividendsPage() {
               <p className="text-sm font-medium">Vos autres titres : pas encore d&apos;annonce</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Rappel du dernier dividende versé. Si la société reconduisait le même montant (rien ne le garantit), voici ce que vous toucheriez.</p>
               <ul className="mt-3 divide-y text-sm">
-                {withoutAnnouncement.slice(0, 12).map(({ p, symbol, last, shares }) => {
+                {withoutAnnouncement.slice(0, 12).map(({ p, symbol, last, shares, entered }) => {
                   const ref = last ? referencePerShare(last.amounts) : null;
                   const current = last ? currentSharePerShare(last) : null;
                   return (
@@ -273,7 +276,7 @@ export default async function DividendsPage() {
                         </Link>
                         <span className="ml-2 text-xs text-muted-foreground">
                           {formatNumber(shares)} actions
-                          {shares !== p.quantity && `, fractionnement compris (${formatNumber(p.quantity)} saisies)`}
+                          {shares !== entered && `, fractionnement compris (${formatNumber(entered)} saisies)`}
                         </span>
                       </span>
                       {last && ref !== null && current !== null ? (

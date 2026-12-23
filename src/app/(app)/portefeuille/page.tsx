@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Download, Wallet } from "lucide-react";
+import { Download, Split, Wallet } from "lucide-react";
 import Link from "next/link";
 import { DemoDataNotice } from "@/components/common/demo-notice";
 import { Disclaimer } from "@/components/common/disclaimer";
@@ -16,7 +16,8 @@ import { TransactionsTable, type TransactionListItem } from "@/components/portfo
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
-import { formatDate, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
+import { convertTradeForSplits, heldSplitNote } from "@/lib/finance/splits";
+import { formatDate, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
@@ -30,9 +31,17 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const defaultPortfolioId = current ?? portfolios.find((x) => x.is_default)?.id ?? portfolios[0]?.id ?? "";
 
   const [overview, quotes, source, payments] = await Promise.all([getPortfolioOverview(current), getLatestQuotes(), getMarketSourceStatus(), getDividendPayments()]);
-  const { summary, transactions, meta, lastPriceDate, hasDemoPrices } = overview;
+  const { summary, transactions, meta, lastPriceDate, hasDemoPrices, splits } = overview;
+  const today = todayISO();
 
-  const securities: SecurityOption[] = quotes.map((q) => ({ id: q.securityId, symbol: q.symbol, name: q.companyName, lastPrice: q.close, priceIsDemo: q.isDemo }));
+  const securities: SecurityOption[] = quotes.map((q) => ({
+    id: q.securityId,
+    symbol: q.symbol,
+    name: q.companyName,
+    lastPrice: q.close,
+    priceIsDemo: q.isDemo,
+    splits: splits.get(q.securityId),
+  }));
   const portfolioOptions = portfolios.map((x) => ({ id: x.id, name: x.name }));
   const dividendsReceived = payments
     .filter((d) => !current || d.portfolio_id === current)
@@ -42,6 +51,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const byCompany = allocation(open.map((x) => ({ key: `${meta[x.securityId]?.symbol} · ${meta[x.securityId]?.name}`, value: x.marketValue ?? x.costBasis })));
   const bySector = allocation(open.map((x) => ({ key: meta[x.securityId]?.sector ?? "Non classé", value: x.marketValue ?? x.costBasis })));
   const totalValue = open.reduce((s, x) => s + (x.marketValue ?? x.costBasis), 0);
+  // Positions dont la quantité a été convertie par un fractionnement survenu pendant la détention
+  const splitNotes = open.flatMap((x) => x.splitAdjustments.map((a) => ({ key: `${x.securityId}-${a.date}`, symbol: meta[x.securityId]?.symbol, note: heldSplitNote(a) })));
 
   // Évolution : valeur de marché vs coût de revient sur les dates de cotation disponibles
   const trades = toTrades(transactions);
@@ -49,7 +60,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const histories = await getPriceHistories(ids, 190);
   const firstTrade = trades.reduce<string | null>((m, t) => (!m || t.date < m ? t.date : m), null);
   const dates = [...new Set(Object.values(histories).flatMap((h) => h.map((x) => x.date)))].filter((d) => !firstTrade || d >= firstTrade).sort();
-  const timeline = dates.length ? portfolioTimeline(trades, histories, dates) : [];
+  const timeline = dates.length ? portfolioTimeline(trades, histories, dates, splits) : [];
 
   const items: TransactionListItem[] = transactions.map((t) => ({
     id: t.id,
@@ -64,6 +75,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     notes: t.notes,
     symbol: t.symbol,
     companyName: t.companyName,
+    conversion: convertTradeForSplits(t, splits.get(t.securityId) ?? [], today),
   }));
 
   return (
@@ -140,7 +152,10 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                             </Link>
                             <span className="block max-w-[200px] truncate text-xs text-muted-foreground">{m?.name}</span>
                           </td>
-                          <td className="tabular px-1 py-2.5 text-right">{formatNumber(x.quantity)}</td>
+                          <td className="tabular px-1 py-2.5 text-right">
+                            {formatNumber(x.quantity)}
+                            {x.splitAdjustments.length > 0 && <span className="block text-xs text-muted-foreground">après fractionnement</span>}
+                          </td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.averageCost, { decimals: 2 })}</td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.lastPrice)}</td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.costBasis)}</td>
@@ -156,6 +171,19 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                   </tbody>
                 </table>
               </div>
+            )}
+            {splitNotes.length > 0 && (
+              <ul className="mt-3 space-y-1.5 border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+                {splitNotes.map((n) => (
+                  <li key={n.key} className="flex items-start gap-1.5">
+                    <Split className="mt-0.5 size-3.5 shrink-0 text-gold-text" aria-hidden />
+                    <span>
+                      <span className="font-medium text-foreground">{n.symbol}</span> : {n.note}. Quantité, PMP, valeur et plus-values sont calculés en actions actuelles ; vos transactions enregistrées
+                      (avis d'opéré) ne sont pas modifiées.
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </SectionCard>
 
@@ -187,6 +215,11 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           Prix moyen pondéré (PMP) = (montant des achats + frais d'achat) ÷ quantité achetée. Lors d'une vente, la plus-value réalisée = produit net de la vente (après frais) − PMP × quantité vendue. Plus-value latente =
           valeur au dernier cours − coût de revient des titres détenus. Rendement global = (plus-values réalisées + latentes) ÷ total des achats. Les dividendes ne sont pas inclus dans ce rendement : ils sont suivis dans
           l'espace Dividendes.
+        </p>
+        <p className="mt-2">
+          Fractionnements : une transaction saisie avant un fractionnement (ou un regroupement) publié par la BRVM est convertie au calcul — quantité × nouvelles actions ÷ anciennes, prix unitaire × anciennes ÷
+          nouvelles, frais et montant total inchangés. Exemple : 28 Sonatel achetées à 25 000 FCFA avant le fractionnement 10 pour 1 du 26/10/2026 = 280 actions à 2 500 FCFA. La transaction enregistrée reste
+          celle de votre avis d'opéré.
         </p>
       </section>
       <Disclaimer />

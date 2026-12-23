@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { validateTradeSequence, type Trade } from "@/lib/finance/portfolio";
 import { createClient } from "@/lib/supabase/server";
+import { getStockSplits } from "@/server/queries/dividends";
 import { portfolioNameSchema, transactionSchema, type TransactionValues } from "@/lib/validation/transaction";
 import { zodFieldErrors, type ActionResult } from "./types";
 
@@ -67,9 +68,10 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
   const ownership = await checkOwnership(supabase, user.id, v.portfolioId, v.securityId);
   if (ownership) return { ok: false, error: ownership };
 
-  const trades = await loadTrades(supabase, v.portfolioId);
+  // Fractionnements compris : 28 actions achetées avant un 10 pour 1 permettent d'en vendre 280 après
+  const [trades, splits] = await Promise.all([loadTrades(supabase, v.portfolioId), getStockSplits()]);
   if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
-  const sequenceError = validateTradeSequence([...trades, toTrade("nouvelle", v, new Date().toISOString())]);
+  const sequenceError = validateTradeSequence([...trades, toTrade("nouvelle", v, new Date().toISOString())], splits);
   if (sequenceError) return { ok: false, error: sequenceError, fieldErrors: { quantity: [sequenceError] } };
 
   const { error } = await supabase.from("transactions").insert({
@@ -103,12 +105,13 @@ export async function updateTransactionAction(id: string, input: unknown): Promi
 
   // Vérifie l'ancien et le nouveau portefeuille (si la transaction change de portefeuille)
   const portfolioIds = new Set([existing.portfolio_id, v.portfolioId]);
+  const splits = await getStockSplits();
   for (const pid of portfolioIds) {
     const trades = await loadTrades(supabase, pid);
     if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
     const next = trades.filter((t) => t.id !== id);
     if (pid === v.portfolioId) next.push(toTrade(id, v, existing.created_at));
-    const sequenceError = validateTradeSequence(next);
+    const sequenceError = validateTradeSequence(next, splits);
     if (sequenceError) return { ok: false, error: sequenceError };
   }
 
@@ -138,9 +141,9 @@ export async function deleteTransactionAction(id: string): Promise<ActionResult>
   const { data: existing } = await supabase.from("transactions").select("id, portfolio_id").eq("id", id).maybeSingle();
   if (!existing) return { ok: false, error: "Transaction introuvable." };
 
-  const trades = await loadTrades(supabase, existing.portfolio_id);
+  const [trades, splits] = await Promise.all([loadTrades(supabase, existing.portfolio_id), getStockSplits()]);
   if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
-  const sequenceError = validateTradeSequence(trades.filter((t) => t.id !== id));
+  const sequenceError = validateTradeSequence(trades.filter((t) => t.id !== id), splits);
   if (sequenceError) {
     return { ok: false, error: `Suppression impossible : ${sequenceError.charAt(0).toLowerCase()}${sequenceError.slice(1)} Supprimez d'abord la vente correspondante.` };
   }

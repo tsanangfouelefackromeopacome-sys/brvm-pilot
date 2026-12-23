@@ -15,7 +15,7 @@ import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { dividendYield, perShareAmounts } from "@/lib/finance/dividends";
 import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
+import { heldSplitNote, perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
@@ -242,6 +242,11 @@ export default async function CompanyPage({ params }: { params: Params }) {
                   <span className="block text-xs font-medium">{formatPct(position.unrealizedPnlPct, { signed: true })}</span>
                 </dd>
               </dl>
+              {position.splitAdjustments.map((a) => (
+                <p key={a.date} className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  {heldSplitNote(a)} : quantité et PMP en actions actuelles.
+                </p>
+              ))}
               <Link href="/portefeuille" className="mt-4 inline-block text-xs text-gold-text hover:underline">
                 Voir mon portefeuille
               </Link>

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { perShareAmounts, type PerShareAmounts } from "@/lib/finance/dividends";
 import { perShareFactorSince, splitsLabelSince, type SplitEvent } from "@/lib/finance/splits";
 import { createClient } from "@/lib/supabase/server";
@@ -41,14 +42,17 @@ export function currentSharePerShare(d: Pick<DividendAnnouncement, "amounts" | "
   return ref === null ? null : Math.round(ref * (d.split?.factor ?? 1) * 10_000) / 10_000;
 }
 
-/** Fractionnements et regroupements publiés par la BRVM, par titre. */
-export async function getStockSplits(): Promise<Map<string, SplitEvent[]>> {
+/**
+ * Fractionnements et regroupements publiés par la BRVM, par titre. Une seule lecture par requête
+ * (portefeuille, dividendes et tableau de bord s'en servent) : ne pas modifier la Map renvoyée.
+ */
+export const getStockSplits = cache(async (): Promise<Map<string, SplitEvent[]>> => {
   const supabase = await createClient();
   const { data } = await supabase.from("stock_splits").select("security_id, split_date, new_shares, old_shares").order("split_date");
   const map = new Map<string, SplitEvent[]>();
   for (const s of data ?? []) map.set(s.security_id, [...(map.get(s.security_id) ?? []), { date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }]);
   return map;
-}
+});
 
 export async function getDividendAnnouncements(splitsBySecurity?: Map<string, SplitEvent[]>): Promise<DividendAnnouncement[]> {
   const supabase = await createClient();

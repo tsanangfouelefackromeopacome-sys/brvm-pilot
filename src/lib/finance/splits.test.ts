@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Trade } from "./portfolio";
-import { perShareFactorSince, sharesAsOf, splitsLabelSince, type SplitEvent } from "./splits";
+import {
+  convertTradeForSplits,
+  heldSplitNote,
+  perShareFactorSince,
+  sharesAsOf,
+  sharesRatioSince,
+  splitOperationsLabel,
+  splitsLabelSince,
+  type SplitEvent,
+} from "./splits";
 
 const SONATEL: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
 const trade = (date: string, quantity: number, side: Trade["side"] = "achat", securityId = "snts"): Trade => ({
@@ -49,5 +58,44 @@ describe("sharesAsOf", () => {
 
   it("sans fractionnement, simple somme des achats et ventes", () => {
     expect(sharesAsOf(trades, "autre", [])).toBe(5);
+  });
+});
+
+describe("convertTradeForSplits — mention affichée sur la transaction", () => {
+  const achat = { date: "2025-03-10", quantity: 28, unitPrice: 25000 };
+
+  it("28 actions à 25 000 FCFA = 280 actions à 2 500 FCFA", () => {
+    expect(convertTradeForSplits(achat, SONATEL, "2026-12-23")).toEqual({
+      quantity: 280,
+      unitPrice: 2500,
+      ratio: 10,
+      splits: SONATEL,
+      note: "28 actions saisies = 280 actions depuis le fractionnement 10 pour 1 du 26/10/2026",
+    });
+    expect(convertTradeForSplits({ ...achat, quantity: 1 }, SONATEL)?.note).toBe("1 action saisie = 10 actions depuis le fractionnement 10 pour 1 du 26/10/2026");
+  });
+
+  it("rien à signaler pour une transaction du jour de l'opération ou postérieure, ou avant la date d'effet", () => {
+    expect(convertTradeForSplits({ ...achat, date: "2026-10-26" }, SONATEL)).toBeNull();
+    expect(convertTradeForSplits(achat, SONATEL, "2026-10-25")).toBeNull();
+    expect(convertTradeForSplits(achat, [])).toBeNull();
+  });
+
+  it("enchaîne les opérations dans l'ordre chronologique", () => {
+    const s: SplitEvent[] = [
+      { date: "2020-01-10", newShares: 1, oldShares: 2 },
+      { date: "2017-10-26", newShares: 10, oldShares: 1 },
+    ];
+    const c = convertTradeForSplits({ date: "2017-06-01", quantity: 28, unitPrice: 25000 }, s);
+    expect(c?.quantity).toBe(140);
+    expect(c?.unitPrice).toBe(5000);
+    expect(c?.note).toBe("28 actions saisies = 140 actions depuis le fractionnement 10 pour 1 du 26/10/2017 et le regroupement 1 pour 2 du 10/01/2020");
+    expect(sharesRatioSince(s, "2017-06-01")).toBe(5);
+    expect(sharesRatioSince(s, "2017-06-01", "2019-12-31")).toBe(10);
+    expect(splitOperationsLabel([])).toBe("");
+  });
+
+  it("résume la conversion d'une position", () => {
+    expect(heldSplitNote({ ...SONATEL[0], quantityBefore: 28, quantityAfter: 280 })).toBe("28 actions détenues avant le fractionnement 10 pour 1 du 26/10/2026 = 280 actions");
   });
 });

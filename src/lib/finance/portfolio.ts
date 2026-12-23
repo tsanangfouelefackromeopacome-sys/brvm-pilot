@@ -19,7 +19,21 @@
  * ne sont JAMAIS additionnées sans être distinguées dans l'interface.
  * Les opérations sont traitées par ordre chronologique (date, puis ordre de saisie).
  * Une vente supérieure à la quantité détenue à sa date est refusée.
+ *
+ * FRACTIONNEMENTS (et regroupements) publiés par la BRVM :
+ *  une transaction saisie avant l'opération est en « anciennes actions ». Lorsque la date d'effet
+ *  est franchie, la quantité détenue est multipliée par nouvelles/anciennes ; le coût de revient
+ *  ne change pas (le PMP est donc divisé d'autant). C'est équivalent à convertir chaque transaction
+ *  antérieure (quantité × nouvelles/anciennes, prix unitaire × anciennes/nouvelles, frais inchangés).
+ *  Sonatel, 10 pour 1 le 26/10/2026 : 28 actions à 25 000 FCFA = 280 actions à 2 500 FCFA.
+ *  Une vente est comparée à la quantité détenue en actions de sa date. Les transactions
+ *  enregistrées ne sont jamais modifiées : la conversion se fait au calcul.
  */
+
+import { roundShares, sharesRatioSince, sortedSplits, splitOperationsLabel, type AppliedSplit, type SplitEvent } from "./splits";
+
+/** Fractionnements par titre (identifiant du titre → opérations), tels que `getStockSplits()` les renvoie. */
+export type SplitsBySecurity = ReadonlyMap<string, readonly SplitEvent[]>;
 
 export type TradeSide = "achat" | "vente";
 
@@ -50,6 +64,11 @@ export interface Position {
   totalFees: number;
   /** Plus/moins-value réalisée sur les ventes */
   realizedPnl: number;
+  /**
+   * Fractionnements survenus pendant la détention (quantité avant/après), du plus ancien au plus
+   * récent : la quantité et le PMP sont exprimés en actions d'aujourd'hui. Vide le plus souvent.
+   */
+  splitAdjustments: AppliedSplit[];
 }
 
 export interface ValuedPosition extends Position {
@@ -119,8 +138,16 @@ function assertValidTrade(t: Trade) {
   }
 }
 
-/** Calcule la position d'UN titre à partir de ses opérations. */
-export function computePosition(securityId: string, trades: Trade[]): Position {
+const frDate = (iso: string) => iso.split("-").reverse().join("/");
+const frQty = (q: number) => String(q).replace(".", ",");
+
+/**
+ * Calcule la position d'UN titre à partir de ses opérations.
+ * `splits` : fractionnements du titre ; `asOf` : date à laquelle la quantité est exprimée
+ * (toutes les opérations connues si absent). Les opérations postérieures à la dernière
+ * transaction sont appliquées jusqu'à `asOf`.
+ */
+export function computePosition(securityId: string, trades: Trade[], splits: readonly SplitEvent[] = [], asOf?: string | null): Position {
   let quantity = 0;
   let costBasis = 0;
   let totalBought = 0;
@@ -128,8 +155,24 @@ export function computePosition(securityId: string, trades: Trade[]): Position {
   let totalFees = 0;
   let realizedPnl = 0;
 
+  const pending = sortedSplits(splits);
+  const splitAdjustments: AppliedSplit[] = [];
+  let next = 0;
+  /** Applique les opérations effectives au plus tard à `date` (toutes si null) : seule la quantité change. */
+  const applySplitsUntil = (date: string | null | undefined) => {
+    for (; next < pending.length && (date == null || pending[next].date <= date); next++) {
+      const s = pending[next];
+      if (quantity <= EPSILON) continue;
+      const quantityBefore = quantity;
+      quantity = roundShares((quantity * s.newShares) / s.oldShares);
+      splitAdjustments.push({ date: s.date, newShares: s.newShares, oldShares: s.oldShares, quantityBefore, quantityAfter: quantity });
+    }
+  };
+
   for (const t of sortTrades(trades.filter((x) => x.securityId === securityId))) {
     assertValidTrade(t);
+    // Une opération datée du jour du fractionnement ou après est en actions nouvelles
+    applySplitsUntil(t.date);
     totalFees += t.fees;
 
     if (t.side === "achat") {
@@ -139,8 +182,9 @@ export function computePosition(securityId: string, trades: Trade[]): Position {
       totalBought += cost;
     } else {
       if (t.quantity > quantity + EPSILON) {
+        const afterSplits = splitAdjustments.length ? `, ${splitOperationsLabel(splitAdjustments)} compris` : "";
         throw new PortfolioValidationError(
-          `Vente impossible le ${t.date.split("-").reverse().join("/")} : ${t.quantity} titre(s) vendu(s) pour ${quantity} détenu(s) à cette date.`,
+          `Vente impossible le ${frDate(t.date)} : ${t.quantity} titre(s) vendu(s) pour ${frQty(quantity)} détenu(s) à cette date${afterSplits}.`,
           t.id,
         );
       }
@@ -149,10 +193,11 @@ export function computePosition(securityId: string, trades: Trade[]): Position {
       const costOfSold = averageCost * t.quantity;
       realizedPnl += proceeds - costOfSold;
       totalSoldNet += proceeds;
-      quantity -= t.quantity;
+      quantity = roundShares(quantity - t.quantity);
       costBasis = quantity === 0 ? 0 : costBasis - costOfSold;
     }
   }
+  applySplitsUntil(asOf);
 
   return {
     securityId,
@@ -163,6 +208,7 @@ export function computePosition(securityId: string, trades: Trade[]): Position {
     totalSoldNet: round2(totalSoldNet),
     totalFees: round2(totalFees),
     realizedPnl: round2(realizedPnl),
+    splitAdjustments,
   };
 }
 
@@ -186,13 +232,36 @@ export function valuePosition(position: Position, lastPrice: number | null | und
   };
 }
 
+export interface PortfolioOptions {
+  /** Fractionnements par titre : les transactions antérieures sont converties en actions d'aujourd'hui */
+  splits?: SplitsBySecurity;
+  /** Date d'évaluation (aujourd'hui) ; toutes les opérations connues si absente */
+  asOf?: string | null;
+  /**
+   * Date du dernier cours de chaque titre. Un cours publié avant un fractionnement (le jour de
+   * l'opération, avant la publication du Bulletin Officiel de la Cote) est ramené à l'action actuelle.
+   */
+  priceDates?: Record<string, string | null | undefined>;
+}
+
+/** Cours exprimé par action à `asOf` : un cours antérieur à un fractionnement est divisé d'autant. */
+function priceAsOf(price: number | null | undefined, priceDate: string | null | undefined, splits: readonly SplitEvent[], asOf?: string | null) {
+  if (price == null || !priceDate || !splits.length) return price;
+  return price / sharesRatioSince(splits, priceDate, asOf);
+}
+
 /** Synthèse complète d'un portefeuille. */
 export function summarizePortfolio(
   trades: Trade[],
   lastPrices: Record<string, number | null | undefined>,
+  options: PortfolioOptions = {},
 ): PortfolioSummary {
+  const { splits, asOf, priceDates } = options;
   const securityIds = Array.from(new Set(trades.map((t) => t.securityId)));
-  const positions = securityIds.map((id) => valuePosition(computePosition(id, trades), lastPrices[id]));
+  const positions = securityIds.map((id) => {
+    const list = splits?.get(id) ?? [];
+    return valuePosition(computePosition(id, trades, list, asOf), priceAsOf(lastPrices[id], priceDates?.[id], list, asOf));
+  });
 
   const open = positions.filter((p) => p.quantity > 0);
   const sum = (values: number[]) => round2(values.reduce((a, b) => a + b, 0));
@@ -218,13 +287,14 @@ export function summarizePortfolio(
 
 /**
  * Vérifie qu'une nouvelle opération (ou une modification) reste cohérente :
- * aucune vente ne doit dépasser la quantité détenue à sa date.
+ * aucune vente ne doit dépasser la quantité détenue à sa date (fractionnements compris :
+ * 28 Sonatel achetées en 2025 permettent de vendre 280 actions après le 26/10/2026).
  * Retourne un message d'erreur, ou null si tout est valide.
  */
-export function validateTradeSequence(trades: Trade[]): string | null {
+export function validateTradeSequence(trades: Trade[], splits?: SplitsBySecurity): string | null {
   const ids = Array.from(new Set(trades.map((t) => t.securityId)));
   try {
-    ids.forEach((id) => computePosition(id, trades));
+    ids.forEach((id) => computePosition(id, trades, splits?.get(id) ?? []));
     return null;
   } catch (e) {
     if (e instanceof PortfolioValidationError) return e.message;
@@ -254,12 +324,14 @@ export function allocation<K extends string>(items: { key: K; value: number }[])
 /**
  * Évolution de la valeur du portefeuille dans le temps, à partir des cours
  * historiques disponibles. Retourne, pour chaque date, la valeur de marché et
- * le coût de revient des titres détenus.
+ * le coût de revient des titres détenus. Les cours historiques sont ceux publiés
+ * (non ajustés) : à chaque date, la quantité est exprimée en actions de cette date.
  */
 export function portfolioTimeline(
   trades: Trade[],
   priceHistory: Record<string, { date: string; close: number }[]>,
   dates: string[],
+  splits?: SplitsBySecurity,
 ): { date: string; marketValue: number; costBasis: number }[] {
   const sorted = sortTrades(trades);
   const ids = Array.from(new Set(sorted.map((t) => t.securityId)));
@@ -272,16 +344,20 @@ export function portfolioTimeline(
     let marketValue = 0;
     let costBasis = 0;
     for (const id of ids) {
-      const position = computePosition(id, tradesUntil);
+      const list = splits?.get(id) ?? [];
+      const position = computePosition(id, tradesUntil, list, date);
       if (position.quantity === 0) continue;
       costBasis += position.costBasis;
       const history = histories.get(id) ?? [];
       let price: number | null = null;
+      let priceDate: string | null = null;
       for (const p of history) {
-        if (p.date <= date) price = p.close;
-        else break;
+        if (p.date <= date) {
+          price = p.close;
+          priceDate = p.date;
+        } else break;
       }
-      marketValue += position.quantity * (price ?? position.averageCost);
+      marketValue += position.quantity * (priceAsOf(price, priceDate, list, date) ?? position.averageCost);
     }
     return { date, marketValue: round2(marketValue), costBasis: round2(costBasis) };
   });

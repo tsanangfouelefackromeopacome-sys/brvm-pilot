@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Split } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { convertTradeForSplits, splitOperationsLabel } from "@/lib/finance/splits";
 import { formatFCFA } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { transactionAmounts, transactionSchema, type TransactionInput, type TransactionValues } from "@/lib/validation/transaction";
@@ -64,12 +65,17 @@ export function TransactionForm({
         },
   });
   const { errors } = form.formState;
-  const [side, securityId, quantity, unitPrice, fees] = useWatch({ control: form.control, name: ["side", "securityId", "quantity", "unitPrice", "fees"] });
+  const [side, securityId, date, quantity, unitPrice, fees] = useWatch({ control: form.control, name: ["side", "securityId", "date", "quantity", "unitPrice", "fees"] });
   const selected = securities.find((s) => s.id === securityId);
   const q = Number(quantity);
   const p = Number(String(unitPrice).replace(",", "."));
   const f = Number(String(fees).replace(",", ".")) || 0;
   const amounts = q > 0 && p > 0 ? transactionAmounts(side === "vente" ? "vente" : "achat", q, p, f) : null;
+  // Opération antérieure à un fractionnement : saisie en anciennes actions, convertie au calcul
+  const splitConversion =
+    selected?.splits?.length && /^\d{4}-\d{2}-\d{2}$/.test(date ?? "")
+      ? convertTradeForSplits({ date, quantity: q > 0 ? q : 1, unitPrice: p > 0 ? p : 1 }, selected.splits, today())
+      : null;
 
   const onSubmit = form.handleSubmit((values) => {
     setServerError(null);
@@ -142,7 +148,11 @@ export function TransactionForm({
           id="unitPrice"
           label="Prix unitaire (FCFA)"
           error={errors.unitPrice?.message}
-          hint={selected?.lastPrice ? `Dernier cours connu : ${formatFCFA(selected.lastPrice)}${selected.priceIsDemo ? " (fictif)" : ""}` : undefined}
+          hint={
+            selected?.lastPrice
+              ? `Dernier cours connu : ${formatFCFA(selected.lastPrice)}${selected.priceIsDemo ? " (fictif)" : ""}${splitConversion ? ", en actions actuelles" : ""}`
+              : undefined
+          }
         >
           <Input id="unitPrice" inputMode="decimal" className="tabular h-10" aria-invalid={Boolean(errors.unitPrice)} {...decimalField("unitPrice")} />
         </Field>
@@ -167,6 +177,22 @@ export function TransactionForm({
           <Textarea id="notes" rows={2} placeholder="Ex. : renforcement après résultats annuels" {...form.register("notes")} />
         </Field>
       </div>
+
+      {splitConversion && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-gold/40 bg-gold-soft px-3.5 py-3 text-sm">
+          <Split className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
+          <p>
+            {amounts ? (
+              <>
+                {splitConversion.note} (prix équivalent : {formatFCFA(splitConversion.unitPrice, { decimals: 2 })} par action).
+              </>
+            ) : (
+              <>Cette date précède {splitOperationsLabel(splitConversion.splits)}.</>
+            )}{" "}
+            Saisissez la quantité et le prix de votre avis d'opéré (anciennes actions) : le portefeuille les convertit en actions actuelles, la transaction enregistrée n'est pas modifiée.
+          </p>
+        </div>
+      )}
 
       <div className="rounded-lg border bg-muted/30 p-3 text-sm" aria-live="polite">
         {amounts ? (

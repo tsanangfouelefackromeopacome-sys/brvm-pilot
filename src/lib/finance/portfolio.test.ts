@@ -10,6 +10,7 @@ import {
   valuePosition,
   type Trade,
 } from "./portfolio";
+import type { SplitEvent } from "./splits";
 
 const t = (p: Partial<Trade> & Pick<Trade, "id" | "side" | "date" | "quantity" | "unitPrice">): Trade => ({
   securityId: "A",
@@ -176,5 +177,108 @@ describe("outils complémentaires", () => {
     const trades: Trade[] = [{ id: "1", securityId: "A", side: "achat", date: "2026-01-02", quantity: 10, unitPrice: 100, fees: 0 }];
     const tl = portfolioTimeline(trades, { A: [{ date: "2026-01-02", close: 100 }, { date: "2026-01-03", close: 120 }] }, ["2026-01-01", "2026-01-02", "2026-01-03"]);
     expect(tl.map((x) => x.marketValue)).toEqual([0, 1000, 1200]);
+  });
+});
+
+describe("fractionnements d'actions — Sonatel, 10 pour 1 le 26/10/2026", () => {
+  const SONATEL: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
+  const splits = new Map([["SNTS", SONATEL]]);
+  const s = (p: Partial<Trade> & Pick<Trade, "id" | "side" | "date" | "quantity" | "unitPrice">): Trade => t({ securityId: "SNTS", ...p });
+  // Avis d'opéré de 2025 : 28 actions à 25 000 FCFA (anciennes actions)
+  const achat2025 = s({ id: "a", side: "achat", date: "2025-03-10", quantity: 28, unitPrice: 25000 });
+
+  it("convertit 28 actions achetées avant l'opération en 280 actions, PMP 25 000 → 2 500", () => {
+    const pos = computePosition("SNTS", [achat2025], SONATEL, "2026-12-23");
+    expect(pos.quantity).toBe(280);
+    expect(pos.averageCost).toBe(2500);
+    // Coût de revient total inchangé
+    expect(pos.costBasis).toBe(700000);
+    expect(pos.totalBought).toBe(700000);
+    expect(pos.splitAdjustments).toEqual([{ date: "2026-10-26", newShares: 10, oldShares: 1, quantityBefore: 28, quantityAfter: 280 }]);
+  });
+
+  it("laisse les frais et le coût total inchangés", () => {
+    const pos = computePosition("SNTS", [{ ...achat2025, fees: 4200 }], SONATEL, "2026-12-23");
+    expect(pos.costBasis).toBe(704200);
+    expect(pos.totalFees).toBe(4200);
+    expect(pos.averageCost).toBe(2515);
+  });
+
+  it("ne convertit rien avant la date d'effet, ni sans fractionnement", () => {
+    expect(computePosition("SNTS", [achat2025], SONATEL, "2026-10-25")).toMatchObject({ quantity: 28, averageCost: 25000, splitAdjustments: [] });
+    expect(computePosition("SNTS", [achat2025]).quantity).toBe(28);
+  });
+
+  it("une opération datée du jour du fractionnement est déjà en actions nouvelles", () => {
+    const pos = computePosition("SNTS", [achat2025, s({ id: "b", side: "achat", date: "2026-10-26", quantity: 50, unitPrice: 4000 })], SONATEL, "2026-12-23");
+    expect(pos.quantity).toBe(330);
+    expect(pos.costBasis).toBe(900000);
+  });
+
+  it("valorise 280 × 3 995 FCFA et non 28 × 3 995 (plus de fausse moins-value de 90 %)", () => {
+    const before = summarizePortfolio([achat2025], { SNTS: 3995 });
+    expect(before.unrealizedPnl).toBe(28 * 3995 - 700000);
+
+    const summary = summarizePortfolio([achat2025], { SNTS: 3995 }, { splits, asOf: "2026-12-23", priceDates: { SNTS: "2026-12-23" } });
+    const [pos] = summary.positions;
+    expect(pos.quantity).toBe(280);
+    expect(pos.marketValue).toBe(1118600);
+    expect(pos.unrealizedPnl).toBe(418600);
+    expect(pos.unrealizedPnlPct).toBeCloseTo(59.8, 2);
+    expect(summary.investedAmount).toBe(700000);
+  });
+
+  it("ramène à l'action actuelle un cours publié avant l'opération (jour du fractionnement, avant le BOC)", () => {
+    const summary = summarizePortfolio([achat2025], { SNTS: 25000 }, { splits, asOf: "2026-10-26", priceDates: { SNTS: "2026-10-23" } });
+    expect(summary.positions[0].quantity).toBe(280);
+    expect(summary.positions[0].lastPrice).toBe(2500);
+    expect(summary.marketValue).toBe(700000);
+    expect(summary.unrealizedPnl).toBe(0);
+  });
+
+  it("accepte une vente de 280 actions après le fractionnement et calcule la plus-value réalisée", () => {
+    const vente = s({ id: "v", side: "vente", date: "2026-11-05", quantity: 280, unitPrice: 4000, fees: 2000 });
+    expect(validateTradeSequence([achat2025, vente], splits)).toBeNull();
+    // Sans prise en compte du fractionnement, la vente était refusée
+    expect(validateTradeSequence([achat2025, vente])).toMatch(/Vente impossible/);
+
+    const pos = computePosition("SNTS", [achat2025, vente], SONATEL, "2026-12-23");
+    expect(pos.quantity).toBe(0);
+    expect(pos.costBasis).toBe(0);
+    // 280 × 4 000 − 2 000 − 700 000
+    expect(pos.realizedPnl).toBe(418000);
+  });
+
+  it("vente partielle après le fractionnement : PMP de 2 500 FCFA conservé", () => {
+    const vente = s({ id: "v", side: "vente", date: "2026-11-05", quantity: 100, unitPrice: 4000 });
+    const pos = computePosition("SNTS", [achat2025, vente], SONATEL, "2026-12-23");
+    expect(pos.realizedPnl).toBe(150000);
+    expect(pos.quantity).toBe(180);
+    expect(pos.averageCost).toBe(2500);
+    expect(pos.costBasis).toBe(450000);
+  });
+
+  it("refuse une vente supérieure aux actions détenues après conversion, en le précisant", () => {
+    const err = validateTradeSequence([achat2025, s({ id: "v", side: "vente", date: "2026-11-05", quantity: 281, unitPrice: 4000 })], splits);
+    expect(err).toBe("Vente impossible le 05/11/2026 : 281 titre(s) vendu(s) pour 280 détenu(s) à cette date, le fractionnement 10 pour 1 du 26/10/2026 compris.");
+    // Une vente antérieure au fractionnement reste comptée en anciennes actions
+    expect(validateTradeSequence([achat2025, s({ id: "v", side: "vente", date: "2026-10-20", quantity: 280, unitPrice: 25000 })], splits)).toMatch(/280 titre\(s\) vendu\(s\) pour 28 détenu\(s\)/);
+  });
+
+  it("enchaîne un fractionnement puis un regroupement", () => {
+    const pos = computePosition("SNTS", [achat2025], [...SONATEL, { date: "2027-03-01", newShares: 1, oldShares: 2 }], "2027-06-01");
+    expect(pos.quantity).toBe(140);
+    expect(pos.averageCost).toBe(5000);
+    expect(pos.splitAdjustments.map((a) => a.quantityAfter)).toEqual([280, 140]);
+  });
+
+  it("portfolioTimeline n'affiche pas de chute de valeur le jour du fractionnement", () => {
+    const history = { SNTS: [{ date: "2026-10-23", close: 25000 }, { date: "2026-10-26", close: 4000 }, { date: "2026-10-27", close: 4100 }] };
+    const dates = ["2026-10-23", "2026-10-26", "2026-10-27"];
+    const tl = portfolioTimeline([achat2025], history, dates, splits);
+    expect(tl.map((x) => x.marketValue)).toEqual([700000, 1120000, 1148000]);
+    expect(tl.map((x) => x.costBasis)).toEqual([700000, 700000, 700000]);
+    // Cours de la veille seulement disponible le jour de l'opération : ramené à l'action nouvelle
+    expect(portfolioTimeline([achat2025], { SNTS: history.SNTS.slice(0, 1) }, ["2026-10-26"], splits)[0].marketValue).toBe(700000);
   });
 });

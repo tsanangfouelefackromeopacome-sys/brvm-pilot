@@ -1,6 +1,9 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { summarizePortfolio, type PortfolioSummary, type Trade } from "@/lib/finance/portfolio";
+import type { SplitEvent } from "@/lib/finance/splits";
+import { todayISO } from "@/lib/format";
+import { getStockSplits } from "./dividends";
 import { getLatestQuotes } from "./market";
 
 export interface SecurityMeta {
@@ -39,6 +42,8 @@ export async function getPortfolios() {
 /**
  * Charge les transactions de l'utilisateur (RLS : uniquement les siennes),
  * éventuellement filtrées sur un portefeuille, et calcule la synthèse.
+ * Les transactions saisies avant un fractionnement publié par la BRVM sont converties
+ * en actions d'aujourd'hui au calcul ; `transactions` reste tel qu'enregistré (avis d'opéré).
  */
 export async function getPortfolioOverview(portfolioId?: string | null): Promise<{
   transactions: TransactionRow[];
@@ -46,6 +51,8 @@ export async function getPortfolioOverview(portfolioId?: string | null): Promise
   meta: Record<string, SecurityMeta>;
   lastPriceDate: string | null;
   hasDemoPrices: boolean;
+  /** Fractionnements par titre (table stock_splits), pour l'historique et les mentions de conversion */
+  splits: Map<string, SplitEvent[]>;
 }> {
   const supabase = await createClient();
   let query = supabase
@@ -55,7 +62,7 @@ export async function getPortfolioOverview(portfolioId?: string | null): Promise
     .order("created_at", { ascending: false })
     .limit(2000);
   if (portfolioId) query = query.eq("portfolio_id", portfolioId);
-  const [{ data, error }, quotes] = await Promise.all([query, getLatestQuotes()]);
+  const [{ data, error }, quotes, splits] = await Promise.all([query, getLatestQuotes(), getStockSplits()]);
   if (error) throw new Error("Impossible de charger les transactions.");
 
   const meta: Record<string, SecurityMeta> = {};
@@ -97,13 +104,14 @@ export async function getPortfolioOverview(portfolioId?: string | null): Promise
 
   const relevant = quotes.filter((q) => meta[q.securityId]);
   const lastPrices = Object.fromEntries(relevant.map((q) => [q.securityId, q.close]));
-  const summary = summarizePortfolio(trades, lastPrices);
+  const priceDates = Object.fromEntries(relevant.map((q) => [q.securityId, q.priceDate]));
+  const summary = summarizePortfolio(trades, lastPrices, { splits, asOf: todayISO(), priceDates });
   const lastPriceDate = relevant.reduce<string | null>(
     (acc, q) => (q.priceDate && (!acc || q.priceDate > acc) ? q.priceDate : acc),
     null,
   );
 
-  return { transactions, summary, meta, lastPriceDate, hasDemoPrices: relevant.some((q) => q.isDemo) };
+  return { transactions, summary, meta, lastPriceDate, hasDemoPrices: relevant.some((q) => q.isDemo), splits };
 }
 
 export function toTrades(rows: TransactionRow[]): Trade[] {

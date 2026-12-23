@@ -1,13 +1,14 @@
 "use client";
 
-import { Loader2, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Split, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatFCFA, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { TradeSplitConversion } from "@/lib/finance/splits";
 import { transactionAmounts } from "@/lib/finance/transaction-amounts";
 import { deleteTransactionAction } from "@/server/actions/portfolio";
 import { TransactionDialog } from "./transaction-dialog";
@@ -16,6 +17,8 @@ import type { EditableTransaction, PortfolioOption, SecurityOption } from "./typ
 export interface TransactionListItem extends EditableTransaction {
   symbol: string;
   companyName: string;
+  /** Équivalent en actions actuelles si un fractionnement est survenu depuis (affichage seul) */
+  conversion?: TradeSplitConversion | null;
 }
 
 export function TransactionsTable({
@@ -66,33 +69,48 @@ export function TransactionsTable({
             {items.map((t) => {
               const { total } = transactionAmounts(t.side, t.quantity, t.unitPrice, t.fees);
               return (
-                <tr key={t.id} className="align-top">
-                  <td className="px-1 py-2.5 whitespace-nowrap">{formatDate(t.date)}</td>
-                  <td className="px-1 py-2.5">
-                    <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-medium", t.side === "achat" ? "bg-positive-soft text-positive" : "bg-negative-soft text-negative")}>
-                      {t.side === "achat" ? "Achat" : "Vente"}
-                    </span>
-                  </td>
-                  <td className="px-1 py-2.5">
-                    <Link href={`/marche/${t.symbol}`} className="font-medium hover:text-gold-text">
-                      {t.symbol}
-                    </Link>
-                    {t.notes && <p className="max-w-[220px] truncate text-xs text-muted-foreground" title={t.notes}>{t.notes}</p>}
-                  </td>
-                  <td className="tabular px-1 py-2.5 text-right">{formatNumber(t.quantity)}</td>
-                  <td className="tabular px-1 py-2.5 text-right">{formatFCFA(t.unitPrice, { decimals: 2 })}</td>
-                  <td className="tabular px-1 py-2.5 text-right text-muted-foreground">{formatFCFA(t.fees, { decimals: 2 })}</td>
-                  <td className="tabular px-1 py-2.5 text-right font-medium">{formatFCFA(total, { decimals: 2 })}</td>
-                  <td className="px-1 py-2.5 text-xs text-muted-foreground">{t.broker ?? "—"}</td>
-                  <td className="px-1 py-1.5 text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Modifier la transaction ${t.symbol} du ${formatDate(t.date)}`} onClick={() => setEditing(t)}>
-                      <Pencil />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Supprimer la transaction ${t.symbol} du ${formatDate(t.date)}`} onClick={() => setDeleting(t)}>
-                      <Trash2 className="text-negative" />
-                    </Button>
-                  </td>
-                </tr>
+                <Fragment key={t.id}>
+                  <tr className={cn("align-top", t.conversion && "border-b-0")}>
+                    <td className="px-1 py-2.5 whitespace-nowrap">{formatDate(t.date)}</td>
+                    <td className="px-1 py-2.5">
+                      <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-medium", t.side === "achat" ? "bg-positive-soft text-positive" : "bg-negative-soft text-negative")}>
+                        {t.side === "achat" ? "Achat" : "Vente"}
+                      </span>
+                    </td>
+                    <td className="px-1 py-2.5">
+                      <Link href={`/marche/${t.symbol}`} className="font-medium hover:text-gold-text">
+                        {t.symbol}
+                      </Link>
+                      {t.notes && <p className="max-w-[220px] truncate text-xs text-muted-foreground" title={t.notes}>{t.notes}</p>}
+                    </td>
+                    <td className="tabular px-1 py-2.5 text-right">{formatNumber(t.quantity)}</td>
+                    <td className="tabular px-1 py-2.5 text-right">{formatFCFA(t.unitPrice, { decimals: 2 })}</td>
+                    <td className="tabular px-1 py-2.5 text-right text-muted-foreground">{formatFCFA(t.fees, { decimals: 2 })}</td>
+                    <td className="tabular px-1 py-2.5 text-right font-medium">{formatFCFA(total, { decimals: 2 })}</td>
+                    <td className="px-1 py-2.5 text-xs text-muted-foreground">{t.broker ?? "—"}</td>
+                    <td className="px-1 py-1.5 text-right whitespace-nowrap">
+                      <Button variant="ghost" size="icon-sm" aria-label={`Modifier la transaction ${t.symbol} du ${formatDate(t.date)}`} onClick={() => setEditing(t)}>
+                        <Pencil />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Supprimer la transaction ${t.symbol} du ${formatDate(t.date)}`} onClick={() => setDeleting(t)}>
+                        <Trash2 className="text-negative" />
+                      </Button>
+                    </td>
+                  </tr>
+                  {t.conversion && (
+                    <tr>
+                      <td colSpan={9} className="px-1 pb-2.5 text-xs text-muted-foreground">
+                        <p className="flex items-start gap-1.5">
+                          <Split className="mt-0.5 size-3.5 shrink-0 text-gold-text" aria-hidden />
+                          <span>
+                            {t.conversion.note} : prix équivalent {formatFCFA(t.conversion.unitPrice, { decimals: 2 })} par action, montant total inchangé. Le portefeuille compte cette transaction en
+                            actions actuelles.
+                          </span>
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>

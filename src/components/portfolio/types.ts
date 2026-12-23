@@ -1,9 +1,13 @@
+import type { SplitEvent } from "@/lib/finance/splits";
+
 export interface SecurityOption {
   id: string;
   symbol: string;
   name: string;
   lastPrice: number | null;
   priceIsDemo: boolean;
+  /** Fractionnements publiés par la BRVM, pour signaler la conversion d'une transaction antérieure */
+  splits?: SplitEvent[];
 }
 
 export interface PortfolioOption {
