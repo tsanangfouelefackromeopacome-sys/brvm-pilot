@@ -23,13 +23,13 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 
 ## À faire par Claude (prochaines étapes)
 
-1. **Sur décision de Roméo** (les e-mails fonctionnent depuis le 23 décembre 2026) : réactiver la
-   confirmation d'inscription par e-mail, puis rétablir l'activation automatique d'un achat à la création
-   du compte pour les adresses confirmées.
-2. **Après l'étape 5** : intégrer le logo.
-3. **Après l'étape 10** : poser la balise de vérification Google et envoyer le plan du site.
-4. **Grilles tarifaires des SGI** : ajouter chaque grille officielle dès qu'un document publié par la SGI
+1. **Après l'étape 5** : intégrer le logo.
+2. **Après l'étape 10** : poser la balise de vérification Google et envoyer le plan du site.
+3. **Grilles tarifaires des SGI** : ajouter chaque grille officielle dès qu'un document publié par la SGI
    est disponible (EIC chargée ; les autres SGI ne publient pas leur grille en ligne).
+
+Décision de Roméo (23 décembre 2026) : l'inscription reste **sans confirmation par e-mail**, même si
+les e-mails fonctionnent. Le « Mot de passe oublié » par e-mail reste actif.
 
 ## Application mobile (App Store et Play Store) — plan
 
