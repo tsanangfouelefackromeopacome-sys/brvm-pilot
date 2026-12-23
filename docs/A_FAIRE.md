@@ -1,13 +1,13 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
 | # | Quoi | Pourquoi | Où le régler |
 |---|---|---|---|
-| 1 | **Clé API Anthropic** | Faire fonctionner l'Assistant PILOT IA (aujourd'hui « non configuré ») | console.anthropic.com, puis Vercel : `ANTHROPIC_API_KEY` (type Secret) |
-| 2 | **Nom de domaine** (ex. brvmpilot.com) | Adresse professionnelle du site, nécessaire aussi pour les e-mails | Vercel > Settings > Domains |
+| 1 | **Clé API Anthropic** (crédit de 5 $ prévu) | Faire fonctionner l'Assistant PILOT IA, réglé sur Claude Haiku 5.5 (aujourd'hui « non configuré ») | console.anthropic.com, puis Vercel : `ANTHROPIC_API_KEY` (type Secret) |
+| 2 | **Nom de domaine** : fait le 23 décembre 2026 (www.brvmpilot.com, anciennes adresses redirigées). Reste : communiquer l'adresse e-mail créée sur le domaine | Contact légal, expéditeur des e-mails, contact des notifications | Donner l'adresse à Claude |
 | 3 | **Service d'envoi d'e-mails** (Resend) | Confirmer les inscriptions, mot de passe oublié, messages aux abonnés | resend.com, puis Vercel : `RESEND_API_KEY`, `EMAIL_FROM` |
 | 4 | **Mentions légales** : fait le 20 décembre 2026 (éditeur, NIU, adresse, directeur de la publication) ; reste facultatif un e-mail de contact public, le formulaire suffit | — | Vercel : `LEGAL_CONTACT_EMAIL` si souhaité |
 | 5 | **Logo définitif** | Identité visuelle | Envoyer le fichier |
@@ -15,7 +15,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
 | 7 | **Accès aux documents** de `C:\Users\L'OPULENCE\Desktop\BRVM` | Compléter l'Académie avec vos propres contenus (le programme de base est rédigé) | Joindre les fichiers à la conversation, ou partager le dossier par Remote Control |
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Essai d'un vrai achat Chariow** (aucune vraie vente reçue au 15 décembre 2026) | Vérifier l'activation automatique de bout en bout | Créer un compte avec une autre adresse, acheter l'e-book avec cette adresse, vérifier le passage en Premium. Facultatif : message au support Chariow pour lever le blocage de l'API |
-| 10 | **Google Search Console** (facultatif) | Faire connaître le site à Google plus vite (le plan du site est prêt) | search.google.com/search-console : ajouter l'adresse du site, la vérifier, puis Sitemaps > `sitemap.xml` |
+| 10 | **Google Search Console** et **Bing Webmaster Tools** | Faire connaître le site aux moteurs plus vite (plan du site, adresses canoniques et données structurées prêts) | search.google.com/search-console : « Préfixe de l'URL » `https://www.brvmpilot.com`, méthode « Balise HTML » : donner le code à Claude (ou Vercel : `GOOGLE_SITE_VERIFICATION`), puis Sitemaps > `sitemap.xml`. Bing : importer depuis Search Console |
+| 13 | **Produit Chariow « Essentiel » à 1 500 FCFA** | Ouvrir l'offre Essentiel (assistant IA + Vidéos BRVM) | Textes prêts : `docs/CHARIOW_OFFRES.md` ; joindre le guide PDF ; puis Administration > Paiements > Essentiel : coller le lien, cocher « Active ». Ajouter d'abord la clé Anthropic (n° 1) |
 | 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
 | 12 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
 
@@ -23,8 +24,8 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 20 décembre 202
 
 1. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
    l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
-2. **Après l'étape 2 (nom de domaine)** : brancher le domaine (Vercel, adresses de retour de
-   Supabase, plan du site, e-mails), rediriger l'ancienne adresse.
+2. **Après l'adresse e-mail du domaine** : contact légal, expéditeur des e-mails, contact des
+   notifications sur téléphone.
 3. **Après les étapes 1 et 5** : tester l'assistant IA en ligne, intégrer le logo.
 
 ## Application mobile (App Store et Play Store) — plan
@@ -49,6 +50,8 @@ Points d'attention :
 - Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
+
+- 23 décembre 2026 : offre Essentiel à 1 500 FCFA (assistant IA + Vidéos BRVM, désactivée jusqu'à la création du produit Chariow), domaine www.brvmpilot.com avec redirection des anciennes adresses, bouton Retour sur chaque page, assistant sur Claude Haiku 5.5, pages plus rapides, référencement (adresses canoniques, données structurées, page Lexique publique), guide d'utilisation PDF, textes des offres Chariow.
 
 - Mentions légales et confidentialité complétées (20 décembre 2026) d'après l'attestation
   d'immatriculation fiscale : éditeur, NIU, adresse (Akwa, Douala, Cameroun), directeur de la publication.
