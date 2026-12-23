@@ -20,6 +20,7 @@ import {
   type YoutubeVideo,
   type YoutubeVideoDetails,
 } from "@/lib/videos/youtube";
+import { sliceSafe, wellFormed } from "@/lib/unicode";
 
 type Service = SupabaseClient<Database>;
 
@@ -269,7 +270,7 @@ export async function collectBrvmVideos(db: Service, passage = 0): Promise<Video
       const title = videos[0]?.channelTitle;
       await db
         .from("video_channels")
-        .update({ last_checked_at: new Date().toISOString(), last_error: null, ...(title && !c.title ? { title: title.slice(0, 120) } : {}) })
+        .update({ last_checked_at: new Date().toISOString(), last_error: null, ...(title && !c.title ? { title: sliceSafe(title, 120) } : {}) })
         .eq("id", c.id);
       result.channels++;
     } catch (e) {
@@ -436,13 +437,13 @@ export async function lookupVideo(youtubeId: string): Promise<{ details: Youtube
   }).catch(() => null);
   if (!res?.ok) return { details: null, oembed: null };
   const json = (await res.json().catch(() => null)) as { title?: unknown; author_name?: unknown; author_url?: unknown } | null;
-  const title = typeof json?.title === "string" ? json.title.trim().slice(0, 200) : "";
+  const title = typeof json?.title === "string" ? sliceSafe(wellFormed(json.title).trim(), 200) : "";
   if (title.length < 3) return { details: null, oembed: null };
   return {
     details: null,
     oembed: {
       title,
-      author: typeof json?.author_name === "string" ? json.author_name.slice(0, 120) : "",
+      author: typeof json?.author_name === "string" ? sliceSafe(wellFormed(json.author_name), 120) : "",
       authorUrl: typeof json?.author_url === "string" ? json.author_url : "",
     },
   };

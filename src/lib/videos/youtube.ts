@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
+import { sliceSafe, wellFormed } from "@/lib/unicode";
 
 /**
  * Vidéothèque BRVM : lecture des vidéos publiques de YouTube.
@@ -190,13 +191,13 @@ function text(v: unknown): string {
 }
 
 function clean(s: string, max: number) {
-  const t = s
+  const t = wellFormed(s)
     .replace(/<[^>]*>/g, " ")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+  return t.length > max ? `${sliceSafe(t, max - 1).trimEnd()}…` : t;
 }
 
 function isoDate(v: string) {

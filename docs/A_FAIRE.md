@@ -54,6 +54,9 @@ Points d'attention :
   chaînes (panne de son côté, constatée aussi hors de Vercel). Quand un flux ne répond pas, les 15 dernières
   vidéos de la chaîne sont maintenant lues avec la clé YouTube (2 unités de quota par chaîne et par heure) ;
   l'ajout d'un parcours passe aussi par la clé. Message d'erreur plus clair quand il n'y a pas de clé.
+  Puis correction de « invalid input syntax for type json » sur la chaîne du fondateur : en raccourcissant un
+  texte écrit en lettres stylisées (𝐁𝐑𝐕𝐌) ou avec des émojis, un caractère était coupé en deux et la base
+  refusait tout l'envoi. Les textes sont maintenant coupés entre deux caractères (vidéos, actualités, boutique).
 - **23 décembre 2026 (nuit)** : entrée « Offres et abonnement » dans le menu (groupe Compte), nouvelle page
   `/abonnement` avec les formules détaillées comme sur la page Tarifs (formule en cours signalée, offres
   incluses, achat, activation) ; l'ancienne adresse `/profil/abonnement` y mène ; guide PDF mis à jour.

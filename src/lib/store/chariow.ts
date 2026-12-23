@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { sliceSafe, wellFormed } from "@/lib/unicode";
 
 /**
  * Boutique Chariow (https://chariow.dev) : vérification des ventes côté serveur.
@@ -108,15 +109,15 @@ const refusalSchema = z
 
 /** Texte lisible et sans risque : balises HTML retirées, une éventuelle clé masquée, raccourci. */
 function cleanText(raw: string, max: number) {
-  return raw
+  const text = wellFormed(raw)
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z#0-9]+;/gi, " ")
     .replace(/sk_[A-Za-z0-9_-]+/g, "sk_…")
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
+    .trim();
+  return sliceSafe(text, max);
 }
 
 async function readRefusal(res: Response): Promise<KeyRefusal> {

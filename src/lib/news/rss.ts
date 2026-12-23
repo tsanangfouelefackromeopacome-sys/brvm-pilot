@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { sliceSafe } from "@/lib/unicode";
 
 /**
  * Lecture de flux RSS 2.0 / Atom provenant de sources AUTORISÉES uniquement.
@@ -63,7 +64,7 @@ export function toPlainText(value: unknown): string {
 
 export function truncate(s: string, max: number) {
   if (s.length <= max) return s;
-  const cut = s.slice(0, max - 1);
+  const cut = sliceSafe(s, max - 1);
   const lastSpace = cut.lastIndexOf(" ");
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }

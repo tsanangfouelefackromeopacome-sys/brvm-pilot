@@ -207,3 +207,29 @@ describe("secours par l'API YouTube", () => {
     expect(parsePlaylistInfo("pas du json")).toBeNull();
   });
 });
+
+describe("lettres stylisées et émojis (chaîne du fondateur)", () => {
+  it("raccourcit titre et description sans laisser de demi-caractère, refusé par la base", () => {
+    const bold = "𝐋𝐚 𝐁𝐑𝐕𝐌 𝐩𝐨𝐮𝐫 𝐥𝐞𝐬 𝐍𝐔𝐋𝐒 📘 ";
+    for (let pad = 0; pad < 4; pad++) {
+      const [v] = parseVideoDetails({
+        items: [
+          {
+            id: "CCCCCCCCCC1",
+            snippet: {
+              title: "x".repeat(pad) + bold.repeat(20),
+              description: "y".repeat(pad) + bold.repeat(60),
+              channelId: CHANNEL,
+              channelTitle: "Chaîne",
+              publishedAt: "2026-12-22T08:00:00Z",
+            },
+          },
+        ],
+      });
+      expect(v.title.length).toBeLessThanOrEqual(200);
+      expect(v.description.length).toBeLessThanOrEqual(600);
+      expect(/\p{Surrogate}/u.test(v.title + v.description)).toBe(false);
+      expect(() => JSON.parse(JSON.stringify(v))).not.toThrow();
+    }
+  });
+});

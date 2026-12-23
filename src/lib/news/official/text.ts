@@ -3,6 +3,8 @@
  * Aucune dépendance : les pages sont simples et la lecture reste volontairement stricte.
  */
 
+import { sliceSafe } from "@/lib/unicode";
+
 const NAMED: Record<string, string> = {
   amp: "&",
   lt: "<",
@@ -57,7 +59,7 @@ export function cleanText(s: string | null | undefined) {
 /** Coupe un texte à la fin d'une phrase (ou d'un mot) sans dépasser `max` caractères. */
 export function clip(s: string, max: number) {
   if (s.length <= max) return s;
-  const cut = s.slice(0, max - 1);
+  const cut = sliceSafe(s, max - 1);
   const sentence = cut.lastIndexOf(". ");
   if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
   const space = cut.lastIndexOf(" ");
