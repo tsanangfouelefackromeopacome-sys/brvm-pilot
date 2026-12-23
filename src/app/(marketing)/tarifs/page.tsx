@@ -72,12 +72,12 @@ export default async function TarifsPage() {
                     href={plan.purchase_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={cn(buttonVariants({ variant: featured ? "default" : "outline" }), "h-11 w-full")}
+                    className={cn(buttonVariants({ variant: featured ? "default" : "outline" }), "h-auto min-h-11 w-full py-2 text-center whitespace-normal")}
                   >
                     {purchaseLabel(plan.code)} <ExternalLink aria-hidden />
                     <span className="sr-only">(boutique Chariow, nouvel onglet)</span>
                   </a>
-                  <Link href={href} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "w-full")}>
+                  <Link href={href} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-auto min-h-8 w-full py-1.5 text-center whitespace-normal")}>
                     {cta}
                   </Link>
                 </div>
