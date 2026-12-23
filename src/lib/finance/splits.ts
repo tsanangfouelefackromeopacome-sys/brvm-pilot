@@ -8,7 +8,7 @@
  * Le montant officiel publié n'est jamais modifié en base : l'ajustement se fait au calcul.
  */
 
-import type { Trade } from "./portfolio";
+import { validateTradeSequence, type Trade } from "./portfolio";
 
 export interface SplitEvent {
   /** Date d'effet (AAAA-MM-JJ) */
@@ -97,4 +97,36 @@ export function splitAdjustedSecurities(trades: Trade[], splitsBySecurity: Map<s
     if (label) out.set(t.securityId, label);
   }
   return out;
+}
+
+const shareFmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 6 });
+const sharesText = (n: number, singular: string, plural: string) => `${shareFmt.format(n)} ${Math.abs(n) < 2 ? singular : plural}`;
+
+/**
+ * Mention affichée sur une opération saisie avant un fractionnement, avec son équivalent en
+ * actions d'aujourd'hui : « 28 actions saisies = 280 actions depuis le fractionnement 10 pour 1
+ * du 26/10/2026 ». Null si aucune opération n'est survenue depuis sa date.
+ */
+export function tradeSplitNote(trade: Trade, splits: SplitEvent[], asOf: string = todayIso()): { quantity: number; unitPrice: number; note: string } | null {
+  const [adjusted] = adjustTradesForSplits([trade], new Map([[trade.securityId, splits]]), asOf);
+  if (adjusted === trade || adjusted.quantity === trade.quantity) return null;
+  const list = between(splits, trade.date, asOf).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const label = list.map((s) => `${s.newShares} pour ${s.oldShares} du ${s.date.split("-").reverse().join("/")}`).join(", puis ");
+  const operation = list.length > 1 ? "les opérations" : list[0].newShares < list[0].oldShares ? "le regroupement" : "le fractionnement";
+  return {
+    quantity: adjusted.quantity,
+    unitPrice: adjusted.unitPrice,
+    note: `${sharesText(trade.quantity, "action saisie", "actions saisies")} = ${sharesText(adjusted.quantity, "action", "actions")} depuis ${operation} ${label}`,
+  };
+}
+
+/**
+ * Contrôle de l'enchaînement des opérations en actions d'aujourd'hui (28 Sonatel achetées avant
+ * le 10 pour 1 permettent de vendre 280 actions après). Le message d'erreur précise alors que ses
+ * quantités sont converties, sans quoi « 2800 vendus pour 280 détenus » surprendrait.
+ */
+export function validateTradesWithSplits(trades: Trade[], splitsBySecurity: Map<string, SplitEvent[]>, asOf: string = todayIso()): string | null {
+  const adjusted = adjustTradesForSplits(trades, splitsBySecurity, asOf);
+  const error = validateTradeSequence(adjusted);
+  return error && adjusted.some((t, i) => t !== trades[i]) ? `${error} Quantités exprimées en actions d'aujourd'hui, fractionnement d'actions compris.` : error;
 }

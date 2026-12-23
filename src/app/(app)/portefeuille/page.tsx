@@ -16,7 +16,7 @@ import { TransactionsTable, type TransactionListItem } from "@/components/portfo
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
-import { adjustPricesForSplits, adjustTradesForSplits } from "@/lib/finance/splits";
+import { adjustPricesForSplits, adjustTradesForSplits, tradeSplitNote } from "@/lib/finance/splits";
 import { formatDate, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
@@ -74,6 +74,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     notes: t.notes,
     symbol: t.symbol,
     companyName: t.companyName,
+    // Saisie antérieure à un fractionnement : équivalent en actions d'aujourd'hui (affichage seul)
+    conversion: tradeSplitNote(t, splits.get(t.securityId) ?? []),
   }));
 
   return (
