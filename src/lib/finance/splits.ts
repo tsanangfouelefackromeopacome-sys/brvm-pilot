@@ -55,3 +55,27 @@ export function sharesAsOf(trades: Trade[], securityId: string, splits: SplitEve
   // Les conversions tombent juste en pratique ; on évite les 279,99999 dus aux arrondis binaires
   return Math.round(total * 1e6) / 1e6;
 }
+
+/** Opération d'un membre, telle que lue en base (`transactions`), pour retrouver les détenteurs d'un titre. */
+export interface HolderTrade extends Pick<Trade, "securityId" | "date" | "quantity"> {
+  userId: string;
+  side: string;
+}
+
+/**
+ * Membres qui détiennent aujourd'hui au moins une action de l'un des titres, position tenue titre
+ * par titre. Chaque opération saisie avant un fractionnement est convertie en actions actuelles :
+ * 28 Sonatel achetées en 2025, 10 pour 1 le 26/10/2026, puis 100 vendues en novembre 2026 = 180
+ * actions détenues (et non 28 − 100 = −72). Les opérations enregistrées ne sont pas modifiées.
+ */
+export function currentHolders(trades: HolderTrade[], splitsBySecurity: ReadonlyMap<string, SplitEvent[]>): Set<string> {
+  const held = new Map<string, number>();
+  for (const t of trades) {
+    const ratio = between(splitsBySecurity.get(t.securityId) ?? [], t.date).reduce((r, s) => (r * s.newShares) / s.oldShares, 1);
+    const key = `${t.userId}\u0000${t.securityId}`;
+    held.set(key, (held.get(key) ?? 0) + (t.side === "achat" ? 1 : -1) * Number(t.quantity) * ratio);
+  }
+  const users = new Set<string>();
+  for (const [key, q] of held) if (Math.round(q * 1e6) / 1e6 > 0) users.add(key.slice(0, key.indexOf("\u0000")));
+  return users;
+}

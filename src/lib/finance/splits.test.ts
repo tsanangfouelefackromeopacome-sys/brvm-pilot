@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Trade } from "./portfolio";
-import { perShareFactorSince, sharesAsOf, splitsLabelSince, type SplitEvent } from "./splits";
+import { currentHolders, perShareFactorSince, sharesAsOf, splitsLabelSince, type HolderTrade, type SplitEvent } from "./splits";
 
 const SONATEL: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
 const trade = (date: string, quantity: number, side: Trade["side"] = "achat", securityId = "snts"): Trade => ({
@@ -49,5 +49,28 @@ describe("sharesAsOf", () => {
 
   it("sans fractionnement, simple somme des achats et ventes", () => {
     expect(sharesAsOf(trades, "autre", [])).toBe(5);
+  });
+});
+
+describe("currentHolders", () => {
+  const op = (userId: string, date: string, quantity: number, side = "achat", securityId = "snts"): HolderTrade => ({ userId, securityId, side, quantity, date });
+  const splits = new Map([["snts", SONATEL]]);
+
+  it("convertit les achats antérieurs au fractionnement avant de déduire une vente", () => {
+    // 28 anciennes actions = 280 actuelles ; 280 − 100 = 180 (la somme brute 28 − 100 donnerait −72)
+    const trades = [op("ana", "2025-03-10", 28), op("ana", "2026-11-12", 100, "vente")];
+    expect(currentHolders(trades, splits)).toEqual(new Set(["ana"]));
+    expect(currentHolders(trades, new Map())).toEqual(new Set());
+  });
+
+  it("écarte un membre qui a tout revendu, en actions converties", () => {
+    const trades = [op("ana", "2025-03-10", 28), op("ana", "2026-11-12", 280, "vente"), op("ben", "2026-10-26", 5)];
+    expect(currentHolders(trades, splits)).toEqual(new Set(["ben"]));
+  });
+
+  it("tient la position titre par titre", () => {
+    // Le fractionnement de SNTS ne s'applique pas à l'autre titre de la société
+    const trades = [op("ana", "2025-03-10", 3, "achat", "autre"), op("ana", "2026-11-12", 30, "vente", "autre"), op("ben", "2025-01-02", 4, "achat", "autre"), op("ben", "2026-12-01", 2, "vente", "autre")];
+    expect(currentHolders(trades, splits)).toEqual(new Set(["ben"]));
   });
 });

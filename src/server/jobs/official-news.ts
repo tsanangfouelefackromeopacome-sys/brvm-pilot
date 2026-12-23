@@ -15,6 +15,7 @@ import {
   type BrvmAnnouncement,
   type BrvmListKind,
 } from "@/lib/news/official/brvm";
+import { currentHolders, type SplitEvent } from "@/lib/finance/splits";
 import { matchCompany, type CompanyRef } from "@/lib/news/official/companies";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
@@ -198,13 +199,18 @@ async function notifyFollowers(db: Service, fresh: NewsInsert[], companies: Comp
     const { data: secs } = await db.from("securities").select("id").eq("company_id", company.id);
     const secIds = (secs ?? []).map((s) => s.id);
     if (!secIds.length) continue;
-    const [{ data: tx }, { data: watch }] = await Promise.all([
-      db.from("transactions").select("user_id, side, quantity").in("security_id", secIds),
+    const [{ data: tx }, { data: splitRows }, { data: watch }] = await Promise.all([
+      db.from("transactions").select("user_id, security_id, side, quantity, trade_date").in("security_id", secIds),
+      db.from("stock_splits").select("security_id, split_date, new_shares, old_shares").in("security_id", secIds),
       db.from("watchlist_items").select("watchlists(user_id)").in("security_id", secIds),
     ]);
-    const held = new Map<string, number>();
-    for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
-    const users = new Set<string>([...held].filter(([, q]) => q > 0).map(([u]) => u));
+    // Une opération saisie avant un fractionnement est convertie en actions actuelles
+    const splits = new Map<string, SplitEvent[]>();
+    for (const s of splitRows ?? []) splits.set(s.security_id, [...(splits.get(s.security_id) ?? []), { date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }]);
+    const users = currentHolders(
+      (tx ?? []).map((t) => ({ userId: t.user_id, securityId: t.security_id, side: t.side, quantity: t.quantity, date: t.trade_date })),
+      splits,
+    );
     for (const w of watch ?? []) if (w.watchlists?.user_id) users.add(w.watchlists.user_id);
     const targets = [...users].filter((u) => allowed.has(u));
     if (!targets.length) continue;
