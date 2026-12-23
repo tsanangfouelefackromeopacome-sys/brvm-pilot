@@ -16,6 +16,7 @@ import { TransactionsTable, type TransactionListItem } from "@/components/portfo
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
+import { adjustPricesForSplits, adjustTradesForSplits } from "@/lib/finance/splits";
 import { formatDate, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
@@ -30,7 +31,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const defaultPortfolioId = current ?? portfolios.find((x) => x.is_default)?.id ?? portfolios[0]?.id ?? "";
 
   const [overview, quotes, source, payments] = await Promise.all([getPortfolioOverview(current), getLatestQuotes(), getMarketSourceStatus(), getDividendPayments()]);
-  const { summary, transactions, meta, lastPriceDate, hasDemoPrices } = overview;
+  const { summary, transactions, meta, lastPriceDate, hasDemoPrices, splits, splitNotes } = overview;
 
   const securities: SecurityOption[] = quotes.map((q) => ({ id: q.securityId, symbol: q.symbol, name: q.companyName, lastPrice: q.close, priceIsDemo: q.isDemo }));
   const portfolioOptions = portfolios.map((x) => ({ id: x.id, name: x.name }));
@@ -44,9 +45,11 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const totalValue = open.reduce((s, x) => s + (x.marketValue ?? x.costBasis), 0);
 
   // Évolution : valeur de marché vs coût de revient sur les dates de cotation disponibles
-  const trades = toTrades(transactions);
+  // Opérations et cours exprimés en actions d'aujourd'hui (fractionnements compris)
+  const trades = adjustTradesForSplits(toTrades(transactions), splits);
   const ids = [...new Set(trades.map((t) => t.securityId))];
-  const histories = await getPriceHistories(ids, 190);
+  const rawHistories = await getPriceHistories(ids, 190);
+  const histories = Object.fromEntries(Object.entries(rawHistories).map(([id, h]) => [id, adjustPricesForSplits(h, splits.get(id) ?? [])]));
   const firstTrade = trades.reduce<string | null>((m, t) => (!m || t.date < m ? t.date : m), null);
   const dates = [...new Set(Object.values(histories).flatMap((h) => h.map((x) => x.date)))].filter((d) => !firstTrade || d >= firstTrade).sort();
   const timeline = dates.length ? portfolioTimeline(trades, histories, dates) : [];
@@ -143,7 +146,14 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                             </Link>
                             <span className="block max-w-[200px] truncate text-xs text-muted-foreground">{m?.name}</span>
                           </td>
-                          <td className="tabular px-1 py-2.5 text-right">{formatNumber(x.quantity)}</td>
+                          <td className="tabular px-1 py-2.5 text-right">
+                            {formatNumber(x.quantity)}
+                            {splitNotes.has(x.securityId) && (
+                              <sup className="ml-0.5 font-semibold text-gold-text" title={`Fractionnement ${splitNotes.get(x.securityId)} pris en compte`}>
+                                f
+                              </sup>
+                            )}
+                          </td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.averageCost, { decimals: 2 })}</td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.lastPrice)}</td>
                           <td className="tabular px-1 py-2.5 text-right">{formatFCFA(x.costBasis)}</td>
@@ -158,6 +168,16 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                     })}
                   </tbody>
                 </table>
+                {open.some((x) => splitNotes.has(x.securityId)) && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    <sup className="font-semibold text-gold-text">f</sup> Fractionnement d&apos;actions pris en compte :{" "}
+                    {open
+                      .filter((x) => splitNotes.has(x.securityId))
+                      .map((x) => `${meta[x.securityId]?.symbol} ${splitNotes.get(x.securityId)}`)
+                      .join(" ; ")}
+                    . Les achats antérieurs sont convertis en actions d&apos;aujourd&apos;hui (quantité × parité, prix ÷ parité) ; le montant payé ne change pas et vos saisies restent telles quelles dans l&apos;historique.
+                  </p>
+                )}
               </div>
             )}
           </SectionCard>

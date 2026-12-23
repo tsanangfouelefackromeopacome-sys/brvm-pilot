@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Trade } from "./portfolio";
-import { perShareFactorSince, sharesAsOf, splitsLabelSince, type SplitEvent } from "./splits";
+import { computePosition, validateTradeSequence, type Trade } from "./portfolio";
+import { adjustPricesForSplits, adjustTradesForSplits, perShareFactorSince, sharesAsOf, splitAdjustedSecurities, splitsLabelSince, type SplitEvent } from "./splits";
 
 const SONATEL: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
 const trade = (date: string, quantity: number, side: Trade["side"] = "achat", securityId = "snts"): Trade => ({
@@ -49,5 +49,43 @@ describe("sharesAsOf", () => {
 
   it("sans fractionnement, simple somme des achats et ventes", () => {
     expect(sharesAsOf(trades, "autre", [])).toBe(5);
+  });
+});
+
+describe("adjustTradesForSplits", () => {
+  const SNTS: SplitEvent[] = [{ date: "2026-10-26", newShares: 10, oldShares: 1 }];
+  const splits = new Map([["snts", SNTS]]);
+  const trade = (id: string, side: "achat" | "vente", date: string, quantity: number, unitPrice: number, securityId = "snts"): Trade => ({ id, securityId, side, date, quantity, unitPrice, fees: 100 });
+
+  it("convertit les opérations antérieures au fractionnement, coût inchangé", () => {
+    const [a, b, c] = adjustTradesForSplits([trade("a", "achat", "2025-05-02", 28, 17_400), trade("b", "achat", "2026-10-26", 10, 1_700), trade("c", "achat", "2025-01-01", 5, 1000, "orac")], splits, "2026-12-23");
+    expect(a).toMatchObject({ quantity: 280, unitPrice: 1_740, fees: 100 });
+    expect(a.quantity * a.unitPrice).toBe(28 * 17_400);
+    expect(b).toMatchObject({ quantity: 10, unitPrice: 1_700 });
+    expect(c).toMatchObject({ quantity: 5, unitPrice: 1000 });
+  });
+
+  it("une vente après le fractionnement est acceptée, la position est juste", () => {
+    const trades = adjustTradesForSplits([trade("a", "achat", "2025-05-02", 28, 17_400), trade("b", "vente", "2026-11-30", 100, 1_800)], splits, "2026-12-23");
+    expect(validateTradeSequence(trades)).toBeNull();
+    const p = computePosition("snts", trades);
+    expect(p.quantity).toBe(180);
+    expect(p.averageCost).toBeCloseTo((28 * 17_400 + 100) / 280, 2);
+    expect(validateTradeSequence([trade("a", "achat", "2025-05-02", 28, 17_400), trade("b", "vente", "2026-11-30", 100, 1_800)])).not.toBeNull();
+  });
+
+  it("fractionnement futur ignoré tant qu'il n'a pas eu lieu", () => {
+    const [a] = adjustTradesForSplits([trade("a", "achat", "2025-05-02", 28, 17_400)], splits, "2026-10-25");
+    expect(a.quantity).toBe(28);
+  });
+
+  it("cours historiques ramenés en actions d'aujourd'hui", () => {
+    const h = adjustPricesForSplits([{ date: "2026-10-23", close: 17_500 }, { date: "2026-10-26", close: 1_760 }], SNTS, "2026-12-23");
+    expect(h.map((p) => p.close)).toEqual([1_750, 1_760]);
+  });
+
+  it("libellé des titres convertis", () => {
+    const m = splitAdjustedSecurities([trade("a", "achat", "2025-05-02", 28, 17_400), trade("b", "achat", "2025-01-01", 5, 1000, "orac")], splits, "2026-12-23");
+    expect([...m.entries()]).toEqual([["snts", "10 pour 1 le 26/10/2026"]]);
   });
 });

@@ -2,12 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { validateTradeSequence, type Trade } from "@/lib/finance/portfolio";
+import { validateTradeSequence as validateRawSequence, type Trade } from "@/lib/finance/portfolio";
+import { adjustTradesForSplits } from "@/lib/finance/splits";
 import { createClient } from "@/lib/supabase/server";
 import { portfolioNameSchema, transactionSchema, type TransactionValues } from "@/lib/validation/transaction";
 import { zodFieldErrors, type ActionResult } from "./types";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Fractionnements d'actions, par titre (lecture publique). */
+async function loadSplits(supabase: Supabase) {
+  const { data } = await supabase.from("stock_splits").select("security_id, split_date, new_shares, old_shares");
+  const map = new Map<string, { date: string; newShares: number; oldShares: number }[]>();
+  for (const s of data ?? []) map.set(s.security_id, [...(map.get(s.security_id) ?? []), { date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }]);
+  return map;
+}
+
+/**
+ * Vérifie l'enchaînement des opérations en actions d'aujourd'hui : 28 Sonatel achetées avant le
+ * fractionnement 10 pour 1 permettent de vendre 280 actions après.
+ */
+async function sequenceChecker(supabase: Supabase) {
+  const splits = await loadSplits(supabase);
+  return (trades: Trade[]) => validateRawSequence(adjustTradesForSplits(trades, splits));
+}
 
 async function getUserClient() {
   const supabase = await createClient();
@@ -67,7 +85,7 @@ export async function createTransactionAction(input: unknown): Promise<ActionRes
   const ownership = await checkOwnership(supabase, user.id, v.portfolioId, v.securityId);
   if (ownership) return { ok: false, error: ownership };
 
-  const trades = await loadTrades(supabase, v.portfolioId);
+  const [trades, validateTradeSequence] = await Promise.all([loadTrades(supabase, v.portfolioId), sequenceChecker(supabase)]);
   if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
   const sequenceError = validateTradeSequence([...trades, toTrade("nouvelle", v, new Date().toISOString())]);
   if (sequenceError) return { ok: false, error: sequenceError, fieldErrors: { quantity: [sequenceError] } };
@@ -103,6 +121,7 @@ export async function updateTransactionAction(id: string, input: unknown): Promi
 
   // Vérifie l'ancien et le nouveau portefeuille (si la transaction change de portefeuille)
   const portfolioIds = new Set([existing.portfolio_id, v.portfolioId]);
+  const validateTradeSequence = await sequenceChecker(supabase);
   for (const pid of portfolioIds) {
     const trades = await loadTrades(supabase, pid);
     if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
@@ -138,7 +157,7 @@ export async function deleteTransactionAction(id: string): Promise<ActionResult>
   const { data: existing } = await supabase.from("transactions").select("id, portfolio_id").eq("id", id).maybeSingle();
   if (!existing) return { ok: false, error: "Transaction introuvable." };
 
-  const trades = await loadTrades(supabase, existing.portfolio_id);
+  const [trades, validateTradeSequence] = await Promise.all([loadTrades(supabase, existing.portfolio_id), sequenceChecker(supabase)]);
   if (!trades) return { ok: false, error: "Impossible de vérifier vos positions." };
   const sequenceError = validateTradeSequence(trades.filter((t) => t.id !== id));
   if (sequenceError) {

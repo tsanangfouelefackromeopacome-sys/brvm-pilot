@@ -55,3 +55,46 @@ export function sharesAsOf(trades: Trade[], securityId: string, splits: SplitEve
   // Les conversions tombent juste en pratique ; on évite les 279,99999 dus aux arrondis binaires
   return Math.round(total * 1e6) / 1e6;
 }
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Opérations exprimées en actions d'aujourd'hui (ou de `asOf`) : pour chaque fractionnement survenu
+ * après l'opération, quantité × N/M et prix ÷ N/M. Le montant payé (donc le coût de revient) ne
+ * change pas : 28 actions Sonatel achetées 17 400 FCFA en 2025 = 280 actions à 1 740 FCFA.
+ * Les opérations saisies ne sont jamais modifiées en base : la conversion se fait au calcul.
+ */
+export function adjustTradesForSplits<T extends Trade>(trades: T[], splitsBySecurity: Map<string, SplitEvent[]>, asOf: string = todayIso()): T[] {
+  return trades.map((t) => {
+    const list = splitsBySecurity.get(t.securityId);
+    if (!list?.length) return t;
+    const ratio = between(list, t.date, asOf).reduce((r, s) => (r * s.newShares) / s.oldShares, 1);
+    if (ratio === 1) return t;
+    let quantity = Math.round(t.quantity * ratio * 1e6) / 1e6;
+    // Parité non entière (rare) : les rompus sont indemnisés en espèces par la SGI
+    if (!Number.isInteger(quantity)) quantity = Math.floor(quantity);
+    if (quantity < 1) return t;
+    return { ...t, quantity, unitPrice: (t.quantity * t.unitPrice) / quantity };
+  });
+}
+
+/** Cours historiques ramenés en actions d'aujourd'hui (cours antérieurs au fractionnement ÷ N/M). */
+export function adjustPricesForSplits<P extends { date: string; close: number }>(history: P[], splits: SplitEvent[], asOf: string = todayIso()): P[] {
+  if (!splits.length) return history;
+  return history.map((p) => {
+    const factor = between(splits, p.date, asOf).reduce((f, s) => (f * s.oldShares) / s.newShares, 1);
+    return factor === 1 ? p : { ...p, close: p.close * factor };
+  });
+}
+
+/** Titres dont au moins une opération a été convertie, avec le libellé des fractionnements. */
+export function splitAdjustedSecurities(trades: Trade[], splitsBySecurity: Map<string, SplitEvent[]>, asOf: string = todayIso()) {
+  const out = new Map<string, string>();
+  for (const t of trades) {
+    if (out.has(t.securityId)) continue;
+    const list = (splitsBySecurity.get(t.securityId) ?? []).filter((s) => s.date <= asOf);
+    const label = splitsLabelSince(list, t.date);
+    if (label) out.set(t.securityId, label);
+  }
+  return out;
+}

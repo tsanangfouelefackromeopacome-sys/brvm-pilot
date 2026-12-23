@@ -16,6 +16,7 @@ import {
   type BrvmListKind,
 } from "@/lib/news/official/brvm";
 import { matchCompany, type CompanyRef } from "@/lib/news/official/companies";
+import { perShareFactorSince, type SplitEvent } from "@/lib/finance/splits";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
@@ -198,13 +199,20 @@ async function notifyFollowers(db: Service, fresh: NewsInsert[], companies: Comp
     const { data: secs } = await db.from("securities").select("id").eq("company_id", company.id);
     const secIds = (secs ?? []).map((s) => s.id);
     if (!secIds.length) continue;
-    const [{ data: tx }, { data: watch }] = await Promise.all([
-      db.from("transactions").select("user_id, side, quantity").in("security_id", secIds),
+    const [{ data: tx }, { data: watch }, { data: splitRows }] = await Promise.all([
+      db.from("transactions").select("user_id, security_id, side, quantity, trade_date").in("security_id", secIds),
       db.from("watchlist_items").select("watchlists(user_id)").in("security_id", secIds),
+      db.from("stock_splits").select("security_id, split_date, new_shares, old_shares").in("security_id", secIds),
     ]);
+    // Détenteurs actuels : une opération saisie avant un fractionnement est convertie en actions actuelles
+    const splitsOf = (id: string): SplitEvent[] =>
+      (splitRows ?? []).filter((s) => s.security_id === id).map((s) => ({ date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }));
     const held = new Map<string, number>();
-    for (const t of tx ?? []) held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? t.quantity : -t.quantity));
-    const users = new Set<string>([...held].filter(([, q]) => q > 0).map(([u]) => u));
+    for (const t of tx ?? []) {
+      const ratio = 1 / perShareFactorSince(splitsOf(t.security_id), t.trade_date);
+      held.set(t.user_id, (held.get(t.user_id) ?? 0) + (t.side === "achat" ? 1 : -1) * t.quantity * ratio);
+    }
+    const users = new Set<string>([...held].filter(([, q]) => Math.round(q * 1e6) / 1e6 > 0).map(([u]) => u));
     for (const w of watch ?? []) if (w.watchlists?.user_id) users.add(w.watchlists.user_id);
     const targets = [...users].filter((u) => allowed.has(u));
     if (!targets.length) continue;

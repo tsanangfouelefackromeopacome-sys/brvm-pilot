@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026 (nuit).
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -23,9 +23,13 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 
 ## À faire par Claude (prochaines étapes)
 
-1. **Après l'étape 3 de Roméo (e-mails)** : réactiver la confirmation d'inscription, puis rétablir
-   l'activation automatique d'un achat à la création du compte pour les adresses confirmées.
+1. **Sur décision de Roméo** (les e-mails fonctionnent depuis le 23 décembre 2026) : réactiver la
+   confirmation d'inscription par e-mail, puis rétablir l'activation automatique d'un achat à la création
+   du compte pour les adresses confirmées.
 2. **Après l'étape 5** : intégrer le logo.
+3. **Après l'étape 10** : poser la balise de vérification Google et envoyer le plan du site.
+4. **Grilles tarifaires des SGI** : ajouter chaque grille officielle dès qu'un document publié par la SGI
+   est disponible (EIC chargée ; les autres SGI ne publient pas leur grille en ligne).
 
 ## Application mobile (App Store et Play Store) — plan
 
@@ -50,6 +54,14 @@ Points d'attention :
 
 ## Fait récemment
 
+- **23 décembre 2026 (nuit, suite)** : portefeuille ajusté aux fractionnements d'actions. Les opérations
+  saisies avant un fractionnement sont converties en actions d'aujourd'hui au calcul (quantité × parité,
+  prix ÷ parité, montant payé inchangé ; saisies jamais modifiées) : positions, prix moyen, plus-values,
+  graphique d'évolution, fiche société, tableau de bord et contexte de l'assistant IA. Une vente de
+  280 Sonatel après le 26/10/2026 est acceptée pour 28 achetées avant. Repère « f » et note sous le tableau
+  des positions. Alertes « nouvelle publication » : détenteurs comptés après fractionnement. Vérification en
+  production de la lecture des avis de dividendes par l'IA : avis lus à chaque passage, taux d'IRVM
+  (12 %) et brut/net renseignés, les plus récents d'abord.
 - **23 décembre 2026 (nuit)** : frais de courtage calculés automatiquement et import de relevé par l'IA.
   Dans « Ajouter une transaction », la SGI (liste officielle AMF-UMOA, sigle accepté : « FGI », « EIC »…)
   et le tarif servent à pré-remplir les frais, toujours modifiables : 1) votre tarif enregistré (saisi ou lu
