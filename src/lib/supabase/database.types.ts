@@ -201,6 +201,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"broker_tariffs": {
+                  Row: {
+                    "buy_commission_pct": number,"effective_date": string | null,"market_actor_id": string,"market_fees_included": boolean,"min_commission": number | null,"note": string | null,"sell_commission_pct": number,"source_label": string,"source_url": string | null,"tax_pct": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "buy_commission_pct": number,"effective_date"?: string | null,"market_actor_id": string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"sell_commission_pct": number,"source_label": string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "buy_commission_pct"?: number,"effective_date"?: string | null,"market_actor_id"?: string,"market_fees_included"?: boolean,"min_commission"?: number | null,"note"?: string | null,"sell_commission_pct"?: number,"source_label"?: string,"source_url"?: string | null,"tax_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "broker_tariffs_market_actor_id_fkey"
+      columns: ["market_actor_id"]
+isOneToOne: true
+      referencedRelation: "market_actors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"brvm_videos": {
                   Row: {
                     "channel_id": string | null,"channel_title": string,"checked_at": string,"created_at": string,"description": string,"duration_seconds": number | null,"embeddable": boolean,"id": string,"is_founder": boolean,"published_at": string,"search": unknown,"source": string,"status": string,"theme": string,"theme_locked": boolean,"title": string,"updated_at": string,"youtube_id": string
@@ -430,6 +450,20 @@ isOneToOne: false
       referencedRelation: "securities"
       referencedColumns: ["id"]
     }
+                  ]
+                },"document_imports": {
+                  Row: {
+                    "created_at": string,"file_type": string,"id": string,"input_tokens": number | null,"kind": string,"lines": number | null,"output_tokens": number | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"file_type": string,"id"?: string,"input_tokens"?: number | null,"kind": string,"lines"?: number | null,"output_tokens"?: number | null,"status": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"file_type"?: string,"id"?: string,"input_tokens"?: number | null,"kind"?: string,"lines"?: number | null,"output_tokens"?: number | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"ebook_orders": {
                   Row: {
@@ -1256,6 +1290,26 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_broker_fees": {
+                  Row: {
+                    "broker_name": string,"buy_rate_pct": number,"created_at": string,"id": string,"is_default": boolean,"market_actor_id": string | null,"market_fees_included": boolean,"min_commission": number | null,"mode": string,"sell_rate_pct": number,"source": string,"tax_pct": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "broker_name": string,"buy_rate_pct": number,"created_at"?: string,"id"?: string,"is_default"?: boolean,"market_actor_id"?: string | null,"market_fees_included"?: boolean,"min_commission"?: number | null,"mode": string,"sell_rate_pct": number,"source": string,"tax_pct"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "broker_name"?: string,"buy_rate_pct"?: number,"created_at"?: string,"id"?: string,"is_default"?: boolean,"market_actor_id"?: string | null,"market_fees_included"?: boolean,"min_commission"?: number | null,"mode"?: string,"sell_rate_pct"?: number,"source"?: string,"tax_pct"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_broker_fees_market_actor_id_fkey"
+      columns: ["market_actor_id"]
+isOneToOne: false
+      referencedRelation: "market_actors"
       referencedColumns: ["id"]
     }
                   ]
