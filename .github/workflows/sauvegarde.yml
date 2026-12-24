@@ -1,0 +1,95 @@
+# Sauvegarde de la base BRVM PILOT (Supabase), chaque nuit.
+#
+# Le dépôt est public : la sauvegarde est chiffrée (AES-256, 7-Zip) avant d'être déposée, et rien
+# du contenu de la base n'est écrit dans le journal. Seul celui qui connaît la phrase secrète peut
+# l'ouvrir. Conservée 60 jours dans l'onglet Actions (rubrique « Artifacts » de chaque exécution).
+#
+# Deux secrets à créer une seule fois (Settings > Secrets and variables > Actions) :
+#   SUPABASE_DB_PASSWORD  mot de passe de la base (Supabase > Database > Settings)
+#   BACKUP_PASSPHRASE     phrase secrète de chiffrement, 20 caractères au minimum, à conserver
+# Marche à suivre complète et restauration : docs/SAUVEGARDES.md
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # chaque nuit à 3 h 17 UTC (heure d'Abidjan)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-base
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    name: Sauvegarde chiffrée
+    # Jamais dans une copie (fork) du dépôt
+    if: github.repository == 'tsanangfouelefackromeopacome-sys/brvm-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Connexion par le « Session pooler » de Supabase (les machines GitHub n'ont pas d'IPv6)
+      PROJECT_REF: oagjjrvdfbpknygpfely
+      POOLER_HOST: aws-0-eu-west-3.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_PASSWORD" ]; then echo "::error::Secret SUPABASE_DB_PASSWORD manquant (voir docs/SAUVEGARDES.md)."; exit 1; fi
+          if [ "${#PASSPHRASE}" -lt 20 ]; then echo "::error::Secret BACKUP_PASSPHRASE manquant ou trop court (20 caractères au minimum)."; exit 1; fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Outils (7-Zip, psql)
+        run: |
+          if ! command -v 7z >/dev/null || ! command -v psql >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full postgresql-client >/dev/null
+          fi
+
+      - name: Sauvegarder et chiffrer
+        id: sauvegarde
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          ENC="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$ENC"
+          export DB_URL="postgresql://postgres.${PROJECT_REF}:${ENC}@${POOLER_HOST}:5432/postgres"
+          OUT_DIR="$RUNNER_TEMP/sortie" bash scripts/sauvegarde-base.sh
+          ARCHIVE="$(ls "$RUNNER_TEMP"/sortie/*.7z)"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "nom=$(basename "$ARCHIVE" .7z)" >> "$GITHUB_OUTPUT"
+          echo "taille=$(stat -c %s "$ARCHIVE")" >> "$GITHUB_OUTPUT"
+
+      - name: Déposer la sauvegarde (60 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.sauvegarde.outputs.nom }}
+          path: ${{ steps.sauvegarde.outputs.archive }}
+          retention-days: 60
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Noter la sauvegarde dans l'application
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          NOM: ${{ steps.sauvegarde.outputs.nom }}
+          TAILLE: ${{ steps.sauvegarde.outputs.taille }}
+        run: |
+          set -euo pipefail
+          ENC="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$ENC"
+          # Variables psql (:'nom') : valeurs passées sans être collées dans la requête
+          echo "insert into public.backup_runs (archive, size_bytes) values (:'nom', :'taille'::bigint);" |
+            psql "postgresql://postgres.${PROJECT_REF}:${ENC}@${POOLER_HOST}:5432/postgres" -v ON_ERROR_STOP=1 -q \
+              -v nom="$NOM" -v taille="$TAILLE"
+          echo "Sauvegarde notée : $NOM"

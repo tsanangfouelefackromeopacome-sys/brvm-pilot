@@ -7,6 +7,7 @@ import { StatCard } from "@/components/common/stat-card";
 import { formatDateTime, formatFCFA, formatNumber } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { BACKUP_SETUP_HINT, backupStatus } from "@/lib/backups";
 
 export const metadata: Metadata = { title: "Administration" };
 
@@ -14,12 +15,14 @@ type Stats = Record<string, number>;
 
 export default async function AdminHomePage() {
   const supabase = await createClient();
-  const [{ data: raw, error }, logs, reviews, brokenLinks] = await Promise.all([
+  const [{ data: raw, error }, logs, reviews, brokenLinks, lastBackup] = await Promise.all([
     supabase.rpc("admin_stats"),
     supabase.from("admin_logs").select("id, action, entity_type, created_at, profiles(email)").order("created_at", { ascending: false }).limit(8),
     supabase.from("actor_reviews").select("actor_id", { count: "exact", head: true }).eq("status", "en_attente").not("comment", "is", null),
     supabase.from("market_actors").select("id", { count: "exact", head: true }).eq("is_active", true).eq("website_check_status", "erreur"),
+    supabase.from("backup_runs").select("ran_at, size_bytes").order("ran_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const backup = backupStatus(lastBackup.data ?? null);
   const s: Stats = { ...((raw ?? {}) as Stats), avis_a_relire: reviews.count ?? 0, liens_acteurs_en_panne: brokenLinks.count ?? 0 };
   const n = (k: string) => formatNumber(Number(s[k] ?? 0));
 
@@ -95,6 +98,28 @@ export default async function AdminHomePage() {
           </dl>
         </SectionCard>
       </div>
+
+      <SectionCard title="Sauvegarde de la base" description="Copie chiffrée de toute la base, chaque nuit, conservée 60 jours dans GitHub.">
+        {backup.statut === "absente" ? (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Aucune sauvegarde reçue pour le moment.</span> {BACKUP_SETUP_HINT}
+          </p>
+        ) : (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-xs font-medium",
+                backup.statut === "ok" ? "border border-positive/40 text-positive" : "border border-negative/40 text-negative",
+              )}
+            >
+              {backup.statut === "ok" ? "À jour" : "En retard"}
+            </span>
+            <span>
+              Dernière sauvegarde : {formatDateTime(backup.derniere)} · {formatNumber(Math.max(1, Math.round(backup.taille / 1024)))} Ko
+            </span>
+          </p>
+        )}
+      </SectionCard>
 
       <SectionCard
         title="Dernières opérations"

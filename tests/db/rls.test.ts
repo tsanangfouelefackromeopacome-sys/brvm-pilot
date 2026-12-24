@@ -116,6 +116,16 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     expect((await a.client.from("admin_logs").select("id").limit(1)).data).toEqual([]);
   });
 
+  it("journal des sauvegardes : ni un membre ni un visiteur ne le lisent ou ne l'écrivent", async () => {
+    const [a] = users;
+    await service.from("backup_runs").insert({ archive: `test-${suffix}`, size_bytes: 1 });
+    expect((await a.client.from("backup_runs").select("id")).data).toEqual([]);
+    expect((await anon.from("backup_runs").select("id")).data ?? []).toEqual([]);
+    expect((await a.client.from("backup_runs").insert({ archive: "faux", size_bytes: 1 })).error).not.toBeNull();
+    expect((await service.from("backup_runs").select("id").eq("archive", `test-${suffix}`)).data).toHaveLength(1);
+    await service.from("backup_runs").delete().eq("archive", `test-${suffix}`);
+  });
+
   it("les bonnes réponses des quiz ne sont jamais lisibles par un membre", async () => {
     const [a] = users;
     expect((await a.client.from("quiz_questions").select("correct_index").limit(1)).data).toEqual([]);

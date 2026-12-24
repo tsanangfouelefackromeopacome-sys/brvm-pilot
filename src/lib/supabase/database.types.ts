@@ -141,6 +141,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"backup_runs": {
+                  Row: {
+                    "archive": string,"id": number,"ran_at": string,"size_bytes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archive": string,"id"?: never,"ran_at"?: string,"size_bytes": number
+                  }
+                  Update: {
+                    "archive"?: string,"id"?: never,"ran_at"?: string,"size_bytes"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"bond_news": {
                   Row: {
                     "bond_id": string,"news_id": string
