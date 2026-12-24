@@ -45,6 +45,10 @@ ouvertes, et personne ne peut la retrouver pour vous.
    tapez la phrase secrète. Il contient `roles.sql`, `schema.sql`, `data.sql` et `LISEZMOI.txt`.
 
 Conseil : une fois par mois, téléchargez une sauvegarde et rangez-la sur une clé USB ou un disque.
+Copiez le fichier tel quel (le `.zip` ou le `.7z`) : il reste chiffré, donc sans danger si la clé est perdue.
+Pour vérifier la phrase secrète, ouvrez l'archive avec 7-Zip et regardez la liste des fichiers,
+**sans les extraire** : une fois extraits, `data.sql` et les autres sont lisibles par n'importe qui
+(comptes, portefeuilles des membres). Si vous les avez extraits, supprimez-les puis videz la corbeille.
 
 ## Restaurer (en cas de perte de la base)
 
