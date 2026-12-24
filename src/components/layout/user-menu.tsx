@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, FileDown, LogOut, ShieldCheck, UserCog } from "lucide-react";
+import { BadgeCheck, FileDown, LogOut, PlayCircle, ShieldCheck, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -59,6 +59,9 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => window.open(USER_GUIDE_PDF, "_blank", "noopener")}>
           <FileDown /> Guide d&apos;utilisation (PDF)
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/presentation")}>
+          <PlayCircle /> Présentation en vidéo
         </DropdownMenuItem>
         {role === "administrateur" && (
           <DropdownMenuItem onClick={() => router.push("/admin")}>

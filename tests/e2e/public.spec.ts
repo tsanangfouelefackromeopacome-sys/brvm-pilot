@@ -10,6 +10,26 @@ test.describe("Visiteur", () => {
     await expect(page.getByText(/ni une SGI/).first()).toBeVisible();
   });
 
+  test("la vidéo de présentation est sur l'accueil et sur sa page, avec un sommaire qui la lance", async ({ page, request }) => {
+    await page.goto("/");
+    const section = page.locator("#video");
+    await expect(section.getByRole("heading", { name: "Découvrez BRVM PILOT en 4 minutes" })).toBeVisible();
+    const video = section.locator("video");
+    await expect(video).toHaveAttribute("preload", "none");
+    await expect(video).toHaveAttribute("poster", "/media/brvm-pilot-presentation.jpg");
+    await expect(section.getByRole("button", { name: /Apprendre/ })).toBeVisible();
+
+    await page.goto("/presentation");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("BRVM PILOT en 4 minutes");
+    await expect(page.getByRole("button", { name: /Import de relevé par l'IA/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Télécharger la vidéo (MP4)" })).toHaveAttribute("href", "/media/brvm-pilot-presentation-1080p.mp4");
+
+    // Fichiers servis par morceaux (lecture et avance rapide sans tout télécharger).
+    const partial = await request.get("/media/brvm-pilot-presentation-720p.mp4", { headers: { Range: "bytes=0-1023" } });
+    expect(partial.status()).toBe(206);
+    expect(partial.headers()["content-type"]).toContain("video/mp4");
+  });
+
   test("les tarifs affichent les offres en FCFA avec l'achat sur la boutique", async ({ page }) => {
     await page.goto("/tarifs");
     await expect(page.getByText(/5\s?000/).first()).toBeVisible();
@@ -47,7 +67,7 @@ test.describe("Visiteur", () => {
 
   test("les pages publiques respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(120_000);
-    const pages = ["/", "/tarifs", "/ebook", "/contact", "/mentions-legales", "/conditions", "/confidentialite", "/connexion", "/inscription", "/mot-de-passe-oublie", "/lexique/dividende"];
+    const pages = ["/", "/presentation", "/tarifs", "/ebook", "/contact", "/mentions-legales", "/conditions", "/confidentialite", "/connexion", "/inscription", "/mot-de-passe-oublie", "/lexique/dividende"];
     expect(await problemesAccessibilite(page, pages)).toEqual([]);
   });
 

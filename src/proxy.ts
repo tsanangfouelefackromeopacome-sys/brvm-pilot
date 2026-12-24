@@ -19,6 +19,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Toutes les routes sauf les fichiers statiques, images et webhooks/cron (authentifiés autrement)
-    "/((?!_next/static|_next/image|favicon.ico|images/|api/cron|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|images/|media/|api/cron|api/webhooks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

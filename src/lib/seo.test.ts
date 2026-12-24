@@ -47,4 +47,15 @@ describe("plan du site", () => {
     expect(urls.some((u) => u.includes("admin"))).toBe(false);
     expect(entries.find((e) => e.url.endsWith("/lexique/dividende"))?.lastModified).toEqual(new Date("2026-12-01T10:00:00Z"));
   });
+
+  it("déclare la vidéo de présentation avec des adresses complètes", () => {
+    const entry = sitemapEntries(SITE, []).find((e) => e.url === `${SITE}/presentation`);
+    expect(entry?.videos).toHaveLength(1);
+    const video = entry!.videos![0];
+    expect(video.thumbnail_loc).toBe(`${SITE}/media/brvm-pilot-presentation.jpg`);
+    expect(video.content_loc).toBe(`${SITE}/media/brvm-pilot-presentation-1080p.mp4`);
+    expect(video.duration).toBe(238);
+    // Les autres pages n'ont pas de vidéo.
+    expect(sitemapEntries(SITE, []).filter((e) => e.videos).length).toBe(1);
+  });
 });

@@ -13,6 +13,7 @@ import { InspirationTeaser } from "@/components/marketing/inspiration-teaser";
 import { MarketOverview } from "@/components/marketing/market-overview";
 import { PricingGrid } from "@/components/marketing/pricing";
 import { SectionHeading } from "@/components/marketing/section-heading";
+import { VideoPresentation } from "@/components/marketing/video-presentation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { siteUrl } from "@/lib/site";
 import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
@@ -63,6 +64,7 @@ export default async function HomePage() {
     <>
       <JsonLd data={structuredData()} />
       <Hero />
+      <VideoPresentation />
       <BrvmPresentation />
       <MarketOverview indices={indices} quotes={quotes} lastSyncAt={source?.lastSyncAt ?? null} sourceName={source?.name} session={session} />
       <Features />

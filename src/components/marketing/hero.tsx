@@ -1,4 +1,4 @@
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -95,6 +95,11 @@ export function Hero() {
               Créer mon compte <ArrowRight />
             </Link>
           </div>
+          <p className="mt-4">
+            <Link href="#video" className="inline-flex items-center gap-2 text-sm font-medium text-gold-text hover:underline hover:underline-offset-2">
+              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (4 min)
+            </Link>
+          </p>
           <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-gold-text" aria-hidden />
             Plateforme éducative — ni SGI, ni conseiller en investissement agréé. Vos données restent privées.

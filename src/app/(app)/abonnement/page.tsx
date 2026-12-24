@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Clock, ExternalLink, FileDown } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, FileDown, PlayCircle } from "lucide-react";
 import Link from "next/link";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { PageHeader } from "@/components/common/page-header";
@@ -224,9 +224,14 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         </SectionCard>
 
         <SectionCard title="Guide d'utilisation" description="Toutes les fonctionnalités de l'application expliquées pas à pas, à garder sur votre téléphone.">
-          <a href={USER_GUIDE_PDF} download className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
-            <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 12 pages)
-          </a>
+          <div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+            <a href={USER_GUIDE_PDF} download className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
+              <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 15 pages)
+            </a>
+            <Link href="/presentation" className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
+              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (4 min)
+            </Link>
+          </div>
         </SectionCard>
       </div>
     </div>

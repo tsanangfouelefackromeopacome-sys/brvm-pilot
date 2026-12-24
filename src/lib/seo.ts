@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { PROTECTED_PREFIXES } from "@/lib/auth/routes";
+import { PRESENTATION_VIDEO } from "@/lib/presentation-video";
 
 /**
  * Référencement (robots.txt et plan du site).
@@ -12,6 +13,7 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: "w
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/tarifs", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ebook", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/presentation", priority: 0.8, changeFrequency: "monthly" },
   { path: "/lexique", priority: 0.7, changeFrequency: "weekly" },
   { path: "/contact", priority: 0.5, changeFrequency: "yearly" },
   { path: "/mentions-legales", priority: 0.3, changeFrequency: "yearly" },
@@ -67,6 +69,19 @@ export function sitemapEntries(siteUrl: string, terms: { slug: string; updated_a
       url: `${base}${page.path === "/" ? "" : page.path}`,
       changeFrequency: page.changeFrequency,
       priority: page.priority,
+      // Vidéo de présentation, pour qu'elle apparaisse dans les résultats vidéo des moteurs.
+      ...(page.path === "/presentation" && {
+        videos: [
+          {
+            title: PRESENTATION_VIDEO.title,
+            description: PRESENTATION_VIDEO.description,
+            thumbnail_loc: `${base}${PRESENTATION_VIDEO.poster}`,
+            content_loc: `${base}${PRESENTATION_VIDEO.hd}`,
+            duration: PRESENTATION_VIDEO.duration,
+            publication_date: PRESENTATION_VIDEO.publishedAt,
+          },
+        ],
+      }),
     })),
     ...terms
       .filter((t) => /^[a-z0-9-]{2,80}$/.test(t.slug))
