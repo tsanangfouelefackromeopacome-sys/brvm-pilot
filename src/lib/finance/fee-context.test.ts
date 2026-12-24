@@ -28,13 +28,13 @@ describe("resolveFeeSchedule", () => {
   });
 
   it("2. grille officielle de la SGI, prioritaire sur le taux déduit", () => {
-    expect(resolveFeeSchedule("EIC", src)).toMatchObject({ origin: "officiel", label: "grille officielle de EIC", sourceUrl: "https://exemple.org/grille.pdf" });
+    expect(resolveFeeSchedule("EIC", src)).toMatchObject({ origin: "officiel", label: "la grille officielle de EIC", sourceUrl: "https://exemple.org/grille.pdf" });
   });
 
   it("2 bis. un plafond homologué cède la place au taux réellement payé", () => {
     expect(resolveFeeSchedule("NSIA Capital", src)).toMatchObject({ origin: "deduit", schedule: { buyPct: 0.85, sellPct: 0.9 } });
     const withoutTrades = { ...src, deduced: [] };
-    expect(resolveFeeSchedule("NSIA Capital", withoutTrades)).toMatchObject({ origin: "officiel", label: "plafond homologué de SGI NSIA CAPITAL" });
+    expect(resolveFeeSchedule("NSIA Capital", withoutTrades)).toMatchObject({ origin: "officiel", label: "le plafond homologué de SGI NSIA CAPITAL" });
   });
 
   it("grille publiée retrouvée quel que soit le tarif utilisé pour le calcul", () => {
@@ -44,7 +44,7 @@ describe("resolveFeeSchedule", () => {
   });
 
   it("3. taux déduit des opérations (même taux à la vente s'il n'y en a pas)", () => {
-    expect(resolveFeeSchedule("hudson", src)).toMatchObject({ origin: "deduit", schedule: { mode: "global", buyPct: 1.2, sellPct: 1.2 }, label: "déduit de vos 3 opérations chez HUDSON & CIE" });
+    expect(resolveFeeSchedule("hudson", src)).toMatchObject({ origin: "deduit", schedule: { mode: "global", buyPct: 1.2, sellPct: 1.2 }, label: "le taux de vos 3 opérations chez HUDSON & CIE" });
   });
 
   it("rien sans SGI ou pour une SGI inconnue", () => {

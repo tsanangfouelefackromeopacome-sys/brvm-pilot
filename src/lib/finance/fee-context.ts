@@ -41,7 +41,7 @@ export function resolveFeeSchedule(brokerInput: string | null | undefined, src: 
   const official = actor ? src.official[actor.id] : undefined;
   const d = src.deduced.find((x) => x.key === actor?.id || x.key === key);
   if (official && !(official.isMax && d)) {
-    return { schedule: official.schedule, origin: "officiel", label: official.isMax ? `plafond homologué de ${short}` : `grille officielle de ${short}`, sourceUrl: official.sourceUrl };
+    return { schedule: official.schedule, origin: "officiel", label: official.isMax ? `le plafond homologué de ${short}` : `la grille officielle de ${short}`, sourceUrl: official.sourceUrl };
   }
   if (d) {
     const buy = d.buyPct ?? d.sellPct!;
@@ -49,7 +49,7 @@ export function resolveFeeSchedule(brokerInput: string | null | undefined, src: 
     return {
       schedule: { mode: "global", buyPct: buy, sellPct: sell, minCommission: null, taxPct: 0 },
       origin: "deduit",
-      label: `déduit de ${d.count > 1 ? `vos ${d.count} opérations` : "votre opération"} chez ${short}`,
+      label: `le taux de ${d.count > 1 ? `vos ${d.count} opérations` : "votre opération"} chez ${short}`,
     };
   }
   return null;

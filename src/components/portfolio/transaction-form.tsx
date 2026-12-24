@@ -239,7 +239,7 @@ export function TransactionForm({
                 )}
               </p>
             ) : resolved ? (
-              <p>Tarif {resolved.label} trouvé : saisissez la quantité et le prix pour calculer les frais.</p>
+              <p>Tarif trouvé ({resolved.label}) : saisissez la quantité et le prix pour calculer les frais.</p>
             ) : (
               <p>
                 {broker?.trim() ? "Aucun tarif connu pour cette SGI." : "Indiquez votre SGI pour calculer les frais automatiquement."} Les commissions BRVM ({MARKET_FEES.brvmPct.toLocaleString("fr-FR")} %) et DC/BR (
