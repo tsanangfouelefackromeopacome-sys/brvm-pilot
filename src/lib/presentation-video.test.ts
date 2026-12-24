@@ -18,8 +18,9 @@ describe("vidéo de présentation", () => {
     expect(formatTimestamp(72.8)).toBe("1:12");
     expect(formatTimestamp(210.1)).toBe("3:30");
     expect(chapterAt(PRESENTATION_CHAPTERS, 0)).toBe(0);
-    expect(PRESENTATION_CHAPTERS[chapterAt(PRESENTATION_CHAPTERS, 80)].label).toBe("Frais de courtage automatiques");
-    expect(PRESENTATION_CHAPTERS[chapterAt(PRESENTATION_CHAPTERS, 237)].label).toBe("Les formules");
+    expect(PRESENTATION_CHAPTERS[chapterAt(PRESENTATION_CHAPTERS, 66)].label).toBe("Bilans en image");
+    expect(PRESENTATION_CHAPTERS[chapterAt(PRESENTATION_CHAPTERS, 90)].label).toBe("Frais de courtage automatiques");
+    expect(PRESENTATION_CHAPTERS[chapterAt(PRESENTATION_CHAPTERS, 250)].label).toBe("Les formules");
   });
 
   it("les fichiers (1080p, 720p, aperçu) existent dans public et restent légers", () => {
