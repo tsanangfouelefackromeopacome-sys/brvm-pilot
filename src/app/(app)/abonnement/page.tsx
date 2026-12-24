@@ -226,7 +226,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         <SectionCard title="Guide d'utilisation" description="Toutes les fonctionnalités de l'application expliquées pas à pas, à garder sur votre téléphone.">
           <div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
             <a href={USER_GUIDE_PDF} download className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
-              <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 15 pages)
+              <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 17 pages)
             </a>
             <Link href="/presentation" className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
               <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (4 min)
