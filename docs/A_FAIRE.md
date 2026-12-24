@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 2026 (nuit, fin).
+Liste tenue à jour au fil du travail. Dernière mise à jour : 24 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -16,7 +16,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 | 8 | **Essai sur téléphone** des notifications | Vérifier le « Bilan de la séance » du soir et la citation du matin (photo, image, page de la citation) | Profil et paramètres > « Activer sur cet appareil », puis « Envoyer un essai » |
 | 9 | **Chariow : faire un vrai achat d'essai** (Pulse vérifié le 23 décembre 2026 : bonne adresse, événement « Vente réussie », les 3 produits cochés — « MON ABONNEMENT - BRVM PILOT » = Essentiel `prd_84ej17`, « La BRVM pour les NULS » = Premium `prd_zdl29x`, « TON PARCOURS COMMENCE ICI ! » = Accompagnement `prd_m9s4lf` ; 4 pulses test bien reçus) | Confirmer l'activation automatique de bout en bout | Acheter l'Essentiel avec l'adresse d'un compte BRVM PILOT déjà créé ; vérifier « Accès activé » dans Administration > Paiements |
 | 14 | **Message au support Chariow** : le 23 décembre 2026, « Récupérer les ventes de la boutique » a confirmé que le pare-feu de Chariow (Cloudflare) bloque les serveurs de BRVM PILOT (« Sorry, you have been blocked », erreur 403) | Sans levée du blocage : pas de vérification automatique des numéros de commande ni de récupération des ventes manquées (les notifications Pulse, elles, fonctionnent) | Support Chariow (message prêt dans la conversation) ; puis recliquer sur « Récupérer les ventes de la boutique » |
-| 10 | **Google Search Console** et **Bing Webmaster Tools** | Faire connaître le site aux moteurs plus vite (plan du site, adresses canoniques et données structurées prêts) | search.google.com/search-console : « Préfixe de l'URL » `https://www.brvmpilot.com`, méthode « Balise HTML » : donner le code à Claude (ou Vercel : `GOOGLE_SITE_VERIFICATION`), puis Sitemaps > `sitemap.xml`. Bing : importer depuis Search Console |
+| 10 | **Google Search Console** : code reçu le 24 décembre 2026, balise HTML posée sur le site (Vercel : `GOOGLE_SITE_VERIFICATION`). Reste à cliquer sur « Valider », puis à envoyer le plan du site. Si la propriété est de type « Domaine », ajouter aussi l'enregistrement TXT `google-site-verification=…` dans Vercel > Domains > brvmpilot.com (Claude n'a pas le droit de modifier le DNS) | Faire connaître le site aux moteurs plus vite | search.google.com/search-console : « Valider », puis Sitemaps > `sitemap.xml`. Bing Webmaster Tools : importer depuis Search Console |
 | 13 | **Produit Chariow « Essentiel » à 1 500 FCFA** : fait le 23 décembre 2026 (`prd_84ej17`, description corrigée, offre active) | — | Administration > Paiements pour changer le prix ou le lien |
 | 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute les sauvegardes quotidiennes | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
 | 12 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
@@ -24,8 +24,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 23 décembre 202
 ## À faire par Claude (prochaines étapes)
 
 1. **Après l'étape 5** : intégrer le logo.
-2. **Après l'étape 10** : poser la balise de vérification Google et envoyer le plan du site.
-3. **Grilles tarifaires des SGI** : 36 SGI sur 40 ont leur grille. Manquent Everest Finance, Oragroup
+2. **Grilles tarifaires des SGI** : 36 SGI sur 40 ont leur grille. Manquent Everest Finance, Oragroup
    Securities, United Capital for Africa et Global Capital : les ajouter dès que leur décision est publiée
    (la veille du lundi et du jeudi les repère) ou qu'un document de la SGI est transmis.
 
