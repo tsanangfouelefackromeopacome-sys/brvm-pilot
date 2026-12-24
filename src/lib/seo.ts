@@ -61,8 +61,12 @@ export function robotsFor(requestHost: string | null, siteUrl: string): Metadata
   };
 }
 
-/** Plan du site : pages publiques puis définitions publiées du lexique. */
-export function sitemapEntries(siteUrl: string, terms: { slug: string; updated_at: string }[]): MetadataRoute.Sitemap {
+/** Plan du site : pages publiques, définitions publiées du lexique, puis bilans du marché publiés. */
+export function sitemapEntries(
+  siteUrl: string,
+  terms: { slug: string; updated_at: string }[],
+  reports: { slug: string; kind: string; updated_at: string }[] = [],
+): MetadataRoute.Sitemap {
   const base = siteUrl.replace(/\/$/, "");
   return [
     ...PUBLIC_PAGES.map((page) => ({
@@ -90,6 +94,14 @@ export function sitemapEntries(siteUrl: string, terms: { slug: string; updated_a
         lastModified: new Date(t.updated_at),
         changeFrequency: "monthly" as const,
         priority: 0.6,
+      })),
+    ...reports
+      .filter((r) => /^(seance-\d{4}-\d{2}-\d{2}|mois-\d{4}-\d{2})$/.test(r.slug))
+      .map((r) => ({
+        url: `${base}/partage/bilan/${r.slug}`,
+        lastModified: new Date(r.updated_at),
+        changeFrequency: "monthly" as const,
+        priority: r.kind === "mois" ? 0.7 : 0.5,
       })),
   ];
 }

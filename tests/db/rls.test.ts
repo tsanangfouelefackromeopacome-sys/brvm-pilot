@@ -126,6 +126,31 @@ describe.skipIf(!isLocal || !publishableKey || !secretKey)("RLS et droits (base 
     await service.from("backup_runs").delete().eq("archive", `test-${suffix}`);
   });
 
+  it("bilans du marché : lecture des seuls bilans publiés, aucune écriture par un membre ou un visiteur", async () => {
+    const [a] = users;
+    const day = `2001-01-${String(10 + Math.floor(Math.random() * 18)).padStart(2, "0")}`;
+    const base = { kind: "seance", period_start: day, period_end: day, title: "Bilan de test", summary: "Résumé de test suffisamment long.", data: { v: 1 } };
+    const { error } = await service.from("market_reports").insert([
+      { ...base, slug: `seance-${day}`, status: "publie" },
+      { ...base, slug: `seance-${day.replace("2001", "2002")}`, period_start: day.replace("2001", "2002"), period_end: day.replace("2001", "2002"), status: "masque" },
+    ]);
+    expect(error).toBeNull();
+    try {
+      const slugs = [`seance-${day}`, `seance-${day.replace("2001", "2002")}`];
+      for (const client of [anon, a.client]) {
+        const { data } = await client.from("market_reports").select("slug").in("slug", slugs);
+        expect(data).toEqual([{ slug: `seance-${day}` }]);
+      }
+      expect((await a.client.from("market_reports").insert({ ...base, slug: "seance-2003-01-01", period_start: "2003-01-01", period_end: "2003-01-01" })).error).not.toBeNull();
+      expect((await anon.from("market_reports").insert({ ...base, slug: "seance-2003-01-02", period_start: "2003-01-02", period_end: "2003-01-02" })).error).not.toBeNull();
+      await a.client.from("market_reports").update({ title: "Piraté" }).eq("slug", `seance-${day}`);
+      await a.client.from("market_reports").delete().eq("slug", `seance-${day}`);
+      expect((await service.from("market_reports").select("title").eq("slug", `seance-${day}`).single()).data).toEqual({ title: "Bilan de test" });
+    } finally {
+      await service.from("market_reports").delete().like("slug", "seance-200%");
+    }
+  });
+
   it("les bonnes réponses des quiz ne sont jamais lisibles par un membre", async () => {
     const [a] = users;
     expect((await a.client.from("quiz_questions").select("correct_index").limit(1)).data).toEqual([]);

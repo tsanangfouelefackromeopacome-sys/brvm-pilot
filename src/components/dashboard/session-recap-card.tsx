@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { DemoBadge } from "@/components/common/demo-notice";
 import { Trend } from "@/components/common/trend";
@@ -34,11 +34,14 @@ export function SessionRecapCard({
   recap,
   hasHoldings,
   term,
+  reportHref,
   footer,
 }: {
   recap: SessionRecap;
   hasHoldings: boolean;
   term: { term: string; slug: string; simple_definition: string } | null;
+  /** Bilan en image de la séance, s'il est publié */
+  reportHref?: string | null;
   footer?: React.ReactNode;
 }) {
   if (!recap.sessionDate) return null;
@@ -54,6 +57,11 @@ export function SessionRecapCard({
           <p className="mt-0.5 text-xs text-muted-foreground first-letter:uppercase">{formatDateLong(recap.sessionDate)}</p>
         </div>
         {recap.isDemo && <DemoBadge label="Cours fictifs" />}
+        {reportHref && (
+          <Link href={reportHref} className="inline-flex items-center gap-1.5 rounded-lg border border-gold/40 bg-gold-soft/50 px-2.5 py-1 text-xs font-medium text-gold-text hover:bg-gold-soft">
+            <ImageIcon className="size-3.5" aria-hidden /> Voir le bilan en image
+          </Link>
+        )}
       </header>
 
       <div className="grid gap-5 p-4 sm:p-5 md:grid-cols-2">

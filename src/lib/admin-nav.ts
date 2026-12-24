@@ -9,6 +9,7 @@ export const ADMIN_NAV = [
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/inspiration", label: "Inspiration" },
   { href: "/admin/actualites", label: "Actualités" },
+  { href: "/admin/bilans", label: "Bilans du marché" },
   { href: "/admin/academie", label: "Académie" },
   { href: "/admin/videotheque", label: "Vidéothèque" },
   { href: "/admin/ebook", label: "Ebook" },

@@ -111,12 +111,16 @@ function signedPct(value: number) {
  * Texte de la notification du soir : générique (identique pour tous),
  * le détail personnel se lit sur le tableau de bord.
  */
-export function recapNotificationBody(recap: SessionRecap, index?: { name: string; changePct: number | null } | null): string {
+export function recapNotificationBody(
+  recap: SessionRecap,
+  index?: { name: string; changePct: number | null } | null,
+  cta = "Touchez pour voir le bilan et votre portefeuille.",
+): string {
   const parts: string[] = [];
   if (index && index.changePct != null) parts.push(`${index.name} ${signedPct(index.changePct)}.`);
   const breadth = [`${recap.up} hausse${recap.up > 1 ? "s" : ""}`, `${recap.down} baisse${recap.down > 1 ? "s" : ""}`];
   parts.push(`${breadth.join(", ")}.`);
   if (recap.topGainer) parts.push(`En tête : ${recap.topGainer.symbol} ${signedPct(recap.topGainer.changePct)}.`);
-  parts.push("Touchez pour voir le bilan et votre portefeuille.");
+  parts.push(cta);
   return parts.join(" ");
 }

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { trackEventAction } from "@/server/actions/events";
 import { toggleFavoriteAction } from "@/server/actions/favorites";
 
-type EntityType = "inspiration_post" | "quote" | "glossary_term" | "lesson" | "news_article";
+type EntityType = "inspiration_post" | "quote" | "glossary_term" | "lesson" | "news_article" | "market_report";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -37,6 +37,7 @@ export function ContentActions({
   text,
   shareUrl,
   isFavorite,
+  showFavorite = true,
   className,
 }: {
   entityType: EntityType;
@@ -44,6 +45,8 @@ export function ContentActions({
   text: string;
   shareUrl?: string;
   isFavorite?: boolean;
+  /** Bouton « favori » (absent pour les contenus qui ne se mettent pas en favori) */
+  showFavorite?: boolean;
   className?: string;
 }) {
   const [pending, startTransition] = useTransition();
@@ -54,7 +57,8 @@ export function ContentActions({
   const toggleFav = () =>
     startTransition(async () => {
       setFav(!fav);
-      const res = await toggleFavoriteAction({ entityType, entityId });
+      // Les bilans du marché ne se mettent pas en favori (bouton masqué)
+      const res = await toggleFavoriteAction({ entityType: entityType as Exclude<EntityType, "market_report">, entityId });
       if (!res.ok) toast.error(res.error);
       else toast.success(res.data?.favorite ? "Ajouté à vos favoris" : "Retiré de vos favoris");
     });
@@ -85,9 +89,11 @@ export function ContentActions({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <button type="button" className={cn(btn, fav && "border-gold/50 text-gold-text")} onClick={toggleFav} disabled={pending} aria-pressed={fav}>
-        <Heart className={cn("size-3.5", fav && "fill-current")} aria-hidden /> {fav ? "Favori" : "Ajouter aux favoris"}
-      </button>
+      {showFavorite && (
+        <button type="button" className={cn(btn, fav && "border-gold/50 text-gold-text")} onClick={toggleFav} disabled={pending} aria-pressed={fav}>
+          <Heart className={cn("size-3.5", fav && "fill-current")} aria-hidden /> {fav ? "Favori" : "Ajouter aux favoris"}
+        </button>
+      )}
       <button type="button" className={btn} onClick={copy}>
         {copied ? <Check className="size-3.5 text-positive" aria-hidden /> : <Copy className="size-3.5" aria-hidden />} Copier
       </button>

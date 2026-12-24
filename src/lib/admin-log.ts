@@ -51,6 +51,12 @@ const ACTIONS: Record<string, string> = {
   videotheque_parcours_active: "Vidéothèque : parcours réaffiché",
   videotheque_parcours_suspendu: "Vidéothèque : parcours suspendu",
   videotheque_parcours_supprime: "Vidéothèque : parcours retiré",
+  bilan_modifie: "Bilan du marché : texte corrigé",
+  bilan_masque: "Bilan du marché masqué",
+  bilan_affiche: "Bilan du marché affiché",
+  bilan_regenere: "Bilan du marché régénéré",
+  bilan_mois_prepare: "Bilan du mois préparé",
+  bilan_notifie: "Bilan du mois envoyé aux membres",
 };
 
 export function adminActionLabel(action: string): string {

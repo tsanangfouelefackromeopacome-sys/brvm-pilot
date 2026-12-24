@@ -5,7 +5,7 @@ test.describe("Membre", () => {
   test("les pages de l'espace membre respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(240_000);
     const pages = [
-      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/ma-selection", "/portefeuille", "/portefeuille/importer", "/dividendes",
+      "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/marche/bilans", "/ma-selection", "/portefeuille", "/portefeuille/importer", "/dividendes",
       "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
       "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
@@ -50,6 +50,17 @@ test.describe("Membre", () => {
     await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
     await page.goto("/marche/opcvm/Pas%20valide");
     await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+  });
+
+  test("les bilans en image ont leur onglet dans le marché ; un bilan inconnu mène à la page introuvable", async ({ page }) => {
+    await page.goto("/marche/bilans");
+    const tabs = page.getByRole("navigation", { name: "Rubriques du marché" });
+    await expect(tabs.getByRole("link", { name: "Bilans en image" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Bilans des séances" })).toBeVisible();
+    for (const path of ["/marche/bilans/seance-1999-01-04", "/marche/bilans/pas-valide", "/partage/bilan/mois-1999-01"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+    }
   });
 
   test("le bilan de la séance s'affiche sur le tableau de bord, les notifications du soir se règlent dans le profil", async ({ page }) => {

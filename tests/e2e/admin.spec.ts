@@ -7,7 +7,7 @@ test.describe("Administrateur", () => {
   test("les pages d'administration respectent les règles d'accessibilité WCAG AA (thèmes sombre et clair)", async ({ page }) => {
     test.setTimeout(180_000);
     const pages = [
-      "/admin", "/admin/utilisateurs", "/admin/paiements", "/admin/messages", "/admin/avis", "/admin/acteurs", "/admin/actualites",
+      "/admin", "/admin/utilisateurs", "/admin/paiements", "/admin/messages", "/admin/avis", "/admin/acteurs", "/admin/actualites", "/admin/bilans",
       "/admin/sources", "/admin/inspiration", "/admin/inspiration/citations", "/admin/inspiration/lexique", "/admin/inspiration/videos",
       "/admin/academie", "/admin/ebook", "/admin/videotheque", "/admin/notifications", "/admin/journal",
     ];

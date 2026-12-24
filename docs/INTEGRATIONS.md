@@ -95,6 +95,9 @@ Fonctionnement (`src/server/jobs/boc-import.ts`) :
    données financières et publications de démonstration) sont supprimées pour ne pas mélanger les
    historiques.
 6. Notification « Bilan de la séance » à chaque membre qui l'a activée (application + téléphone).
+   Elle ouvre le **bilan en image** de la séance (`/marche/bilans/seance-AAAA-MM-JJ`), créé à ce
+   moment et mis à jour avec les chiffres officiels dès l'arrivée du BOC (voir « Bilans du marché en
+   image » ci-dessous).
 
 Gestion des cas particuliers, consignés dans Admin > Sources (journal des 300 dernières tentatives) :
 
@@ -455,3 +458,31 @@ par l'éditeur avant la mise en ligne ». Ces informations ne sont jamais devin�
 
 Les liens TikTok, WhatsApp et Facebook de la page Contact sont définis dans `src/lib/legal.ts`
 (`COMMUNITY_LINKS`).
+
+## Bilans du marché en image
+
+Tables et fichiers : `market_reports` (migration `20270101000600_bilans_marche.sql`),
+`src/lib/market/reports.ts` (calculs et textes, sans accès réseau), `src/server/jobs/market-reports.ts`
+(lecture des données, enregistrement, notification), `src/server/report-card.tsx` (image).
+
+- **Séance** : avec la notification du soir (`announceSessionRecap`), puis rattrapage chaque matin des
+  45 derniers jours (bilans manquants ou restés provisoires alors que le BOC est arrivé). Chiffres
+  provisoires de brvm.org d'abord, remplacés par ceux du BOC.
+- **Mois** : tâche du matin, à partir du 3 du mois suivant, dès que le BOC de la dernière séance du
+  mois est importé (au plus tard le 5 avec les chiffres disponibles, signalés « provisoires », puis
+  mis à jour sans nouvelle notification à l'arrivée du BOC). Variation d'un titre : dernier cours du
+  mois / dernier cours du mois précédent, fractionnements compris.
+- **Séance manquante** : si le cours de veille d'une séance ne correspond pas à la clôture de la
+  séance précédente enregistrée, une séance a eu lieu sans être dans les données (BOC non publié par
+  la BRVM). Elle est comptée dans le nombre de séances et signalée : les totaux d'échanges ne
+  l'incluent pas. Les variations du mois restent exactes.
+- **Texte du mois** : rédigé par l'IA (`AI_MODEL`) à partir des seuls chiffres déjà formatés et des
+  publications officielles du mois (identifiant, date, titre). Contrôle avant publication : JSON
+  valide, longueurs, aucun nombre absent des données fournies, aucune formulation de conseil, faits
+  marquants choisis parmi les publications fournies. Une nouvelle tentative, puis texte type.
+- **Partage** : image `/api/bilans/[slug]/image.png` (1080 × 1350, publique pour les bilans publiés,
+  `?v=` versionnée, `?telecharger=1`), page publique `/partage/bilan/[slug]` (aperçu du lien avec
+  l'image), présente dans le plan du site.
+- **Administration** (`/admin/bilans`) : corriger le texte (il n'est plus remplacé automatiquement),
+  masquer, régénérer, préparer et envoyer le bilan du mois.
+

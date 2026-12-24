@@ -19,6 +19,7 @@ import { requireUser } from "@/lib/auth/session";
 import { displayAuthor, NEWS_CATEGORY_LABEL, PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { expectedDividendIncome } from "@/lib/finance/dividends";
 import { sharesAsOf } from "@/lib/finance/splits";
+import { dailySlug } from "@/lib/market/reports";
 import { buildSessionRecap } from "@/lib/market/session-recap";
 import { formatDate, formatDateLong, formatFCFA, formatNumber, todayISO } from "@/lib/format";
 import {
@@ -34,6 +35,7 @@ import {
 import { getDividendAnnouncements, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getIndices, getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchlist } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, toTrades } from "@/server/queries/portfolio";
+import { getReport } from "@/server/queries/reports";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -76,6 +78,8 @@ export default async function DashboardPage() {
   // Bilan de la dernière séance (cible de la notification du soir)
   const holdings = summary.positions.filter((p) => p.quantity > 0);
   const recap = buildSessionRecap(quotes, holdings, watchlist.securityIds);
+  // Bilan en image de la séance affichée (lien seulement s'il existe et qu'il est publié)
+  const recapReport = recap.sessionDate && !recap.isDemo ? await getReport(dailySlug(recap.sessionDate)) : null;
   const term = glossary.length ? glossary[dayNumber(today) % glossary.length] : null;
 
   // Prochain dividende concernant un titre détenu (sinon prochain du marché)
@@ -130,7 +134,13 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
-          <SessionRecapCard recap={recap} hasHoldings={holdings.length > 0} term={term} footer={<PushToggle variant="compact" />} />
+          <SessionRecapCard
+            recap={recap}
+            hasHoldings={holdings.length > 0}
+            term={term}
+            reportHref={recapReport?.status === "publie" ? `/marche/bilans/${recapReport.slug}` : null}
+            footer={<PushToggle variant="compact" />}
+          />
 
           <div className="grid gap-3 sm:grid-cols-3">
             {indices.map((i) => (

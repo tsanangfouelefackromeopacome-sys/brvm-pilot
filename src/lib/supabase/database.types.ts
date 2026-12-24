@@ -829,6 +829,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"market_reports": {
+                  Row: {
+                    "ai_generated": boolean,"created_at": string,"data": NonNullable<Json>,"edited_by": string | null,"id": string,"kind": string,"notified_at": string | null,"period_end": string,"period_start": string,"provisional": boolean,"slug": string,"status": string,"summary": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_generated"?: boolean,"created_at"?: string,"data": NonNullable<Json>,"edited_by"?: string | null,"id"?: string,"kind": string,"notified_at"?: string | null,"period_end": string,"period_start": string,"provisional"?: boolean,"slug": string,"status"?: string,"summary": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "ai_generated"?: boolean,"created_at"?: string,"data"?: NonNullable<Json>,"edited_by"?: string | null,"id"?: string,"kind"?: string,"notified_at"?: string | null,"period_end"?: string,"period_start"?: string,"provisional"?: boolean,"slug"?: string,"status"?: string,"summary"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "market_reports_edited_by_fkey"
+      columns: ["edited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"market_sessions": {
                   Row: {
                     "boc_number": number | null,"bond_capitalisation": number | null,"bond_lines": number | null,"bond_status": string | null,"bond_traded_value": number | null,"bond_volume": number | null,"capitalisation": number | null,"capitalisation_change_pct": number | null,"down_count": number | null,"flat_count": number | null,"fund_lines": number | null,"fund_status": string | null,"imported_at": string,"listed_count": number | null,"market_net_yield": number | null,"market_per": number | null,"session_date": string,"sgi_count": number | null,"source_id": string | null,"source_url": string | null,"traded_count": number | null,"traded_value": number | null,"up_count": number | null,"volume": number | null

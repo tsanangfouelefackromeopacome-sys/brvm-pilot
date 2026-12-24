@@ -251,6 +251,12 @@ Décision du fondateur (décembre 2026) : ne garder que ce qui est automatique, 
 - **Telegram** : gratuit et automatisable, mais reporté. Il n'aurait rien à publier tant que les cours
   réels manquent, et la rediffusion publique dépend des termes de la licence BRVM.
 - Aucune notification n'est envoyée avec des données de démonstration.
+- **Bilan en image** (demande du fondateur, décembre 2026) : la notification du soir ouvre une image
+  du bilan de la séance, à télécharger ou partager, avec un résumé. Chaque mois, 3 à 5 jours après
+  la dernière séance, un bilan du mois (top 5 et flop 5, indices, échanges, faits marquants) avec un
+  texte rédigé par l'IA et contrôlé. Format portrait 1080 × 1350 (statuts WhatsApp, Facebook,
+  Instagram). Phrases et mise en page propres à BRVM PILOT ; les sites cités en exemple servent
+  seulement d'inspiration. Chiffres uniquement issus du BOC ou des cours publiés par la BRVM.
 
 ## Inscription sans confirmation par e-mail (phase de test)
 

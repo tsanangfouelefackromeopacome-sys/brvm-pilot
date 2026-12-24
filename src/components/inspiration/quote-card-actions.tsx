@@ -24,10 +24,25 @@ const noop = () => () => {};
  * WhatsApp, groupes…) quand le téléphone le permet. Le bouton de partage
  * n'apparaît que si le navigateur sait partager une image.
  */
-export function QuoteCardActions({ quoteId, imagePath, downloadPath, fileName, className }: { quoteId: string; imagePath: string; downloadPath: string; fileName: string; className?: string }) {
+export function QuoteCardActions({
+  quoteId,
+  entityType = "quote",
+  imagePath,
+  downloadPath,
+  fileName,
+  className,
+}: {
+  /** Identifiant du contenu partagé (citation ou bilan du marché) */
+  quoteId: string;
+  entityType?: "quote" | "market_report";
+  imagePath: string;
+  downloadPath: string;
+  fileName: string;
+  className?: string;
+}) {
   const shareable = useSyncExternalStore(noop, canShareImages, () => false);
   const [sharing, setSharing] = useState(false);
-  const track = () => void trackEventAction({ eventType: "partage", entityType: "quote", entityId: quoteId });
+  const track = () => void trackEventAction({ eventType: "partage", entityType, entityId: quoteId });
 
   const share = async () => {
     setSharing(true);
