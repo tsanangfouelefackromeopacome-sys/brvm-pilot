@@ -95,6 +95,16 @@ describe("liste publique des bulletins", () => {
     expect(entries.map((e) => e.date)).toContain("2026-12-01");
     expect(entries.every((e) => e.url.startsWith("https://www.brvm.org/sites/default/files/boc_"))).toBe(true);
   });
+  it("se fie au nom du fichier quand le titre de la BRVM porte une autre date", () => {
+    // Cas réel du 22/12/2026 : titre « 21 Novembre 2026 » pour le fichier du 21 décembre
+    const html = `<table><tr class="odd views-row-first"><td class="views-field views-field-title">
+            Bulletin Officiel de la Cote du 21 Novembre 2026          </td><td><a href="https://www.brvm.org/sites/default/files/boc_20261221_2.pdf" class="btn-download">Télécharger</a></td></tr>
+      <tr><td>Bulletin Officiel de la Cote du 18 Décembre 2026 </td><td><a href="https://www.brvm.org/sites/default/files/boc_20261218.pdf">x</a></td></tr></table>`;
+    expect(parseBocListing(html)).toEqual([
+      { date: "2026-12-21", url: "https://www.brvm.org/sites/default/files/boc_20261221_2.pdf", title: "Bulletin Officiel de la Cote du 21 Décembre 2026" },
+      { date: "2026-12-18", url: "https://www.brvm.org/sites/default/files/boc_20261218.pdf", title: "Bulletin Officiel de la Cote du 18 Décembre 2026" },
+    ]);
+  });
   it("ignore les liens hors du site officiel", () => {
     const html = `<table><tr><td>Bulletin Officiel de la Cote du 9 Décembre 2026 </td><td><a href="https://exemple.com/boc_20261209.pdf">x</a></td></tr></table>`;
     expect(parseBocListing(html)).toEqual([]);

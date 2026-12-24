@@ -15,6 +15,8 @@ export function bocVersion(url: string | null | undefined): number {
   return m[1] ? Number(m[1]) : 1;
 }
 
+const FR_MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
 export interface BocListingEntry {
   date: string;
   url: string;
@@ -24,7 +26,9 @@ export interface BocListingEntry {
 /**
  * Lit la page publique « Bulletins Officiels de la Cote » : une ligne par bulletin,
  * avec son titre (« Bulletin Officiel de la Cote du 9 Décembre 2026 ») et son lien PDF.
- * La date retenue est celle du titre ; elle doit concorder avec le nom du fichier.
+ * La date retenue est celle du nom du fichier (boc_AAAAMMJJ), qui fait foi : la BRVM se
+ * trompe parfois dans le titre (« 21 Novembre » pour le fichier boc_20261221_2.pdf).
+ * La date imprimée dans le PDF est de toute façon contrôlée avant tout enregistrement.
  */
 export function parseBocListing(html: string): BocListingEntry[] {
   const entries = new Map<string, BocListingEntry>();
@@ -36,10 +40,12 @@ export function parseBocListing(html: string): BocListingEntry[] {
     if (!title || !href) continue;
     const url = href[1].trim();
     const file = url.match(BOC_FILE_RE);
-    const date = parseFrLongDate(title[1]);
-    if (!file || !date || date !== `${file[1]}-${file[2]}-${file[3]}`) continue;
+    if (!file) continue;
+    const date = `${file[1]}-${file[2]}-${file[3]}`;
+    // Titre de la BRVM s'il concorde avec le fichier, sinon titre refait d'après le fichier
+    const label = parseFrLongDate(title[1]) === date ? title[1].trim() : `${Number(file[3])} ${FR_MONTHS[Number(file[2]) - 1]} ${file[1]}`;
     // Plusieurs versions d'une même date : la première listée (la plus récente) l'emporte
-    if (!entries.has(date)) entries.set(date, { date, url, title: `Bulletin Officiel de la Cote du ${title[1].trim()}` });
+    if (!entries.has(date)) entries.set(date, { date, url, title: `Bulletin Officiel de la Cote du ${label}` });
   }
   return [...entries.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
