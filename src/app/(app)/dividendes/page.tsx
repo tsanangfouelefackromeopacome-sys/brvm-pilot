@@ -96,7 +96,8 @@ export default async function DividendsPage() {
   const recordedIds = new Set(payments.map((p) => p.dividend_id).filter(Boolean));
   const toRecord = announcements
     .filter((d) => d.paymentDate && d.paymentDate <= today && !recordedIds.has(d.id))
-    .map((d) => ({ d, shares: eligibleShares(d.securityId, d.exDate) }))
+    // Date de détachement inconnue (anciens dividendes) : actions détenues avant le paiement, jamais celles d'aujourd'hui
+    .map((d) => ({ d, shares: eligibleShares(d.securityId, d.exDate ?? d.paymentDate) }))
     .filter((x) => x.shares > 0);
 
   const totalNet = payments.reduce((s, p) => s + Number(p.net_amount), 0);
