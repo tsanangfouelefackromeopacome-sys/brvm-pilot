@@ -194,9 +194,12 @@ export function reportSharePath(slug: string) {
   return `/partage/bilan/${slug}`;
 }
 
-/** Image à jour (version = date de modification), ou à télécharger. */
+/** Version du dessin des images : à changer quand leur présentation change (ici : nouveau logo). */
+const REPORT_IMAGE_DESIGN = "l2";
+
+/** Image à jour (version = date de modification + dessin), ou à télécharger. */
 export function reportImagePath(report: { slug: string; updated_at: string }, download = false) {
-  const v = new Date(report.updated_at).getTime().toString(36);
+  const v = `${new Date(report.updated_at).getTime().toString(36)}${REPORT_IMAGE_DESIGN}`;
   return `/api/bilans/${report.slug}/image.png?v=${v}${download ? "&telecharger=1" : ""}`;
 }
 

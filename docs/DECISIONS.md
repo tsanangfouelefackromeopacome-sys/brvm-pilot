@@ -237,6 +237,12 @@ signés (voir INTEGRATIONS.md).
   page. Le test e2e « mobile » vérifie l'absence de défilement horizontal sur les pages principales.
 - Français uniquement, montants en FCFA (`Intl`, locale `fr-FR`), dates au format français, fuseau
   d'Abidjan (UTC).
+- **Logo** (25 décembre 2026) : un « O » doré (#D1A026) traversé d'un éclair, fourni par le fondateur.
+  Tracé vectoriel dans `src/components/brand/logo-paths.ts`. L'éclair suit la couleur du texte : noir en
+  thème clair, blanc en thème sombre et sur les images des bilans. L'icône d'installation est le logo sur
+  un carré blanc arrondi ; la version « maskable » (fond blanc plein, logo réduit) laisse Android découper
+  l'icône sans couper l'éclair. Le badge des notifications Android est une silhouette blanche. Fichiers
+  sources et usages : `docs/brand/LISEZMOI.md`.
 
 ## Bilan du soir : tout dans l'application
 

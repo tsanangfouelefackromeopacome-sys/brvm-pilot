@@ -20,7 +20,8 @@ self.addEventListener("push", (event) => {
   const tag = typeof data.tag === "string" ? data.tag.slice(0, 32) : "brvm-pilot";
   // Images : uniquement des chemins internes au site (jamais une adresse extérieure)
   const icon = typeof data.icon === "string" && SAFE_PATH.test(data.icon) ? data.icon : "/icon-192.png";
-  const options = { body, tag, lang: "fr", icon, badge: "/icon-192.png", data: { url } };
+  // Badge (barre d'état Android) : silhouette du logo, seule sa transparence est utilisée
+  const options = { body, tag, lang: "fr", icon, badge: "/badge-96.png", data: { url } };
   if (typeof data.image === "string" && SAFE_PATH.test(data.image)) options.image = data.image;
   event.waitUntil(self.registration.showNotification(title, options));
 });

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { ImageResponse } from "next/og";
+import { LOGO_BOLT_PATH, LOGO_GOLD, LOGO_O_PATH, LOGO_VIEWBOX } from "@/components/brand/logo-paths";
 import {
   REPORT_IMAGE_HEIGHT,
   REPORT_IMAGE_WIDTH,
@@ -64,19 +65,12 @@ const PAD = 56;
 const tone = (v: number | null) => (v === null || v === 0 ? "flat" : v > 0 ? "up" : "down");
 const toneColor = (v: number | null) => C[tone(v)];
 
+/** Logo BRVM PILOT sur fond sombre : « O » doré, éclair blanc */
 function Logo({ size = 46 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F0D79B" />
-          <stop offset="55%" stopColor="#D4AF65" />
-          <stop offset="100%" stopColor="#A8843F" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#101114" stroke="url(#g)" strokeWidth="1.5" />
-      <path d="M9 21.5 14 16l3.2 3.2L23.5 11" fill="none" stroke="url(#g)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 10.5h4.8v4.8" fill="none" stroke="url(#g)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox={LOGO_VIEWBOX}>
+      <path fill={LOGO_GOLD} d={LOGO_O_PATH} />
+      <path fill="#FFFFFF" d={LOGO_BOLT_PATH} />
     </svg>
   );
 }
