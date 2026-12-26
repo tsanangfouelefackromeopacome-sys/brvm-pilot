@@ -8,6 +8,9 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // Identifiant stable de l'application (égal à l'ancien identifiant implicite, l'adresse de départ) :
+    // exigé par l'installation en un clic des navigateurs récents (navigator.install).
+    id: "/tableau-de-bord",
     name: "BRVM PILOT",
     short_name: "BRVM PILOT",
     description: "Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.",

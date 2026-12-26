@@ -11,12 +11,19 @@ export type InstallStepIcon = "share" | "add" | "menu" | "install";
 export interface InstallGuide {
   platform: InstallPlatform;
   title: string;
+  /** Phrase d'explication affichée avant les étapes (cas où l'installation automatique est impossible). */
+  intro?: string;
   steps: { text: string; icon?: InstallStepIcon }[];
   note?: string;
 }
 
 /** Applications qui ouvrent les liens dans leur propre navigateur intégré (installation impossible). */
 const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|WhatsApp|TikTok|musical_ly|BytedanceWebview|Snapchat|Line\/|LinkedInApp|Twitter/i;
+
+/** Navigateurs qui savent installer l'application eux-mêmes sur demande du site (Chrome, Edge, Samsung Internet…). */
+export function canInstallAutomatically(platform: InstallPlatform) {
+  return platform === "android" || platform === "desktop";
+}
 
 export function detectInstallPlatform(userAgent: string, maxTouchPoints = 0): InstallPlatform {
   const ua = userAgent || "";
@@ -42,17 +49,18 @@ export function installGuide(platform: InstallPlatform): InstallGuide {
       return {
         platform,
         title: "Ouvrez d'abord le site dans votre navigateur",
+        intro: "Vous êtes dans la fenêtre intégrée d'une application (WhatsApp, Facebook, TikTok…), qui ne permet pas d'installer BRVM PILOT.",
         steps: [
           { icon: "menu", text: "Touchez le menu de l'application (« ⋯ » ou « ⋮ », souvent en haut à droite)." },
           { text: "Choisissez « Ouvrir dans le navigateur » (ou « Ouvrir dans Safari », « Ouvrir dans Chrome »)." },
           { icon: "install", text: "Sur www.brvmpilot.com, touchez de nouveau « Installer l'application »." },
         ],
-        note: "WhatsApp, Facebook, Instagram ou TikTok ouvrent les liens dans une fenêtre intégrée qui ne permet pas l'installation.",
       };
     case "ios-safari":
       return {
         platform,
         title: "Installer sur iPhone ou iPad",
+        intro: "Apple ne permet à aucun site de s'installer tout seul sur iPhone ou iPad : l'ajout se fait en 3 gestes, une seule fois.",
         steps: [
           { icon: "share", text: "Touchez le bouton Partager (un carré avec une flèche vers le haut), dans la barre de Safari ou dans le menu « ⋯ »." },
           { icon: "add", text: "Faites défiler, puis touchez « Sur l'écran d'accueil »." },
@@ -64,6 +72,7 @@ export function installGuide(platform: InstallPlatform): InstallGuide {
       return {
         platform,
         title: "Installer sur iPhone ou iPad",
+        intro: "Apple ne permet à aucun site de s'installer tout seul sur iPhone ou iPad : l'ajout se fait en 3 gestes, une seule fois.",
         steps: [
           { icon: "share", text: "Touchez le bouton Partager, dans la barre d'adresse ou dans le menu du navigateur." },
           { icon: "add", text: "Touchez « Sur l'écran d'accueil » (ou « Ajouter à l'écran d'accueil »)." },
@@ -86,6 +95,7 @@ export function installGuide(platform: InstallPlatform): InstallGuide {
       return {
         platform,
         title: "Installer sur Mac",
+        intro: "Safari ne permet pas à un site de s'installer tout seul : l'ajout au Dock se fait en 2 clics.",
         steps: [
           { icon: "share", text: "Cliquez sur le bouton Partager de Safari (ou sur le menu « Fichier »), puis sur « Ajouter au Dock »." },
           { text: "Cliquez sur « Ajouter » : BRVM PILOT s'ouvre ensuite depuis le Dock, dans sa propre fenêtre." },
@@ -96,9 +106,10 @@ export function installGuide(platform: InstallPlatform): InstallGuide {
       return {
         platform,
         title: "Installer sur ordinateur",
+        intro: "Firefox ne permet pas d'installer les applications web.",
         steps: [
-          { text: "Firefox ne permet pas d'installer les applications web : ouvrez www.brvmpilot.com avec Google Chrome ou Microsoft Edge." },
-          { icon: "install", text: "Cliquez sur « Installer l'application », puis sur « Installer »." },
+          { text: "Ouvrez www.brvmpilot.com avec Google Chrome ou Microsoft Edge." },
+          { icon: "install", text: "Cliquez sur « Installer l'application » : l'installation se lance directement." },
         ],
         note: ALREADY,
       };

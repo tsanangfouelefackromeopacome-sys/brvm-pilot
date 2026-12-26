@@ -10,26 +10,72 @@ test.describe("Visiteur", () => {
     await expect(page.getByText(/ni une SGI/).first()).toBeVisible();
   });
 
-  test("le bouton « Installer l'application » propose l'installation ou un guide adapté à l'appareil", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Installer l'application sur votre téléphone ou ordinateur" }).click();
-    const guide = page.getByRole("dialog");
-    await expect(guide.getByRole("heading", { name: "Installer sur ordinateur" })).toBeVisible();
-    await expect(guide.locator("ol li")).toHaveCount(3);
-    await page.keyboard.press("Escape");
+  test("le bouton « Installer l'application » installe directement quand le navigateur le permet, le guide restant une alternative", async ({ page }) => {
+    const bouton = page.getByRole("button", { name: "Installer l'application sur votre téléphone ou ordinateur" });
 
-    // Navigateur qui propose l'installation (Chrome, Edge, Android) : un seul clic ouvre son invite, sans guide.
-    await page.evaluate(() => {
-      const event = new Event("beforeinstallprompt") as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-      event.prompt = async () => {
-        document.body.dataset.invite = "ouverte";
-      };
-      event.userChoice = Promise.resolve({ outcome: "accepted" });
-      window.dispatchEvent(event);
+    // Navigateur récent (Chrome, Edge 158+) : installation en un clic, aucune fenêtre d'explication.
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "install", {
+        configurable: true,
+        value: async () => {
+          document.body.dataset.installation = "lancée";
+          return {};
+        },
+      });
     });
-    await page.getByRole("button", { name: "Installer l'application sur votre téléphone ou ordinateur" }).click();
-    await expect(page.locator("body")).toHaveAttribute("data-invite", "ouverte");
-    await expect(guide).toBeHidden();
+    await page.goto("/");
+    await bouton.click();
+    await expect(page.locator("body")).toHaveAttribute("data-installation", "lancée");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Navigateur pas encore prêt (première visite) : fenêtre d'attente, guide replié en « Autre méthode »,
+    // puis bouton « Installer maintenant » dès que le navigateur donne son feu vert.
+    await page.evaluate(() => {
+      delete (Navigator.prototype as { install?: unknown }).install;
+    });
+    await bouton.click();
+    const fenetre = page.getByRole("dialog");
+    await expect(fenetre.getByRole("heading", { name: "Installer BRVM PILOT" })).toBeVisible();
+    await expect(fenetre.getByRole("status")).toContainText("prépare l'installation");
+    await expect(fenetre.getByText("Autre méthode : depuis le menu du navigateur")).toBeVisible();
+    await expect(fenetre.locator("ol li").first()).toBeHidden();
+    const feuVert = (marque: string) =>
+      page.evaluate((m) => {
+        const event = new Event("beforeinstallprompt") as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+        event.prompt = async () => {
+          document.body.dataset.invite = m;
+        };
+        event.userChoice = Promise.resolve({ outcome: "accepted" });
+        window.dispatchEvent(event);
+      }, marque);
+    // Feu vert dans les secondes qui suivent le clic : l'invite s'ouvre seule, sans second geste.
+    await feuVert("automatique");
+    await expect(page.locator("body")).toHaveAttribute("data-invite", "automatique");
+    await expect(fenetre).toBeHidden();
+
+    // Feu vert plus tard (geste expiré) : un bouton « Installer maintenant » apparaît dans la fenêtre.
+    // Le feu vert est programmé dans la page : un appel de test entre-temps prolongerait le geste.
+    await page.evaluate(() => {
+      document.addEventListener(
+        "click",
+        () =>
+          window.setTimeout(() => {
+            const event = new Event("beforeinstallprompt") as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+            event.prompt = async () => {
+              document.body.dataset.invite = "bouton";
+            };
+            event.userChoice = Promise.resolve({ outcome: "accepted" });
+            window.dispatchEvent(event);
+          }, 6_500),
+        { once: true },
+      );
+    });
+    await bouton.click();
+    await page.waitForTimeout(7_000);
+    await expect(fenetre.getByRole("button", { name: "Installer maintenant" })).toBeVisible();
+    await fenetre.getByRole("button", { name: "Installer maintenant" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-invite", "bouton");
+    await expect(fenetre).toBeHidden();
 
     // Une fois installée, le bouton disparaît.
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));

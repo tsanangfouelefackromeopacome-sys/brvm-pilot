@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectInstallPlatform, installGuide, type InstallPlatform } from "./install";
+import { canInstallAutomatically, detectInstallPlatform, installGuide, type InstallPlatform } from "./install";
 
 const UA = {
   iphoneSafari:
@@ -61,5 +61,15 @@ describe("installation de l'application", () => {
     expect(installGuide("ios-safari").note).toMatch(/notifications du bilan du soir/);
     expect(installGuide("in-app").steps[1].text).toMatch(/Ouvrir dans le navigateur/);
     expect(installGuide("firefox").steps[0].text).toMatch(/Chrome ou Microsoft Edge/);
+  });
+
+  it("n'installe automatiquement que là où le navigateur le permet, et l'explique ailleurs", () => {
+    expect(canInstallAutomatically("android")).toBe(true);
+    expect(canInstallAutomatically("desktop")).toBe(true);
+    for (const p of ["ios-safari", "ios-other", "in-app", "mac-safari", "firefox"] as InstallPlatform[]) {
+      expect(canInstallAutomatically(p)).toBe(false);
+      expect(installGuide(p).intro, p).toBeTruthy();
+    }
+    expect(installGuide("ios-safari").intro).toMatch(/Apple ne permet à aucun site de s'installer tout seul/);
   });
 });

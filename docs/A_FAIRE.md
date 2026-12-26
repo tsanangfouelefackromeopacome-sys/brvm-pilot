@@ -36,10 +36,13 @@ les e-mails fonctionnent. Le « Mot de passe oublié » par e-mail reste actif.
 
 Point de départ : le site est déjà une application web installable (manifeste, icônes, notifications).
 Il s'installe aujourd'hui depuis le navigateur avec le bouton « Installer l'application » (accueil,
-menu du site, connexion et inscription, barre supérieure de l'application) : installation en un clic
-sur PC et Android (Chrome, Edge), guide pas à pas sinon (iPhone et iPad : Partager > « Sur l'écran
-d'accueil » ; Mac Safari : « Ajouter au Dock » ; WhatsApp, Facebook, TikTok : ouvrir d'abord dans le
-navigateur). Le bouton disparaît dans l'application installée.
+menu du site, connexion et inscription, barre supérieure de l'application) : installation directe sur
+PC et Android (Chrome, Edge, Samsung Internet), avec une courte attente lors d'une première visite
+(le navigateur exige environ 30 secondes sur le site) puis « Installer maintenant » ; le guide par le
+menu du navigateur reste une autre méthode, repliée. Depuis WhatsApp, Facebook ou TikTok sur Android :
+bouton « Ouvrir dans Chrome ». iPhone et iPad : Apple n'autorise aucune installation automatique depuis
+un site, guide Partager > « Sur l'écran d'accueil » (une vraie installation en un geste sur iPhone
+demande l'application App Store ci-dessous). Le bouton disparaît dans l'application installée.
 
 | Étape | Contenu | À faire par Roméo | À faire par Claude |
 |---|---|---|---|
@@ -58,6 +61,10 @@ Points d'attention :
 
 ## Fait récemment
 
+- **26 décembre 2026** : installation directe au clic sur Android et PC (invite du navigateur,
+  `navigator.install` des navigateurs récents, attente puis « Installer maintenant »), guide replié en
+  « Autre méthode » ; manifeste : `id` ajouté (identique à l'identifiant implicite, sans effet sur les
+  installations existantes).
 - **26 décembre 2026** : bouton « Installer l'application » sur PC et téléphone (`src/components/pwa/`,
   guides par appareil dans `src/lib/pwa/install.ts`), placé sur l'accueil, dans le menu du site, sous
   les formulaires de connexion et d'inscription, et dans la barre supérieure de l'application. Consignes
