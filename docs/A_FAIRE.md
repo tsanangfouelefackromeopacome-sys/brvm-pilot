@@ -63,6 +63,10 @@ Points d'attention :
   réponses (migration `20270101000700`). Ensuite : réseaux dans la signature (chaîne et groupe WhatsApp,
   TikTok, YouTube, Facebook) et suggestion de réponse rédigée par l'assistant IA pour chaque message,
   déjà présente dans le formulaire au clic sur « Répondre » (à relire, modifier si besoin, puis envoyer).
+  Puis deux adresses aux rôles distincts : `support@brvmpilot.com` (assistance : connexion, abonnements,
+  paiements, fonctionnalités, réclamations) et `contact@brvmpilot.com` (renseignements, partenariats,
+  demandes institutionnelles). Objets du formulaire regroupés, deux nouveaux objets (réclamation, demande
+  institutionnelle ; migration `20270101000800`), alerte et réponse depuis la bonne adresse.
 - **23 décembre 2026 (nuit, fin)** : grilles tarifaires de 36 SGI sur 40 (migration `20270101000400`).
   26 transcrites des décisions d'homologation de l'AMF-UMOA (ou du CREPMF) publiées sur brvm.org, 9 du relevé
   Rich Bourse transmis par Roméo (avec l'accord de Rich Bourse), plus EIC (grille Ecobank, complétée).

@@ -1,13 +1,13 @@
 "use server";
 
 import { after } from "next/server";
-import { sendEmail } from "@/lib/email";
+import { mailboxSettings, sendEmail } from "@/lib/email";
 import { legalInfo } from "@/lib/legal";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { CONTACT_SUBJECT_LABEL, contactSchema, type ContactInput } from "@/lib/validation/contact";
+import { CONTACT_SUBJECT_LABEL, contactSchema, mailboxOf, type ContactInput } from "@/lib/validation/contact";
 import { generateContactSuggestion } from "@/server/contact/ai-suggestion";
 import { zodFieldErrors, type ActionResult } from "./types";
 
@@ -39,8 +39,8 @@ export async function sendContactMessageAction(input: ContactInput): Promise<Act
   });
   if (error) return { ok: false, error: "L'envoi a échoué. Réessayez dans quelques instants." };
 
-  // Alerte à l'éditeur si une adresse est configurée (sans recopier le message)
-  const to = legalInfo().email;
+  // Alerte sur l'adresse qui traite cet objet : support@ (assistance) ou contact@ (communication générale), sans recopier le message
+  const to = mailboxSettings()[mailboxOf(v.subject)].address ?? legalInfo().email;
   if (to) {
     await sendEmail({
       to,

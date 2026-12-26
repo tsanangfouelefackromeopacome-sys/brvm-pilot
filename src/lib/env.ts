@@ -36,6 +36,8 @@ const serverSchema = z.object({
   EMAIL_REPLY_TO: z.string().email().optional(),
   /** Expéditeur des réponses écrites depuis l'administration (ex. « BRVM PILOT <support@brvmpilot.com> ») ; à défaut EMAIL_FROM */
   EMAIL_SUPPORT_FROM: z.string().max(200).optional(),
+  /** Expéditeur des réponses de communication générale (ex. « BRVM PILOT <contact@brvmpilot.com> ») ; à défaut construit avec EMAIL_REPLY_TO */
+  EMAIL_CONTACT_FROM: z.string().max(200).optional(),
   RESEND_API_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   /** Vidéothèque BRVM : clé de l'API YouTube Data v3 (recherche « BRVM »). Sans clé : flux RSS des chaînes suivies. */

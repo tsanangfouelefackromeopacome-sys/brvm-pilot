@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { contactReplySchema } from "@/lib/validation/contact";
+import { CONTACT_SUBJECTS, contactReplySchema, contactSchema, mailboxOf } from "@/lib/validation/contact";
 import {
   buildReplyHtml,
   buildReplyText,
   DEFAULT_SIGNATURE,
+  DEFAULT_SIGNATURES,
   defaultReplyBody,
   defaultReplySubject,
   emailAddressOf,
@@ -77,9 +78,10 @@ describe("réponses aux messages de contact", () => {
   it("refuse une réponse vide, une signature sans nom ou un message inconnu", () => {
     const ok = {
       messageId: "7f1c3c1e-2b9a-4a51-9a3f-0e8f4c1d2b3a",
+      mailbox: "support",
       subject: "Re : Question",
       body: "Bonjour, voici la réponse.",
-      signature: { name: "Roméo", title: "", phone: "" },
+      signature: { name: "Service client", title: "", phone: "" },
       quoteOriginal: true,
       markHandled: true,
     };
@@ -89,5 +91,19 @@ describe("réponses aux messages de contact", () => {
     expect(contactReplySchema.safeParse({ ...ok, subject: " " }).success).toBe(false);
     expect(contactReplySchema.safeParse({ ...ok, signature: { ...ok.signature, name: "" } }).success).toBe(false);
     expect(contactReplySchema.safeParse({ ...ok, signature: { ...ok.signature, phone: "appelez-moi" } }).success).toBe(false);
+    expect(contactReplySchema.safeParse({ ...ok, mailbox: "contact" }).success).toBe(true);
+    expect(contactReplySchema.safeParse({ ...ok, mailbox: "noreply" }).success).toBe(false);
+  });
+
+  it("range chaque objet sous la bonne adresse : support@ pour l'assistance, contact@ pour la communication générale", () => {
+    const by = (box: string) => CONTACT_SUBJECTS.filter((s) => s.mailbox === box).map((s) => s.code);
+    expect(by("support")).toEqual(["question", "compte", "abonnement", "reclamation"]);
+    expect(by("contact")).toEqual(["autre", "partenariat", "institutionnel", "donnees_personnelles"]);
+    expect(mailboxOf("abonnement")).toBe("support");
+    expect(mailboxOf("partenariat")).toBe("contact");
+    expect(mailboxOf("inconnu")).toBe("support");
+    expect(DEFAULT_SIGNATURES.support.name).toBe("Service client");
+    expect(DEFAULT_SIGNATURES.contact.name).toBe("Communication et partenariats");
+    expect(contactSchema.safeParse({ name: "Awa", email: "awa@example.com", subject: "reclamation", message: "Bonjour, je souhaite signaler un problème." }).success).toBe(true);
   });
 });

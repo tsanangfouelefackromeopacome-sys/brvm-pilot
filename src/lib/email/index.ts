@@ -1,4 +1,5 @@
 import "server-only";
+import { emailAddressOf } from "@/lib/contact/reply";
 import { serverEnv } from "@/lib/env";
 
 export interface EmailMessage {
@@ -66,16 +67,26 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
   return { sent: false, error: "Aucun service d'e-mails n'est configuré (EMAIL_PROVIDER=console) : rien n'a été envoyé." };
 }
 
+export interface MailboxSender {
+  /** Expéditeur complet (ex. « BRVM PILOT - Service client <support@brvmpilot.com> ») */
+  from: string;
+  /** Adresse qui reçoit les réponses du destinataire (la même boîte) */
+  address: string | null;
+}
+
 /**
- * Adresses utilisées pour les réponses écrites depuis l'administration :
- * expéditeur (EMAIL_SUPPORT_FROM, sinon EMAIL_FROM) et adresse qui reçoit les réponses (EMAIL_REPLY_TO).
- * `ready` indique si un envoi réel est possible (prestataire et clé présents).
+ * Deux adresses, deux rôles :
+ * - support (EMAIL_SUPPORT_FROM) : assistance utilisateurs ;
+ * - contact (EMAIL_CONTACT_FROM, sinon « BRVM PILOT <EMAIL_REPLY_TO> ») : communication générale.
+ * Chaque réponse revient sur l'adresse qui l'a envoyée. `ready` : un envoi réel est possible.
  */
-export function supportEmailSettings(): { from: string; replyTo: string | null; ready: boolean } {
+export function mailboxSettings(): { support: MailboxSender; contact: MailboxSender; ready: boolean } {
   const env = serverEnv();
+  const contactAddress = env.EMAIL_CONTACT_FROM ? emailAddressOf(env.EMAIL_CONTACT_FROM) : (env.EMAIL_REPLY_TO ?? env.LEGAL_CONTACT_EMAIL ?? null);
+  const supportAddress = env.EMAIL_SUPPORT_FROM ? emailAddressOf(env.EMAIL_SUPPORT_FROM) : contactAddress;
   return {
-    from: env.EMAIL_SUPPORT_FROM || env.EMAIL_FROM,
-    replyTo: env.EMAIL_REPLY_TO ?? null,
+    support: { from: env.EMAIL_SUPPORT_FROM || env.EMAIL_FROM, address: supportAddress },
+    contact: { from: env.EMAIL_CONTACT_FROM || (contactAddress ? `BRVM PILOT <${contactAddress}>` : env.EMAIL_FROM), address: contactAddress },
     ready: env.EMAIL_PROVIDER === "resend" && Boolean(env.RESEND_API_KEY),
   };
 }

@@ -9,7 +9,7 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CONTACT_SUBJECTS, contactSchema, type ContactInput, type ContactValues } from "@/lib/validation/contact";
+import { CONTACT_SUBJECTS, contactSchema, MAILBOXES, type ContactInput, type ContactValues } from "@/lib/validation/contact";
 import { sendContactMessageAction } from "@/server/actions/contact";
 
 export function ContactForm({ defaultName, defaultEmail }: { defaultName?: string; defaultEmail?: string }) {
@@ -63,10 +63,14 @@ export function ContactForm({ defaultName, defaultEmail }: { defaultName?: strin
       </div>
       <Field id="subject" label="Objet" error={errors.subject?.message}>
         <NativeSelect id="subject" {...form.register("subject")}>
-          {CONTACT_SUBJECTS.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.label}
-            </option>
+          {(["support", "contact"] as const).map((box) => (
+            <optgroup key={box} label={MAILBOXES[box].label}>
+              {CONTACT_SUBJECTS.filter((s) => s.mailbox === box).map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </NativeSelect>
       </Field>

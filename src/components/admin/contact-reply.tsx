@@ -7,11 +7,12 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { CheckboxField as Checkbox } from "@/components/forms/checkbox-field";
 import { Field, FormAlert } from "@/components/forms/field";
+import { NativeSelect } from "@/components/forms/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { buildReplyHtml, defaultReplyBody, defaultReplySubject, type ReplyBrand, type ReplySignature } from "@/lib/contact/reply";
-import { contactReplySchema, type ContactReplyInput, type ContactReplyValues } from "@/lib/validation/contact";
+import { buildReplyHtml, defaultReplyBody, defaultReplySubject, type ReplySignature } from "@/lib/contact/reply";
+import { contactReplySchema, MAILBOXES, type ContactReplyInput, type ContactReplyValues, type Mailbox } from "@/lib/validation/contact";
 import { replyContactMessageAction, suggestContactReplyAction } from "@/server/actions/admin/contact";
 
 /**
@@ -23,9 +24,11 @@ export function ContactReply({
   message,
   subjectLabel,
   alreadyHandled,
-  sender,
-  brand,
-  signature,
+  defaultMailbox,
+  senders,
+  ready,
+  siteUrl,
+  signatures,
   original,
   ai,
   children,
@@ -33,11 +36,16 @@ export function ContactReply({
   message: { id: string; name: string; email: string };
   subjectLabel: string;
   alreadyHandled: boolean;
-  sender: { from: string; replyTo: string | null; ready: boolean };
-  /** Site et adresse de contact : liens et images de l'aperçu */
-  brand: ReplyBrand;
-  /** Signature pré-remplie (celle de la dernière réponse envoyée) */
-  signature: ReplySignature;
+  /** Adresse proposée selon l'objet du message : support@ (assistance) ou contact@ (communication générale) */
+  defaultMailbox: Mailbox;
+  /** Expéditeur et adresse de réponse de chaque boîte */
+  senders: Record<Mailbox, { from: string; address: string | null }>;
+  /** Un envoi réel est possible (service d'e-mails configuré) */
+  ready: boolean;
+  /** Site officiel : liens et images de l'aperçu */
+  siteUrl: string;
+  /** Signature pré-remplie pour chaque adresse (celle de la dernière réponse envoyée depuis cette adresse) */
+  signatures: Record<Mailbox, ReplySignature>;
   original: { dateLabel: string; message: string };
   /** Assistant IA : suggestion déjà rédigée à la réception du message, et disponibilité du service */
   ai: { suggestion: string | null; ready: boolean };
@@ -58,9 +66,10 @@ export function ContactReply({
 
   const defaults: ContactReplyInput = {
     messageId: message.id,
+    mailbox: defaultMailbox,
     subject: defaultReplySubject(subjectLabel),
     body: ai.suggestion ?? defaultReplyBody(message.name),
-    signature: { name: signature.name, title: signature.title, phone: signature.phone ?? "" },
+    signature: { name: signatures[defaultMailbox].name, title: signatures[defaultMailbox].title, phone: signatures[defaultMailbox].phone ?? "" },
     quoteOriginal: true,
     markHandled: !alreadyHandled,
   };
@@ -68,6 +77,19 @@ export function ContactReply({
   const { errors } = form.formState;
   const { ref: bodyRegisterRef, ...bodyField } = form.register("body");
   const watched = useWatch({ control: form.control });
+  const mailbox: Mailbox = watched.mailbox === "contact" ? "contact" : watched.mailbox === "support" ? "support" : defaultMailbox;
+  const sender = senders[mailbox];
+  const { onChange: onMailboxChange, ...mailboxField } = form.register("mailbox");
+  /** Changer d'adresse remplace la signature par celle de la nouvelle adresse, sauf si elle a été retouchée. */
+  const changeMailbox = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const next: Mailbox = e.target.value === "contact" ? "contact" : "support";
+    const prev = signatures[next === "support" ? "contact" : "support"];
+    const cur = form.getValues("signature");
+    if (cur.name === prev.name && cur.title === prev.title && (cur.phone ?? "") === (prev.phone ?? "")) {
+      form.setValue("signature", { name: signatures[next].name, title: signatures[next].title, phone: signatures[next].phone ?? "" });
+    }
+    void onMailboxChange(e);
+  };
   // Aperçu fidèle : le même modèle que celui envoyé par le serveur
   const previewHtml = useMemo(
     () =>
@@ -76,11 +98,11 @@ export function ContactReply({
             subject: watched.subject ?? "",
             body: watched.body ?? "",
             signature: { name: watched.signature?.name ?? "", title: watched.signature?.title ?? "", phone: watched.signature?.phone ?? "" },
-            brand,
+            brand: { siteUrl, contactEmail: sender.address },
             original: watched.quoteOriginal ? { name: message.name, ...original } : null,
           })
         : "",
-    [preview, watched, brand, message.name, original],
+    [preview, watched, siteUrl, sender.address, message.name, original],
   );
 
   // À l'ouverture : curseur placé juste après la formule d'appel, prêt à écrire
@@ -124,7 +146,7 @@ export function ContactReply({
       const res = await replyContactMessageAction(values);
       if (res.ok) {
         toast.success(res.message ?? "Réponse envoyée.");
-        form.reset({ ...defaults, signature: values.signature });
+        form.reset({ ...defaults, mailbox: values.mailbox, signature: values.signature });
         setOpen(false);
         setPreview(false);
       } else {
@@ -152,20 +174,26 @@ export function ContactReply({
 
       {open && (
         <form id={formId} onSubmit={onSubmit} noValidate className="mt-3 space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4" aria-label={`Réponse à ${message.name}`}>
+          <Field
+            id={`${uid}-adresse`}
+            label="Envoyer depuis"
+            error={errors.mailbox?.message}
+            hint={`Proposée selon l'objet du message. ${sender.address ? `Ses réponses arriveront sur ${sender.address}.` : ""}`}
+          >
+            <NativeSelect id={`${uid}-adresse`} {...mailboxField} onChange={changeMailbox}>
+              {(["support", "contact"] as const).map((box) => (
+                <option key={box} value={box}>
+                  {senders[box].from} · {MAILBOXES[box].label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
           <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">De</dt>
-            <dd className="font-medium break-all">{sender.from}</dd>
             <dt className="text-muted-foreground">À</dt>
             <dd className="font-medium break-all">{message.email}</dd>
-            {sender.replyTo && (
-              <>
-                <dt className="text-muted-foreground">Ses réponses</dt>
-                <dd className="break-all">arriveront sur {sender.replyTo}</dd>
-              </>
-            )}
           </dl>
 
-          {!sender.ready && (
+          {!ready && (
             <FormAlert kind="error">
               Le service d&apos;e-mails n&apos;est pas configuré sur ce serveur : la réponse ne pourra pas partir.
             </FormAlert>
@@ -223,7 +251,7 @@ export function ContactReply({
           <fieldset className="space-y-3 rounded-lg border bg-background/60 p-3">
             <legend className="px-1 text-sm font-medium">Signature</legend>
             <p className="-mt-1 text-xs text-muted-foreground">
-              Signature de l&apos;équipe, ajoutée sous votre texte avec le logo, l&apos;adresse de contact, le site, la chaîne et le groupe WhatsApp, TikTok, YouTube et Facebook. Aucun nom de personne n&apos;apparaît. Modifiable à chaque envoi : la réponse suivante reprend la dernière utilisée.
+              Signature de l&apos;équipe, ajoutée sous votre texte avec le logo, l&apos;adresse de contact, le site, la chaîne et le groupe WhatsApp, TikTok, YouTube et Facebook. Aucun nom de personne n&apos;apparaît. Modifiable à chaque envoi : la réponse suivante reprend la dernière utilisée depuis la même adresse.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field id={`${uid}-sig-nom`} label="Service" error={errors.signature?.name?.message}>

@@ -441,7 +441,8 @@ Garanties de l'import (`src/lib/news/`, `src/server/jobs/news-sync.ts`) :
 | `RESEND_API_KEY` | Clé Resend (serveur) |
 | `EMAIL_FROM` | Expéditeur sur un domaine vérifié chez Resend |
 | `EMAIL_REPLY_TO` | Adresse qui reçoit les réponses des membres (facultatif) |
-| `EMAIL_SUPPORT_FROM` | Expéditeur des réponses écrites dans Administration > Messages (facultatif, sinon `EMAIL_FROM`), ex. `BRVM PILOT - Service client <support@brvmpilot.com>` |
+| `EMAIL_SUPPORT_FROM` | Adresse d'**assistance** (connexion, abonnements, paiements, fonctionnalités, réclamations) : expéditeur des réponses correspondantes, ex. `BRVM PILOT - Service client <support@brvmpilot.com>` (facultatif, sinon `EMAIL_FROM`) |
+| `EMAIL_CONTACT_FROM` | Adresse de **communication générale** (renseignements, partenariats, demandes institutionnelles), ex. `BRVM PILOT <contact@brvmpilot.com>` (facultatif : à défaut `BRVM PILOT <EMAIL_REPLY_TO>`) |
 
 Utilisations : alerte à `LEGAL_CONTACT_EMAIL` à chaque message du formulaire de contact (le contenu
 du message n'est pas recopié dans l'e-mail), e-mail à l'utilisateur après la décision sur une
@@ -452,16 +453,24 @@ demande d'abonnement, et **réponses aux messages de contact** écrites dans Adm
 - Bouton « Répondre » : formulaire intégré (objet, texte, signature, citation du message d'origine,
   passage en « Traité »), aperçu fidèle de l'e-mail, puis envoi par le serveur. Aucune messagerie
   installée sur l'appareil n'est nécessaire.
-- Expéditeur `EMAIL_SUPPORT_FROM` (support@) ; les réponses du destinataire arrivent sur
-  `EMAIL_REPLY_TO` (contact@, boîte de réception Resend).
+- **Deux adresses, deux rôles** (les deux reçoivent : Resend accepte toute adresse du domaine) :
+  `support@` pour l'assistance utilisateurs (objets « Question sur une fonctionnalité », « Connexion et
+  compte », « Abonnement et paiement », « Réclamation ou demande d'assistance ») et `contact@` pour la
+  communication générale (« Demande de renseignements », « Partenariat ou collaboration commerciale »,
+  « Demande institutionnelle », « Données personnelles », adresse publiée dans les mentions légales).
+  L'alerte d'un nouveau message part vers l'adresse de son objet ; la réponse est proposée depuis cette
+  même adresse (modifiable dans « Envoyer depuis ») et les réponses du destinataire y reviennent. Les
+  e-mails d'activation ou de refus d'un accès renvoient aussi vers `support@`. La page Contact présente
+  les deux adresses ; Administration > Messages les distingue (badge et filtre « Adresse »).
 - Modèle institutionnel (`src/lib/contact/reply.ts`) : en-tête sombre avec le logo, texte, signature de
   l'équipe (service, mention, téléphone facultatif, adresse de contact, site, chaîne et groupe WhatsApp,
   icônes TikTok, YouTube et Facebook, devise) avec le logo de l'application, message d'origine cité,
   rappel « plateforme éducative ». Liens des réseaux : `COMMUNITY_LINKS` (`src/lib/founder.ts`). Aucun nom ni photo de
   personne. Version texte brut jointe pour les messageries qui n'affichent pas le HTML. Images du
   modèle : `public/email/`.
-- La signature par défaut est « Service client — L'équipe BRVM PILOT » ; chaque administrateur
-  retrouve ensuite celle de sa dernière réponse.
+- Signature par défaut : « Service client — L'équipe BRVM PILOT » depuis `support@`, « Communication et
+  partenariats — L'équipe BRVM PILOT » depuis `contact@` ; chaque administrateur retrouve ensuite celle de
+  sa dernière réponse envoyée depuis la même adresse.
 - Une réponse n'est enregistrée (table `contact_replies`, historique en ajout seul, lecture réservée à
   l'administration) qu'après acceptation par Resend ; sinon, la raison exacte du refus s'affiche.
   Le journal d'administration note l'envoi sans le texte ni l'adresse.

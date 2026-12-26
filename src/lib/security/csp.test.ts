@@ -12,7 +12,7 @@ describe("buildCsp", () => {
     expect(csp).toContain("upgrade-insecure-requests");
     // Vidéothèque : lecteur YouTube sans cookie et miniatures, rien d'autre
     expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://player.vimeo.com;");
-    expect(csp).toContain("img-src 'self' blob: data: https://i.ytimg.com https://proj.supabase.co;");
+    expect(csp).toContain("img-src 'self' blob: data: https://i.ytimg.com https://www.brvmpilot.com https://proj.supabase.co;");
   });
 
   it("assouplit uniquement ce qui est nécessaire en développement", () => {

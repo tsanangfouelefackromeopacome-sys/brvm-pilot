@@ -1,3 +1,5 @@
+import { OFFICIAL_SITE_URL } from "@/lib/site";
+
 /**
  * Politique de sécurité du contenu (CSP) avec nonce par requête.
  *
@@ -6,7 +8,8 @@
  * - Styles : 'unsafe-inline' reste nécessaire pour les attributs style générés
  *   par React (barres de progression, graphiques) et les toasts.
  * - Cadres : uniquement les lecteurs vidéo YouTube (nocookie) et Vimeo (Académie, vidéothèque).
- * - Images : en plus du site et de Supabase, les miniatures des vidéos YouTube (i.ytimg.com).
+ * - Images : en plus du site et de Supabase, les miniatures des vidéos YouTube (i.ytimg.com) et les images
+ *   des e-mails, toujours servies par le site officiel (aperçu des réponses, y compris hors production).
  * - Le site ne peut pas être intégré dans une page tierce (frame-ancestors 'none').
  */
 export interface CspOptions {
@@ -42,7 +45,7 @@ export function buildCsp(nonce: string, { dev, supabaseUrl, https = !dev }: CspO
     // 'unsafe-eval' uniquement en développement (outils de débogage de React/Next).
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "blob:", "data:", "https://i.ytimg.com", ...supabase.slice(0, 1)],
+    "img-src": ["'self'", "blob:", "data:", "https://i.ytimg.com", OFFICIAL_SITE_URL, ...supabase.slice(0, 1)],
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", ...supabase, ...(dev ? ["ws:"] : [])],
     "frame-src": ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],

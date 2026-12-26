@@ -1,4 +1,5 @@
 import { COMMUNITY_LINKS } from "@/lib/founder";
+import type { Mailbox } from "@/lib/validation/contact";
 
 /**
  * Réponses aux messages de contact : objet et texte proposés, signature, et modèle d'e-mail
@@ -33,6 +34,11 @@ export interface ReplyOriginal {
  * par l'administrateur). C'est l'équipe BRVM PILOT qui répond : jamais le nom ni la photo d'une personne.
  */
 export const DEFAULT_SIGNATURE: ReplySignature = { name: "Service client", title: "L'équipe BRVM PILOT", phone: "" };
+/** Signature proposée selon l'adresse d'envoi : support@ (assistance) ou contact@ (communication générale) */
+export const DEFAULT_SIGNATURES: Record<Mailbox, ReplySignature> = {
+  support: DEFAULT_SIGNATURE,
+  contact: { name: "Communication et partenariats", title: "L'équipe BRVM PILOT", phone: "" },
+};
 const TAGLINE = "Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.";
 
 const GOLD = "#D1A026";

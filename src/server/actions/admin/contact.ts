@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { buildReplyHtml, buildReplyText, emailAddressOf } from "@/lib/contact/reply";
-import { sendEmail, supportEmailSettings } from "@/lib/email";
+import { mailboxSettings, sendEmail } from "@/lib/email";
 import { formatDateTime } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
 import { emailSiteUrl } from "@/lib/site";
@@ -41,7 +41,8 @@ export async function deleteContactMessageAction(id: string): Promise<ActionResu
 
 /**
  * Réponse à un message de contact, écrite et envoyée depuis l'administration.
- * Expéditeur : EMAIL_SUPPORT_FROM (ex. support@) ; les réponses du destinataire arrivent sur EMAIL_REPLY_TO (ex. contact@).
+ * Envoi depuis support@ (assistance) ou contact@ (communication générale), au choix de l'administrateur
+ * (proposé selon l'objet du message) ; les réponses du destinataire reviennent sur la même adresse.
  * La réponse n'est enregistrée qu'une fois acceptée par le service d'e-mails : aucun envoi n'est simulé.
  */
 export async function replyContactMessageAction(input: ContactReplyInput): Promise<ActionResult> {
@@ -49,7 +50,7 @@ export async function replyContactMessageAction(input: ContactReplyInput): Promi
   if (!ctx) return DENIED;
   const parsed = contactReplySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Vérifiez la réponse.", fieldErrors: zodFieldErrors(parsed.error.issues) };
-  const { messageId, subject, body, signature, quoteOriginal, markHandled } = parsed.data;
+  const { messageId, mailbox, subject, body, signature, quoteOriginal, markHandled } = parsed.data;
 
   // Garde-fou contre les doubles envois (double clic, rechargement)
   const limit = rateLimit(`contact-reponse:${ctx.userId}`, 20, 10 * 60_000);
@@ -62,23 +63,23 @@ export async function replyContactMessageAction(input: ContactReplyInput): Promi
     .maybeSingle();
   if (!m) return { ok: false, error: "Message introuvable (déjà supprimé ?)." };
 
-  const settings = supportEmailSettings();
+  const sender = mailboxSettings()[mailbox];
   const content = {
     subject,
     body,
     signature,
-    brand: { siteUrl: emailSiteUrl(), contactEmail: settings.replyTo },
+    brand: { siteUrl: emailSiteUrl(), contactEmail: sender.address },
     original: quoteOriginal ? { name: m.name, dateLabel: formatDateTime(m.created_at), message: m.message } : null,
   };
   const text = buildReplyText(content);
-  const result = await sendEmail({ to: m.email, subject, text, html: buildReplyHtml(content), from: settings.from, replyTo: settings.replyTo ?? undefined });
+  const result = await sendEmail({ to: m.email, subject, text, html: buildReplyHtml(content), from: sender.from, replyTo: sender.address ?? undefined });
   if (!result.sent) return { ok: false, error: result.error ?? "La réponse n'a pas pu être envoyée." };
 
   const { error: saveError } = await ctx.supabase.from("contact_replies").insert({
     message_id: m.id,
     admin_id: ctx.userId,
     to_email: m.email,
-    from_email: emailAddressOf(settings.from),
+    from_email: emailAddressOf(sender.from),
     subject,
     body: text,
     signature,
@@ -95,7 +96,7 @@ export async function replyContactMessageAction(input: ContactReplyInput): Promi
     moved = !error;
   }
   // Journal : ni le texte ni l'adresse du destinataire
-  await logAdminAction(ctx, "contact_reponse", "contact_message", m.id, { citation: quoteOriginal, traite: markHandled });
+  await logAdminAction(ctx, "contact_reponse", "contact_message", m.id, { adresse: mailbox, citation: quoteOriginal, traite: markHandled });
   revalidatePath("/admin", "layout");
   return {
     ok: true,

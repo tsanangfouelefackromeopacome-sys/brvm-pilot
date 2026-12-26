@@ -39,6 +39,17 @@ describe("suggestion de réponse aux messages de contact", () => {
     expect(member).toContain("compte créé le 2026-10-02");
     expect(member).toContain("Accès en cours : Essentiel (jusqu'au 2027-10-02)");
     expect(member).toContain("en attente de vérification par l'équipe : Premium + e-book");
+
+    const partner = buildContactReplyContext({
+      today: "2026-12-26",
+      firstName: "Awa",
+      subjectLabel: "Partenariat ou collaboration commerciale",
+      plans,
+      member: null,
+      mailboxes: { current: "contact", support: "support@brvmpilot.com", contact: "contact@brvmpilot.com" },
+    });
+    expect(partner).toContain("Service qui répond : Communication générale (contact@brvmpilot.com)");
+    expect(partner).toContain("Adresses : assistance support@brvmpilot.com ; communication générale contact@brvmpilot.com");
   });
 
   it("encadre le message reçu comme une donnée (une balise glissée dans le message est retirée)", () => {

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { sendEmail } from "@/lib/email";
+import { mailboxSettings, sendEmail } from "@/lib/email";
 import { PAID_PLAN_CODES } from "@/lib/payments/plans";
 import { chariowProductIdFromUrl, checkChariowKey } from "@/lib/store/chariow";
 import { createServiceClient } from "@/lib/supabase/admin";
@@ -53,15 +53,19 @@ export async function reviewSubscriptionAction(input: z.input<typeof reviewSchem
   const email = sub?.profiles?.email;
   if (email) {
     const plan = sub?.subscription_plans?.name ?? "Premium";
+    // Une question sur l'accès relève de l'assistance : la réponse du membre arrive sur support@
+    const replyTo = mailboxSettings().support.address ?? undefined;
     await sendEmail(
       approve
         ? {
             to: email,
+            replyTo,
             subject: `Votre accès ${plan} BRVM PILOT est actif`,
             text: `Bonjour${sub?.profiles?.full_name ? ` ${sub.profiles.full_name}` : ""},\n\nVotre achat a été vérifié : votre accès ${plan} est actif ${durationText(months)}.\n\nBon apprentissage sur BRVM PILOT !`,
           }
         : {
             to: email,
+            replyTo,
             subject: "Votre demande d'abonnement BRVM PILOT",
             text: `Bonjour,\n\nNous n'avons pas pu vérifier le paiement déclaré pour votre abonnement ${plan}.${note ? `\n\nMotif : ${note}` : ""}\n\nRépondez à ce message si vous pensez qu'il s'agit d'une erreur.`,
           },

@@ -10,8 +10,9 @@ import {
 import { getAiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { firstNameOf } from "@/lib/contact/reply";
+import { mailboxSettings } from "@/lib/email";
 import type { Database } from "@/lib/supabase/database.types";
-import { CONTACT_SUBJECT_LABEL } from "@/lib/validation/contact";
+import { CONTACT_SUBJECT_LABEL, mailboxOf } from "@/lib/validation/contact";
 
 type Result = { ok: true; text: string } | { ok: false; error: string };
 
@@ -32,8 +33,10 @@ export async function generateContactSuggestion(supabase: SupabaseClient<Databas
     m.user_id ? memberStatus(supabase, m.user_id) : Promise.resolve(null),
   ]);
   const firstName = firstNameOf(m.name);
+  const boxes = mailboxSettings();
   const context = buildContactReplyContext({
     today: new Date().toISOString().slice(0, 10),
+    mailboxes: { current: mailboxOf(m.subject), support: boxes.support.address, contact: boxes.contact.address },
     firstName,
     subjectLabel: CONTACT_SUBJECT_LABEL[m.subject] ?? "Autre",
     plans: (plans ?? []).map((p) => ({ name: p.name, priceFcfa: p.price_fcfa, billingPeriod: p.billing_period, features: p.features ?? [] })),

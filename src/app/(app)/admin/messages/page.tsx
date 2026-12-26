@@ -5,13 +5,13 @@ import { Pagination } from "@/components/common/pagination";
 import { NativeSelect } from "@/components/forms/native-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_SIGNATURE, emailAddressOf, type ReplySignature } from "@/lib/contact/reply";
+import { DEFAULT_SIGNATURES, emailAddressOf, type ReplySignature } from "@/lib/contact/reply";
 import { getAiProvider } from "@/lib/ai/provider";
-import { supportEmailSettings } from "@/lib/email";
+import { mailboxSettings } from "@/lib/email";
 import { formatDateTime } from "@/lib/format";
 import { emailSiteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
-import { CONTACT_SUBJECT_LABEL } from "@/lib/validation/contact";
+import { CONTACT_SUBJECT_LABEL, CONTACT_SUBJECTS, MAILBOXES, mailboxOf, type Mailbox } from "@/lib/validation/contact";
 import { deleteContactMessageAction, setContactStatusAction } from "@/server/actions/admin/contact";
 
 export const metadata: Metadata = { title: "Messages · Administration" };
@@ -19,9 +19,10 @@ export const metadata: Metadata = { title: "Messages · Administration" };
 const PAGE_SIZE = 20;
 const STATUS_LABEL: Record<string, string> = { nouveau: "À traiter", traite: "Traité", archive: "Archivé" };
 
-export default async function AdminMessagesPage({ searchParams }: { searchParams: Promise<{ statut?: string; page?: string }> }) {
+export default async function AdminMessagesPage({ searchParams }: { searchParams: Promise<{ statut?: string; adresse?: string; page?: string }> }) {
   const sp = await searchParams;
   const status = sp.statut && STATUS_LABEL[sp.statut] ? sp.statut : sp.statut === "tous" ? null : "nouveau";
+  const mailbox: Mailbox | null = sp.adresse === "support" || sp.adresse === "contact" ? sp.adresse : null;
   const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
   const supabase = await createClient();
   let q = supabase
@@ -30,6 +31,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) q = q.eq("status", status as "nouveau" | "traite" | "archive");
+  if (mailbox) q = q.in("subject", CONTACT_SUBJECTS.filter((s) => s.mailbox === mailbox).map((s) => s.code));
   const { data: messages, count } = await q;
   const total = count ?? 0;
   const ids = (messages ?? []).map((m) => m.id);
@@ -37,12 +39,14 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
     ? await supabase.from("contact_replies").select("id, message_id, subject, body, from_email, created_at").in("message_id", ids).order("created_at")
     : { data: [] };
   const repliesOf = (id: string) => (replies ?? []).filter((r) => r.message_id === id);
-  const settings = supportEmailSettings();
-  const sender = { from: emailAddressOf(settings.from), replyTo: settings.replyTo, ready: settings.ready };
-  const brand = { siteUrl: emailSiteUrl(), contactEmail: settings.replyTo };
-  const signature = await lastSignature(supabase);
+  const settings = mailboxSettings();
+  const senders = {
+    support: { from: emailAddressOf(settings.support.from), address: settings.support.address },
+    contact: { from: emailAddressOf(settings.contact.from), address: settings.contact.address },
+  };
+  const signatures = await lastSignatures(supabase, senders);
   const aiReady = getAiProvider() !== null;
-  const href = (p: number) => `/admin/messages?statut=${status ?? "tous"}${p > 1 ? `&page=${p}` : ""}`;
+  const href = (p: number) => `/admin/messages?statut=${status ?? "tous"}${mailbox ? `&adresse=${mailbox}` : ""}${p > 1 ? `&page=${p}` : ""}`;
 
   return (
     <div className="space-y-4">
@@ -54,6 +58,14 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
             <option value="traite">Traités</option>
             <option value="archive">Archivés</option>
             <option value="tous">Tous</option>
+          </NativeSelect>
+        </label>
+        <label className="space-y-1 text-xs text-muted-foreground">
+          Adresse
+          <NativeSelect name="adresse" defaultValue={mailbox ?? "toutes"} className="w-64">
+            <option value="toutes">Toutes</option>
+            <option value="support">{senders.support.address ?? "support"} · Assistance</option>
+            <option value="contact">{senders.contact.address ?? "contact"} · Communication</option>
           </NativeSelect>
         </label>
         <Button type="submit" variant="outline" className="h-10">
@@ -75,7 +87,10 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                 <Badge variant="outline" className={m.status === "nouveau" ? "border-gold/40 text-gold-text" : undefined}>
                   {STATUS_LABEL[m.status]}
                 </Badge>
-                <span>{CONTACT_SUBJECT_LABEL[m.subject]}</span>
+                <Badge variant="outline" title={MAILBOXES[mailboxOf(m.subject)].label}>
+                  {mailboxOf(m.subject) === "support" ? "Assistance" : "Communication"} · {senders[mailboxOf(m.subject)].address ?? mailboxOf(m.subject)}
+                </Badge>
+                <span>{CONTACT_SUBJECT_LABEL[m.subject] ?? m.subject}</span>
                 <span aria-hidden>·</span>
                 <time dateTime={m.created_at}>{formatDateTime(m.created_at)}</time>
                 {m.user_id && <Badge variant="outline">Membre</Badge>}
@@ -108,9 +123,11 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                 message={{ id: m.id, name: m.name, email: m.email }}
                 subjectLabel={CONTACT_SUBJECT_LABEL[m.subject] ?? "Votre message"}
                 alreadyHandled={m.status === "traite"}
-                sender={sender}
-                brand={brand}
-                signature={signature}
+                defaultMailbox={mailboxOf(m.subject)}
+                senders={senders}
+                ready={settings.ready}
+                siteUrl={emailSiteUrl()}
+                signatures={signatures}
                 original={{ dateLabel: formatDateTime(m.created_at), message: m.message }}
                 ai={{ suggestion: m.ai_suggestion, ready: aiReady }}
               >
@@ -138,24 +155,36 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   );
 }
 
-/** Signature de la dernière réponse envoyée par l'administrateur connecté (sinon, la signature par défaut). */
-async function lastSignature(supabase: Awaited<ReturnType<typeof createClient>>): Promise<ReplySignature> {
+/**
+ * Signature de la dernière réponse envoyée par l'administrateur connecté, pour chaque adresse
+ * (support@ et contact@) ; à défaut, la signature proposée pour cette adresse.
+ */
+async function lastSignatures(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  senders: Record<Mailbox, { address: string | null }>,
+): Promise<Record<Mailbox, ReplySignature>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return DEFAULT_SIGNATURE;
-  const { data } = await supabase
-    .from("contact_replies")
-    .select("signature")
-    .eq("admin_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const sig = (data?.signature ?? {}) as Partial<Record<keyof ReplySignature, unknown>>;
-  if (typeof sig.name !== "string" || sig.name.trim().length < 2) return DEFAULT_SIGNATURE;
-  return {
-    name: sig.name,
-    title: typeof sig.title === "string" ? sig.title : "",
-    phone: typeof sig.phone === "string" ? sig.phone : "",
+  const one = async (box: Mailbox): Promise<ReplySignature> => {
+    const address = senders[box].address;
+    if (!user || !address) return DEFAULT_SIGNATURES[box];
+    const { data } = await supabase
+      .from("contact_replies")
+      .select("signature")
+      .eq("admin_id", user.id)
+      .eq("from_email", address)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const sig = (data?.signature ?? {}) as Partial<Record<keyof ReplySignature, unknown>>;
+    if (typeof sig.name !== "string" || sig.name.trim().length < 2) return DEFAULT_SIGNATURES[box];
+    return {
+      name: sig.name,
+      title: typeof sig.title === "string" ? sig.title : "",
+      phone: typeof sig.phone === "string" ? sig.phone : "",
+    };
   };
+  const [support, contact] = await Promise.all([one("support"), one("contact")]);
+  return { support, contact };
 }
