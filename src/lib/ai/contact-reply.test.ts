@@ -16,6 +16,14 @@ describe("suggestion de réponse aux messages de contact", () => {
     expect(CONTACT_REPLY_SYSTEM_PROMPT).toMatch(/Chariow/);
   });
 
+  it("garde les réponses courtes et sans argument commercial quand il n'y a pas de vraie demande", () => {
+    expect(CONTACT_REPLY_SYSTEM_PROMPT).toMatch(/remerciement, un compliment ou un message sans question appelle 2 à 3 phrases/);
+    expect(CONTACT_REPLY_SYSTEM_PROMPT).toMatch(/Ne présente pas les offres/);
+    expect(CONTACT_REPLY_SYSTEM_PROMPT).toMatch(/que si son message porte sur son compte, son accès, son abonnement ou un paiement/);
+    expect(CONTACT_REPLY_SYSTEM_PROMPT).toMatch(/N'écris une adresse e-mail que si la demande relève de l'autre service/);
+    expect(CONTACT_REPLY_SYSTEM_PROMPT).not.toMatch(/60 à 180 mots/);
+  });
+
   it("donne à l'IA les offres réelles et le statut du compte, sans rien de plus", () => {
     const visitor = buildContactReplyContext({ today: "2026-12-26", firstName: "Awa", subjectLabel: "Abonnement", plans, member: null });
     expect(visitor).toContain("Prénom de l'expéditeur : Awa");
