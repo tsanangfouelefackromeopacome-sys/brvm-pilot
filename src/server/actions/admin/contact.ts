@@ -9,6 +9,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site";
 import { contactReplySchema, type ContactReplyInput } from "@/lib/validation/contact";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
+import { generateContactSuggestion } from "@/server/contact/ai-suggestion";
 import { zodFieldErrors, type ActionResult } from "../types";
 
 const DENIED: ActionResult = { ok: false, error: "Accès réservé aux administrateurs." };
@@ -102,4 +103,19 @@ export async function replyContactMessageAction(input: ContactReplyInput): Promi
       ? "Réponse envoyée, mais l'historique n'a pas pu être enregistré."
       : `Réponse envoyée à ${m.email}.${moved ? " Le message est classé dans « Traités »." : ""}`,
   };
+}
+
+/**
+ * Suggestion de réponse rédigée par l'assistant IA (à la demande : message sans suggestion, ou « Nouvelle suggestion »).
+ * Le texte remplit le formulaire ; rien n'est envoyé tant que l'administrateur n'a pas cliqué sur « Envoyer la réponse ».
+ */
+export async function suggestContactReplyAction(messageId: string): Promise<ActionResult<{ text: string }>> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!idSchema.safeParse(messageId).success) return { ok: false, error: "Message invalide." };
+  const limit = rateLimit(`contact-suggestion:${ctx.userId}`, 30, 10 * 60_000);
+  if (!limit.ok) return { ok: false, error: `Trop de suggestions demandées d'affilée. Réessayez dans ${Math.ceil(limit.retryAfterSec / 60)} min.` };
+  const res = await generateContactSuggestion(ctx.supabase, messageId, AbortSignal.timeout(45_000));
+  if (!res.ok) return res;
+  return { ok: true, message: "Suggestion de l'assistant IA prête : relisez-la avant d'envoyer.", data: { text: res.text } };
 }

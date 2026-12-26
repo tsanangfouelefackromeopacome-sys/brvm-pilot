@@ -455,15 +455,29 @@ demande d'abonnement, et **réponses aux messages de contact** écrites dans Adm
 - Expéditeur `EMAIL_SUPPORT_FROM` (support@) ; les réponses du destinataire arrivent sur
   `EMAIL_REPLY_TO` (contact@, boîte de réception Resend).
 - Modèle institutionnel (`src/lib/contact/reply.ts`) : en-tête sombre avec le logo, texte, signature de
-  l'équipe (service, mention, téléphone facultatif, adresse de contact, site, devise) avec le logo de
-  l'application, message d'origine cité, rappel « plateforme éducative ». Aucun nom ni photo de
+  l'équipe (service, mention, téléphone facultatif, adresse de contact, site, chaîne et groupe WhatsApp,
+  icônes TikTok, YouTube et Facebook, devise) avec le logo de l'application, message d'origine cité,
+  rappel « plateforme éducative ». Liens des réseaux : `COMMUNITY_LINKS` (`src/lib/founder.ts`). Aucun nom ni photo de
   personne. Version texte brut jointe pour les messageries qui n'affichent pas le HTML. Images du
   modèle : `public/email/`.
 - La signature par défaut est « Service client — L'équipe BRVM PILOT » ; chaque administrateur
   retrouve ensuite celle de sa dernière réponse.
 - Une réponse n'est enregistrée (table `contact_replies`, historique en ajout seul, lecture réservée à
   l'administration) qu'après acceptation par Resend ; sinon, la raison exacte du refus s'affiche.
-  Le journal d'administration note l'envoi sans le texte ni l'adresse. Les e-mails d'authentification (confirmation, mot de passe oublié) sont envoyés
+  Le journal d'administration note l'envoi sans le texte ni l'adresse.
+- **Suggestion de l'assistant IA** : dès qu'un message arrive, le serveur demande à l'IA (après la réponse
+  au visiteur, sans le ralentir) un projet de réponse, enregistré dans `contact_messages.ai_suggestion`.
+  En cliquant sur « Répondre », le texte est déjà rempli avec cette suggestion ; l'administrateur la relit,
+  la modifie s'il le faut, puis envoie. Message sans suggestion (reçu avant la mise en service, IA
+  momentanément indisponible) : elle est rédigée à l'ouverture du formulaire. « Nouvelle suggestion » en
+  demande une autre. L'IA ne reçoit que le message, le prénom, l'objet, les offres actives (table
+  `subscription_plans`) et, pour un membre connecté, l'état de ses accès (jamais son portefeuille).
+  Consignes : `src/lib/ai/contact-reply.ts` (rien d'inventé, aucun conseil d'investissement, aucune
+  confirmation de paiement, jamais de mot de passe ni de numéro de carte, pas de signature : elle est
+  ajoutée par le modèle). Rien n'est jamais envoyé sans le clic « Envoyer la réponse ». Sans
+  `ANTHROPIC_API_KEY`, le formulaire reste vide comme avant.
+
+Les e-mails d'authentification (confirmation, mot de passe oublié) sont envoyés
 par Supabase Auth : configurez son SMTP (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)).
 
 ## Mentions légales

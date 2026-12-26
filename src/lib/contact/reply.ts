@@ -1,3 +1,5 @@
+import { COMMUNITY_LINKS } from "@/lib/founder";
+
 /**
  * Réponses aux messages de contact : objet et texte proposés, signature, et modèle d'e-mail
  * (version mise en forme + version texte brut pour les messageries qui n'affichent pas le HTML).
@@ -37,6 +39,17 @@ const GOLD = "#D1A026";
 /** Or foncé lisible sur fond blanc (contraste 5:1) */
 const GOLD_TEXT = "#8C6A12";
 const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const linkOf = (label: string): string | null => COMMUNITY_LINKS.find((l) => l.label === label)?.href ?? null;
+/** Réseaux de BRVM PILOT (icônes) et communauté WhatsApp (lignes nommées : chaîne et groupe se distinguent) */
+const SOCIAL_ICONS = [
+  { label: "TikTok", icon: "rs-tiktok.png", href: linkOf("TikTok") },
+  { label: "YouTube", icon: "rs-youtube.png", href: linkOf("YouTube") },
+  { label: "Facebook", icon: "rs-facebook.png", href: linkOf("Facebook") },
+].filter((s): s is { label: string; icon: string; href: string } => Boolean(s.href));
+const WHATSAPP = [
+  { label: "Chaîne WhatsApp", href: linkOf("Chaîne WhatsApp") },
+  { label: "Groupe WhatsApp", href: linkOf("Groupe WhatsApp") },
+].filter((s): s is { label: string; href: string } => Boolean(s.href));
 
 /** Adresse seule d'un expéditeur au format « Nom <adresse> » (ou adresse simple). */
 export function emailAddressOf(sender: string): string {
@@ -83,7 +96,15 @@ export function buildReplyText({
   brand: ReplyBrand;
   original?: ReplyOriginal | null;
 }): string {
-  const sig = [signature.name, signature.title, signature.phone, brand.contactEmail, hostOf(brand.siteUrl)]
+  const sig = [
+    signature.name,
+    signature.title,
+    signature.phone,
+    brand.contactEmail,
+    hostOf(brand.siteUrl),
+    ...WHATSAPP.map((w) => `${w.label} : ${w.href}`),
+    ...SOCIAL_ICONS.map((s) => `${s.label} : ${s.href}`),
+  ]
     .map((l) => l?.trim())
     .filter(Boolean)
     .join("\n");
@@ -152,7 +173,12 @@ export function buildReplyHtml({
     phone ? contactRow("ic-phone.png", phone, `tel:${phone.replace(/[^\d+]/g, "")}`) : "",
     brand.contactEmail ? contactRow("ic-mail.png", brand.contactEmail, `mailto:${brand.contactEmail}`) : "",
     contactRow("ic-globe.png", host, site),
+    ...WHATSAPP.map((w) => contactRow("ic-whatsapp.png", w.label, w.href)),
   ].join("");
+  const social = SOCIAL_ICONS.map(
+    (s) =>
+      `<a href="${s.href}" title="${esc(s.label)}" style="display:inline-block;margin:0 8px 0 0;text-decoration:none"><img src="${img(s.icon)}" width="26" height="26" alt="${esc(s.label)}" style="display:block;border:0"></a>`,
+  ).join("");
   const quote = original
     ? `<tr><td class="px" style="padding:0 36px 30px"><div style="border-top:1px solid #e5e7eb;padding-top:16px;font-family:${FONT};font-size:12px;line-height:1.6;color:#6b7280">` +
       `Le ${esc(original.dateLabel)}, ${esc(original.name)} a écrit :` +
@@ -197,6 +223,7 @@ export function buildReplyHtml({
 <div style="font-family:${FONT};font-size:18px;line-height:1.25;font-weight:700;color:#111827">${esc(signature.name)}</div>
 ${signature.title.trim() ? `<div style="padding-top:3px;font-family:${FONT};font-size:11px;line-height:1.4;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${GOLD_TEXT}">${esc(signature.title)}</div>` : ""}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px">${rows}</table>
+${social ? `<div style="padding-top:10px;font-size:0;line-height:0">${social}</div>` : ""}
 <div style="padding-top:8px;font-family:${FONT};font-size:11px;line-height:1.5;font-style:italic;color:#6b7280">${TAGLINE}</div>
 </td>
 </tr></table>

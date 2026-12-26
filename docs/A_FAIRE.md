@@ -60,7 +60,9 @@ Points d'attention :
   de messagerie). Envoi par le serveur depuis `support@brvmpilot.com` (Vercel : `EMAIL_SUPPORT_FROM`),
   réponses du destinataire vers `contact@brvmpilot.com`. Modèle d'e-mail institutionnel : logo,
   signature « Service client — L'équipe BRVM PILOT » modifiable, aperçu avant envoi, historique des
-  réponses (migration `20270101000700`).
+  réponses (migration `20270101000700`). Ensuite : réseaux dans la signature (chaîne et groupe WhatsApp,
+  TikTok, YouTube, Facebook) et suggestion de réponse rédigée par l'assistant IA pour chaque message,
+  déjà présente dans le formulaire au clic sur « Répondre » (à relire, modifier si besoin, puis envoyer).
 - **23 décembre 2026 (nuit, fin)** : grilles tarifaires de 36 SGI sur 40 (migration `20270101000400`).
   26 transcrites des décisions d'homologation de l'AMF-UMOA (ou du CREPMF) publiées sur brvm.org, 9 du relevé
   Rich Bourse transmis par Roméo (avec l'accord de Rich Bourse), plus EIC (grille Ecobank, complétée).

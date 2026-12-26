@@ -6,6 +6,7 @@ import { NativeSelect } from "@/components/forms/native-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_SIGNATURE, emailAddressOf, type ReplySignature } from "@/lib/contact/reply";
+import { getAiProvider } from "@/lib/ai/provider";
 import { supportEmailSettings } from "@/lib/email";
 import { formatDateTime } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
@@ -25,7 +26,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const supabase = await createClient();
   let q = supabase
     .from("contact_messages")
-    .select("id, name, email, subject, message, status, created_at, handled_at, user_id", { count: "exact" })
+    .select("id, name, email, subject, message, status, created_at, handled_at, user_id, ai_suggestion", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (status) q = q.eq("status", status as "nouveau" | "traite" | "archive");
@@ -40,6 +41,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const sender = { from: emailAddressOf(settings.from), replyTo: settings.replyTo, ready: settings.ready };
   const brand = { siteUrl: siteUrl(), contactEmail: settings.replyTo };
   const signature = await lastSignature(supabase);
+  const aiReady = getAiProvider() !== null;
   const href = (p: number) => `/admin/messages?statut=${status ?? "tous"}${p > 1 ? `&page=${p}` : ""}`;
 
   return (
@@ -110,6 +112,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                 brand={brand}
                 signature={signature}
                 original={{ dateLabel: formatDateTime(m.created_at), message: m.message }}
+                ai={{ suggestion: m.ai_suggestion, ready: aiReady }}
               >
                 {m.status !== "traite" && <ConfirmActionButton action={setContactStatusAction.bind(null, m.id, "traite")} label="Marquer traité" />}
                 {m.status !== "archive" && <ConfirmActionButton action={setContactStatusAction.bind(null, m.id, "archive")} label="Archiver" />}

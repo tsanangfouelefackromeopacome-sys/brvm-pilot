@@ -1,11 +1,14 @@
 "use server";
 
+import { after } from "next/server";
 import { sendEmail } from "@/lib/email";
 import { legalInfo } from "@/lib/legal";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site";
+import { createServiceClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { CONTACT_SUBJECT_LABEL, contactSchema, type ContactInput } from "@/lib/validation/contact";
+import { generateContactSuggestion } from "@/server/contact/ai-suggestion";
 import { zodFieldErrors, type ActionResult } from "./types";
 
 /** Enregistre un message de contact (visiteur ou membre). Lecture réservée à l'administration (RLS). */
@@ -24,7 +27,10 @@ export async function sendContactMessageAction(input: ContactInput): Promise<Act
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  // Identifiant choisi ici : le visiteur n'a pas le droit de relire la ligne insérée
+  const id = crypto.randomUUID();
   const { error } = await supabase.from("contact_messages").insert({
+    id,
     name: v.name,
     email: v.email,
     subject: v.subject,
@@ -42,5 +48,14 @@ export async function sendContactMessageAction(input: ContactInput): Promise<Act
       text: `Un nouveau message de contact attend une réponse.\n\nObjet : ${CONTACT_SUBJECT_LABEL[v.subject]}\n\nConsultez-le dans l'administration : ${siteUrl("/admin/messages")}`,
     });
   }
+  // Après la réponse au visiteur : l'assistant IA prépare une suggestion de réponse pour l'administration
+  after(async () => {
+    try {
+      const res = await generateContactSuggestion(createServiceClient(), id, AbortSignal.timeout(60_000));
+      if (!res.ok) console.warn("[contact] suggestion IA non préparée :", res.error);
+    } catch (e) {
+      console.error("[contact] suggestion IA non préparée", e instanceof Error ? e.message : e);
+    }
+  });
   return { ok: true, message: "Message envoyé. Nous vous répondrons par e-mail." };
 }

@@ -29,3 +29,18 @@ create policy "réponses contact : envoi par l'administration" on public.contact
 
 revoke update, delete, truncate on public.contact_replies from anon, authenticated;
 revoke all on public.contact_replies from anon;
+
+-- Suggestion de réponse rédigée par l'assistant IA (relue et modifiée par l'administration avant tout envoi).
+-- Écrite par le serveur (rôle de service à la réception du message, ou administrateur à la demande).
+alter table public.contact_messages
+  add column if not exists ai_suggestion text check (char_length(ai_suggestion) <= 8000),
+  add column if not exists ai_suggested_at timestamptz;
+
+-- Un visiteur ne peut pas fournir lui-même une « suggestion » avec son message
+drop policy if exists "contact : envoi" on public.contact_messages;
+create policy "contact : envoi" on public.contact_messages for insert to anon, authenticated
+  with check (
+    status = 'nouveau' and handled_by is null and handled_at is null
+    and ai_suggestion is null and ai_suggested_at is null
+    and (user_id is null or user_id = (select auth.uid()))
+  );

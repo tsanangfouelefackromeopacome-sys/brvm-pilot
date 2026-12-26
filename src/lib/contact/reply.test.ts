@@ -45,10 +45,10 @@ describe("réponses aux messages de contact", () => {
       original,
     });
     expect(text).toBe(
-      "Bonjour Awa,\n\nVoici la réponse.\n\n\nCordialement,\n\n-- \nService client\nL'équipe BRVM PILOT\n+237 6 00 00 00 00\ncontact@brvmpilot.com\nwww.brvmpilot.com\n\n\nLe 23 déc. 2026, 09:59 GMT, Awa Diallo a écrit :\n> Bonjour,\n>\n> besoin d'aide",
+      "Bonjour Awa,\n\nVoici la réponse.\n\n\nCordialement,\n\n-- \nService client\nL'équipe BRVM PILOT\n+237 6 00 00 00 00\ncontact@brvmpilot.com\nwww.brvmpilot.com\nChaîne WhatsApp : https://whatsapp.com/channel/0029VaAKTyD3GJP0qinaNO3v\nGroupe WhatsApp : https://chat.whatsapp.com/GnJFT2FSvbF3mRDYGwesk1\nTikTok : https://www.tiktok.com/@podcastopulence\nYouTube : https://www.youtube.com/@MrLopulence\nFacebook : https://www.facebook.com/profile.php?id=61589405032888\n\n\nLe 23 déc. 2026, 09:59 GMT, Awa Diallo a écrit :\n> Bonjour,\n>\n> besoin d'aide",
     );
-    expect(buildReplyText({ body: "  Merci.  ", signature, brand, original: null })).toBe(
-      "Merci.\n\n-- \nService client\nL'équipe BRVM PILOT\ncontact@brvmpilot.com\nwww.brvmpilot.com",
+    expect(buildReplyText({ body: "  Merci.  ", signature, brand, original: null })).toMatch(
+      /^Merci\.\n\n-- \nService client\nL'équipe BRVM PILOT\ncontact@brvmpilot\.com\nwww\.brvmpilot\.com\nChaîne WhatsApp : https:\/\/whatsapp\.com\/channel\//,
     );
   });
 
@@ -67,6 +67,10 @@ describe("réponses aux messages de contact", () => {
     expect(html).toContain('href="tel:+237600000000"');
     expect(html).toContain("mailto:contact@brvmpilot.com");
     expect(html).toContain("Awa Diallo a écrit");
+    for (const icon of ["rs-tiktok.png", "rs-youtube.png", "rs-facebook.png", "ic-whatsapp.png"]) expect(html).toContain(`https://www.brvmpilot.com/email/${icon}`);
+    expect(html).toContain(">Chaîne WhatsApp</a>");
+    expect(html).toContain(">Groupe WhatsApp</a>");
+    expect(html).toContain('href="https://chat.whatsapp.com/GnJFT2FSvbF3mRDYGwesk1"');
     expect(buildReplyHtml({ subject: "Re", body: "Bonjour", signature, brand, original: null })).not.toContain("a écrit");
   });
 

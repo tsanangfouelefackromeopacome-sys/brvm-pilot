@@ -317,14 +317,14 @@ isOneToOne: false
                   ]
                 },"contact_messages": {
                   Row: {
-                    "created_at": string,"email": string,"handled_at": string | null,"handled_by": string | null,"id": string,"message": string,"name": string,"status": string,"subject": string,"user_id": string | null
+                    "ai_suggested_at": string | null,"ai_suggestion": string | null,"created_at": string,"email": string,"handled_at": string | null,"handled_by": string | null,"id": string,"message": string,"name": string,"status": string,"subject": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message": string,"name": string,"status"?: string,"subject": string,"user_id"?: string | null
+                    "ai_suggested_at"?: string | null,"ai_suggestion"?: string | null,"created_at"?: string,"email": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message": string,"name": string,"status"?: string,"subject": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message"?: string,"name"?: string,"status"?: string,"subject"?: string,"user_id"?: string | null
+                    "ai_suggested_at"?: string | null,"ai_suggestion"?: string | null,"created_at"?: string,"email"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"message"?: string,"name"?: string,"status"?: string,"subject"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
