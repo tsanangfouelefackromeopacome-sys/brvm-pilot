@@ -2,6 +2,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Disclaimer } from "@/components/common/disclaimer";
+import { InstallAppButton } from "@/components/pwa/install-app";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BackButton } from "./back-button";
@@ -49,6 +50,7 @@ export function AppShell({
             Comprendre les marchés. Maîtriser ses investissements. Construire son patrimoine.
           </p>
           <div className="ml-auto flex items-center gap-1">
+            <InstallAppButton variant="icone" />
             <Link
               href="/notifications"
               className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}

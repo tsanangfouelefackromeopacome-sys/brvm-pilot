@@ -10,6 +10,32 @@ test.describe("Visiteur", () => {
     await expect(page.getByText(/ni une SGI/).first()).toBeVisible();
   });
 
+  test("le bouton « Installer l'application » propose l'installation ou un guide adapté à l'appareil", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Installer l'application sur votre téléphone ou ordinateur" }).click();
+    const guide = page.getByRole("dialog");
+    await expect(guide.getByRole("heading", { name: "Installer sur ordinateur" })).toBeVisible();
+    await expect(guide.locator("ol li")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+
+    // Navigateur qui propose l'installation (Chrome, Edge, Android) : un seul clic ouvre son invite, sans guide.
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt") as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+      event.prompt = async () => {
+        document.body.dataset.invite = "ouverte";
+      };
+      event.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(event);
+    });
+    await page.getByRole("button", { name: "Installer l'application sur votre téléphone ou ordinateur" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-invite", "ouverte");
+    await expect(guide).toBeHidden();
+
+    // Une fois installée, le bouton disparaît.
+    await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await expect(page.getByRole("button", { name: /Installer l'application/ })).toHaveCount(0);
+  });
+
   test("la vidéo de présentation est sur l'accueil et sur sa page, avec un sommaire qui la lance", async ({ page, request }) => {
     await page.goto("/");
     const section = page.locator("#video");

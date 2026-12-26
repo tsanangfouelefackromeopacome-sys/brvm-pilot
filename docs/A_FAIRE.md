@@ -35,8 +35,11 @@ les e-mails fonctionnent. Le « Mot de passe oublié » par e-mail reste actif.
 ## Application mobile (App Store et Play Store) — plan
 
 Point de départ : le site est déjà une application web installable (manifeste, icônes, notifications).
-Il s'installe aujourd'hui depuis le navigateur du téléphone (Android : menu > « Installer
-l'application » ; iPhone : Safari > Partager > « Sur l'écran d'accueil »).
+Il s'installe aujourd'hui depuis le navigateur avec le bouton « Installer l'application » (accueil,
+menu du site, connexion et inscription, barre supérieure de l'application) : installation en un clic
+sur PC et Android (Chrome, Edge), guide pas à pas sinon (iPhone et iPad : Partager > « Sur l'écran
+d'accueil » ; Mac Safari : « Ajouter au Dock » ; WhatsApp, Facebook, TikTok : ouvrir d'abord dans le
+navigateur). Le bouton disparaît dans l'application installée.
 
 | Étape | Contenu | À faire par Roméo | À faire par Claude |
 |---|---|---|---|
@@ -54,6 +57,12 @@ Points d'attention :
 - Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
+
+- **26 décembre 2026** : bouton « Installer l'application » sur PC et téléphone (`src/components/pwa/`,
+  guides par appareil dans `src/lib/pwa/install.ts`), placé sur l'accueil, dans le menu du site, sous
+  les formulaires de connexion et d'inscription, et dans la barre supérieure de l'application. Consignes
+  de l'IA des messages de contact affinées : réponses courtes aux remerciements, pas de présentation des
+  offres sans question, abonnement et adresses cités seulement quand la demande les concerne.
 
 - **26 décembre 2026** : réponses aux messages de contact directement dans Administration > Messages
   (le bouton « Répondre » ouvrait seulement la messagerie de l'appareil : rien sur un PC sans logiciel

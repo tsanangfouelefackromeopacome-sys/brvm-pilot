@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { InstallAppButton } from "@/components/pwa/install-app";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function SiteHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <ThemeToggle />
+          <InstallAppButton variant="icone" className="hidden lg:inline-flex" />
           {isAuthenticated ? (
             <Link href="/tableau-de-bord" className={buttonVariants({ size: "lg", className: "px-4" })}>
               <span className="sm:hidden">Mon espace</span>
@@ -65,6 +67,7 @@ export function SiteHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 px-4" aria-label="Navigation mobile du site">
+            <InstallAppButton variant="menu" />
             {LINKS.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-base hover:bg-muted">
                 {l.label}

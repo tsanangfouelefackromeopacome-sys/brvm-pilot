@@ -1,6 +1,7 @@
 import { Logo } from "@/components/brand/logo";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { BackButton } from "@/components/layout/back-button";
+import { InstallAppButton } from "@/components/pwa/install-app";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +27,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Logo className="lg:hidden" />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">{children}</div>
+        <div className="mx-auto mt-8 flex w-full max-w-sm justify-center empty:hidden">
+          <InstallAppButton variant="lien" label="Installer l'application BRVM PILOT" />
+        </div>
       </main>
     </div>
   );
