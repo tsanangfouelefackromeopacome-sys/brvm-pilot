@@ -341,6 +341,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contact_replies": {
+                  Row: {
+                    "admin_id": string | null,"body": string,"created_at": string,"from_email": string,"id": string,"message_id": string,"provider_id": string | null,"signature": NonNullable<Json>,"subject": string,"to_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id"?: string | null,"body": string,"created_at"?: string,"from_email": string,"id"?: string,"message_id": string,"provider_id"?: string | null,"signature"?: NonNullable<Json>,"subject": string,"to_email": string
+                  }
+                  Update: {
+                    "admin_id"?: string | null,"body"?: string,"created_at"?: string,"from_email"?: string,"id"?: string,"message_id"?: string,"provider_id"?: string | null,"signature"?: NonNullable<Json>,"subject"?: string,"to_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_replies_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_replies_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "contact_messages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"course_modules": {
                   Row: {
                     "course_id": string,"id": string,"position": number,"title": string

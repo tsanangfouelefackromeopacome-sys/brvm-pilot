@@ -441,10 +441,29 @@ Garanties de l'import (`src/lib/news/`, `src/server/jobs/news-sync.ts`) :
 | `RESEND_API_KEY` | Clé Resend (serveur) |
 | `EMAIL_FROM` | Expéditeur sur un domaine vérifié chez Resend |
 | `EMAIL_REPLY_TO` | Adresse qui reçoit les réponses des membres (facultatif) |
+| `EMAIL_SUPPORT_FROM` | Expéditeur des réponses écrites dans Administration > Messages (facultatif, sinon `EMAIL_FROM`), ex. `BRVM PILOT - Service client <support@brvmpilot.com>` |
 
 Utilisations : alerte à `LEGAL_CONTACT_EMAIL` à chaque message du formulaire de contact (le contenu
-du message n'est pas recopié dans l'e-mail) et e-mail à l'utilisateur après la décision sur une
-demande d'abonnement. Les e-mails d'authentification (confirmation, mot de passe oublié) sont envoyés
+du message n'est pas recopié dans l'e-mail), e-mail à l'utilisateur après la décision sur une
+demande d'abonnement, et **réponses aux messages de contact** écrites dans Administration > Messages.
+
+### Réponses aux messages de contact
+
+- Bouton « Répondre » : formulaire intégré (objet, texte, signature, citation du message d'origine,
+  passage en « Traité »), aperçu fidèle de l'e-mail, puis envoi par le serveur. Aucune messagerie
+  installée sur l'appareil n'est nécessaire.
+- Expéditeur `EMAIL_SUPPORT_FROM` (support@) ; les réponses du destinataire arrivent sur
+  `EMAIL_REPLY_TO` (contact@, boîte de réception Resend).
+- Modèle institutionnel (`src/lib/contact/reply.ts`) : en-tête sombre avec le logo, texte, signature de
+  l'équipe (service, mention, téléphone facultatif, adresse de contact, site, devise) avec le logo de
+  l'application, message d'origine cité, rappel « plateforme éducative ». Aucun nom ni photo de
+  personne. Version texte brut jointe pour les messageries qui n'affichent pas le HTML. Images du
+  modèle : `public/email/`.
+- La signature par défaut est « Service client — L'équipe BRVM PILOT » ; chaque administrateur
+  retrouve ensuite celle de sa dernière réponse.
+- Une réponse n'est enregistrée (table `contact_replies`, historique en ajout seul, lecture réservée à
+  l'administration) qu'après acceptation par Resend ; sinon, la raison exacte du refus s'affiche.
+  Le journal d'administration note l'envoi sans le texte ni l'adresse. Les e-mails d'authentification (confirmation, mot de passe oublié) sont envoyés
 par Supabase Auth : configurez son SMTP (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)).
 
 ## Mentions légales
