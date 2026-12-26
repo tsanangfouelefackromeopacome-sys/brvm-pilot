@@ -9,7 +9,7 @@ import { DEFAULT_SIGNATURE, emailAddressOf, type ReplySignature } from "@/lib/co
 import { getAiProvider } from "@/lib/ai/provider";
 import { supportEmailSettings } from "@/lib/email";
 import { formatDateTime } from "@/lib/format";
-import { siteUrl } from "@/lib/site";
+import { emailSiteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { CONTACT_SUBJECT_LABEL } from "@/lib/validation/contact";
 import { deleteContactMessageAction, setContactStatusAction } from "@/server/actions/admin/contact";
@@ -39,7 +39,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const repliesOf = (id: string) => (replies ?? []).filter((r) => r.message_id === id);
   const settings = supportEmailSettings();
   const sender = { from: emailAddressOf(settings.from), replyTo: settings.replyTo, ready: settings.ready };
-  const brand = { siteUrl: siteUrl(), contactEmail: settings.replyTo };
+  const brand = { siteUrl: emailSiteUrl(), contactEmail: settings.replyTo };
   const signature = await lastSignature(supabase);
   const aiReady = getAiProvider() !== null;
   const href = (p: number) => `/admin/messages?statut=${status ?? "tous"}${p > 1 ? `&page=${p}` : ""}`;

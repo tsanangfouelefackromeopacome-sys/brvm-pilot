@@ -6,7 +6,7 @@ import { buildReplyHtml, buildReplyText, emailAddressOf } from "@/lib/contact/re
 import { sendEmail, supportEmailSettings } from "@/lib/email";
 import { formatDateTime } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
-import { siteUrl } from "@/lib/site";
+import { emailSiteUrl } from "@/lib/site";
 import { contactReplySchema, type ContactReplyInput } from "@/lib/validation/contact";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { generateContactSuggestion } from "@/server/contact/ai-suggestion";
@@ -67,7 +67,7 @@ export async function replyContactMessageAction(input: ContactReplyInput): Promi
     subject,
     body,
     signature,
-    brand: { siteUrl: siteUrl(), contactEmail: settings.replyTo },
+    brand: { siteUrl: emailSiteUrl(), contactEmail: settings.replyTo },
     original: quoteOriginal ? { name: m.name, dateLabel: formatDateTime(m.created_at), message: m.message } : null,
   };
   const text = buildReplyText(content);
