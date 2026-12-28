@@ -41,7 +41,6 @@ export function PriceChart({
               type="button"
               onClick={() => setPeriod(p.key)}
               aria-pressed={period === p.key}
-              aria-label={p.label}
               title={p.label}
               className={cn(
                 "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
@@ -49,6 +48,7 @@ export function PriceChart({
               )}
             >
               {p.key}
+              <span className="sr-only"> ({p.label})</span>
             </button>
           ))}
         </div>
