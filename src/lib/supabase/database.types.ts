@@ -999,6 +999,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"price_alerts": {
+                  Row: {
+                    "created_at": string,"created_session": string | null,"id": string,"kind": string,"reference_price": number | null,"security_id": string,"threshold": number,"triggered_at": string | null,"triggered_change_pct": number | null,"triggered_price": number | null,"triggered_session": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_session"?: string | null,"id"?: string,"kind": string,"reference_price"?: number | null,"security_id": string,"threshold": number,"triggered_at"?: string | null,"triggered_change_pct"?: number | null,"triggered_price"?: number | null,"triggered_session"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_session"?: string | null,"id"?: string,"kind"?: string,"reference_price"?: number | null,"security_id"?: string,"threshold"?: number,"triggered_at"?: string | null,"triggered_change_pct"?: number | null,"triggered_price"?: number | null,"triggered_session"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "price_alerts_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "price_alerts_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "price_alerts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "ai_portfolio_access": boolean,"avatar_url": string | null,"country": string,"created_at": string,"email": string,"full_name": string,"id": string,"investor_level": string,"notification_preferences": NonNullable<Json>,"onboarding_completed": boolean,"role": string,"suspended": boolean,"theme": string,"updated_at": string

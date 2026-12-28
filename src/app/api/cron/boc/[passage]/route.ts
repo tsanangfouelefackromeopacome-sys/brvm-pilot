@@ -3,6 +3,7 @@ import { redactErrorMessage } from "@/lib/security/redact";
 import { verifyCronRequest } from "@/server/jobs/auth";
 import { importLatestBoc } from "@/server/jobs/boc-import";
 import { announceSessionRecap } from "@/server/jobs/session-recap";
+import { checkPriceAlerts } from "@/server/jobs/price-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,8 +27,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ passage: st
     const result = await importLatestBoc(db, { trigger: "planifie" });
     // Notification du soir dès qu'une nouvelle séance réelle est disponible (une seule fois par séance)
     const bilan = result.imported.length ? await announceSessionRecap(db).catch((e: unknown) => ({ error: e instanceof Error ? redactErrorMessage(e.message) : "échec" })) : null;
+    // Alertes de cours des membres sur la nouvelle séance (une fois par alerte)
+    const alertes = result.imported.length ? await checkPriceAlerts(db).catch((e: unknown) => ({ error: e instanceof Error ? redactErrorMessage(e.message) : "échec" })) : null;
     const failed = result.outcome === "erreur" || result.outcome === "format_inconnu";
-    return Response.json({ passage, ...result, bilan }, { status: failed ? 502 : 200, headers: { "Cache-Control": "no-store" } });
+    return Response.json({ passage, ...result, bilan, alertes }, { status: failed ? 502 : 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return Response.json({ passage, error: error instanceof Error ? redactErrorMessage(error.message) : "échec" }, { status: 500 });
   }

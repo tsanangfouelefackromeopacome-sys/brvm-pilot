@@ -8,6 +8,7 @@ import { redactErrorMessage } from "@/lib/security/redact";
 import { getAdminContext, logAdminAction } from "@/server/admin/guard";
 import { MAX_PDF_BYTES, importLatestBoc, importUploadedBoc } from "@/server/jobs/boc-import";
 import { announceSessionRecap } from "@/server/jobs/session-recap";
+import { checkPriceAlerts } from "@/server/jobs/price-alerts";
 import type { ActionResult } from "../types";
 
 /** Lance tout de suite l'import du BOC (même traitement que les passages planifiés). */
@@ -19,7 +20,10 @@ export async function runBocImportAction(): Promise<ActionResult> {
   try {
     const db = createServiceClient();
     const result = await importLatestBoc(db, { trigger: "administrateur" });
-    if (result.imported.length) await announceSessionRecap(db).catch(() => null);
+    if (result.imported.length) {
+      await announceSessionRecap(db).catch(() => null);
+      await checkPriceAlerts(db).catch(() => null);
+    }
     revalidatePath("/admin/sources");
     if (result.outcome === "erreur" || result.outcome === "format_inconnu") return { ok: false, error: result.message };
     return { ok: true, message: result.message };
@@ -86,7 +90,10 @@ export async function importUploadedBocAction(input: { path: string; fileName?: 
     if (blob.size > MAX_PDF_BYTES) return { ok: false, error: "Fichier trop volumineux (20 Mo au maximum)." };
     const result = await importUploadedBoc(db, new Uint8Array(await blob.arrayBuffer()), { fileName });
     await logAdminAction(ctx, "boc_import_manuel", "market_session", result.imported[0] ?? null, { outcome: result.outcome, fichier: fileName });
-    if (result.imported.length) await announceSessionRecap(db).catch(() => null);
+    if (result.imported.length) {
+      await announceSessionRecap(db).catch(() => null);
+      await checkPriceAlerts(db).catch(() => null);
+    }
     revalidatePath("/admin/sources");
     if (result.outcome === "importe" || result.outcome === "a_jour") return { ok: true, message: result.message };
     return { ok: false, error: result.message };

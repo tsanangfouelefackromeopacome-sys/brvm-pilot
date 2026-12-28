@@ -204,6 +204,24 @@ test.describe("Membre", () => {
     await expect(page.getByText(/Profil\s+prudent/)).toBeVisible();
   });
 
+  test("alertes de cours : aucun bouton sur des cours fictifs ; avec des cours réels, créer puis supprimer une alerte", async ({ page }) => {
+    await page.goto("/marche/SNTS");
+    const button = page.getByRole("button", { name: /^Alerte/ });
+    if (await page.getByText(/cours fictifs/i).first().isVisible()) {
+      // Les alertes ne portent que sur des cours officiels : pas de bouton sans fonction
+      await expect(button).toHaveCount(0);
+      return;
+    }
+    await button.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Seuil (en FCFA)").fill("999000");
+    await dialog.getByRole("button", { name: "Créer l'alerte" }).click();
+    await expect(dialog.getByText(/Le cours monte au-dessus de 999\s000 FCFA/)).toBeVisible();
+    await dialog.getByRole("button", { name: /Supprimer l'alerte « Le cours monte au-dessus de 999\s000 FCFA »/ }).click();
+    await expect(page.getByText("Alerte supprimée.")).toBeVisible();
+    await expect(dialog.getByText(/999\s000 FCFA/)).toHaveCount(0);
+  });
+
   test("ma sélection : suivre un secteur et une société, voir l'analyse pédagogique, puis tout retirer", async ({ page }) => {
     await page.goto("/tableau-de-bord");
     await page.getByRole("link", { name: "Ma sélection", exact: true }).first().click();

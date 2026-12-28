@@ -9,6 +9,8 @@ import { SectionCard } from "@/components/common/section-card";
 import { StatCard } from "@/components/common/stat-card";
 import { Trend } from "@/components/common/trend";
 import { BocSource } from "@/components/market/boc-source";
+import { PriceAlertButton } from "@/components/market/price-alert-button";
+import { PriceAlertList } from "@/components/market/price-alert-list";
 import { WatchButton } from "@/components/market/watch-button";
 import { CompanyPicker } from "@/components/selection/company-picker";
 import { SectorPicker } from "@/components/selection/sector-picker";
@@ -17,6 +19,7 @@ import { getAiProvider } from "@/lib/ai/provider";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { analyzeSelection, type SectorStats } from "@/lib/market/selection";
+import { getPriceAlerts } from "@/server/queries/alerts";
 import { getYearChanges } from "@/server/queries/history";
 import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchedSectors, getWatchlist } from "@/server/queries/market";
 
@@ -28,13 +31,14 @@ const per = (v: number | null) => (v == null ? "—" : formatNumber(v, 2));
 
 export default async function MySelectionPage() {
   const { profile } = await requireUser();
-  const [quotes, watchlist, watchedSectors, session, source, year] = await Promise.all([
+  const [quotes, watchlist, watchedSectors, session, source, year, alerts] = await Promise.all([
     getLatestQuotes(),
     getWatchlist(),
     getWatchedSectors(),
     getLatestMarketSession(),
     getMarketSourceStatus(),
     getYearChanges(),
+    getPriceAlerts(),
   ]);
   const analysis = analyzeSelection(quotes, watchlist.securityIds, watchedSectors, profile.investor_level);
   const { stocks, summary, market, sectors, notes } = analysis;
@@ -189,7 +193,10 @@ export default async function MySelectionPage() {
                       <td className="tabular px-2 py-2 text-right">{formatPct(q.netYield)}</td>
                       <td className="tabular px-2 py-2 text-right text-xs">{q.lastDividendNet != null ? formatFCFA(q.lastDividendNet) : "—"}</td>
                       <td className="px-4 py-1 text-right sm:px-5">
-                        <WatchButton securityId={q.securityId} symbol={q.symbol} followed />
+                        <div className="flex justify-end">
+                          {!isDemo && <PriceAlertButton securityId={q.securityId} symbol={q.symbol} price={q.close} alerts={alerts.filter((a) => a.securityId === q.securityId)} />}
+                          <WatchButton securityId={q.securityId} symbol={q.symbol} followed />
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -197,6 +204,15 @@ export default async function MySelectionPage() {
               </table>
             </div>
           </SectionCard>
+
+          {!isDemo && (
+            <SectionCard
+              title="Mes alertes de cours"
+              description="Vous êtes prévenu dans l'application et sur vos appareils dès qu'un cours de clôture officiel remplit la condition. Une alerte se déclenche une seule fois."
+            >
+              <PriceAlertList alerts={alerts} />
+            </SectionCard>
+          )}
 
           <SectionCard
             title="Ce que disent les chiffres"

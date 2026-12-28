@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/common/section-card";
 import { Trend } from "@/components/common/trend";
 import { PriceChart } from "@/components/charts/price-chart";
 import { BocSource } from "@/components/market/boc-source";
+import { PriceAlertButton } from "@/components/market/price-alert-button";
 import { WatchButton } from "@/components/market/watch-button";
 import { buttonVariants } from "@/components/ui/button";
 import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
@@ -20,6 +21,7 @@ import { yearStats } from "@/lib/market/history";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
+import { getPriceAlerts } from "@/server/queries/alerts";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 
 type Params = Promise<{ symbole: string }>;
@@ -36,13 +38,14 @@ export default async function CompanyPage({ params }: { params: Params }) {
   if (!data) notFound();
   const { security, company, quote, dividends, financials, publications, news } = data;
 
-  const [history, watchlist, source, overview, session, splitsBySecurity] = await Promise.all([
+  const [history, watchlist, source, overview, session, splitsBySecurity, alerts] = await Promise.all([
     getPriceHistory(security.id, 760),
     getWatchlist(),
     getMarketSourceStatus(),
     getPortfolioOverview(),
     getLatestMarketSession(),
     getStockSplits(),
+    getPriceAlerts(security.id),
   ]);
   const splits = splitsBySecurity.get(security.id) ?? [];
   const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
@@ -104,6 +107,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <WatchButton securityId={security.id} symbol={security.symbol} followed={watchlist.securityIds.has(security.id)} withLabel />
+          {!isDemo && <PriceAlertButton securityId={security.id} symbol={security.symbol} price={price} alerts={alerts} withLabel />}
           <Link href={`/portefeuille?ajouter=1&titre=${security.symbol}`} className={buttonVariants({ size: "lg" })}>
             <Plus /> Enregistrer une transaction
           </Link>

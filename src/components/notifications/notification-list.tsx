@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, CalendarClock, ChartNoAxesColumn, CheckCheck, Newspaper, Quote, Settings } from "lucide-react";
+import { Bell, BellRing, BookOpen, CalendarClock, ChartNoAxesColumn, CheckCheck, Newspaper, Quote, Settings } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { markNotificationReadAction } from "@/server/actions/notifications";
 
 export interface NotificationItem {
   id: string;
-  kind: "citation_du_jour" | "dividende" | "academie" | "actualite" | "systeme" | "bilan_seance";
+  kind: "citation_du_jour" | "dividende" | "academie" | "actualite" | "systeme" | "bilan_seance" | "alerte_cours";
   title: string;
   body: string;
   link: string | null;
@@ -26,6 +26,7 @@ const ICONS = {
   actualite: Newspaper,
   systeme: Settings,
   bilan_seance: ChartNoAxesColumn,
+  alerte_cours: BellRing,
 } as const;
 
 export function NotificationList({ items }: { items: NotificationItem[] }) {
