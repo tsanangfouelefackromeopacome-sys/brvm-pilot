@@ -78,6 +78,19 @@ describe("Bulletin Officiel de la Cote", () => {
     expect(validateBoc(altered, "2026-09-24").join(" ")).toMatch(/SNTS \(cours manquant\)/);
   });
 
+  it("laisse vide un PER non décodable au lieu de rejeter la séance (BOC du 2 janvier 2026)", () => {
+    const boc = parseBoc(pages("boc_20260102.pages.json"));
+    expect(validateBoc(boc, "2026-01-02")).toEqual([]);
+    // « 1 » suivi d'un caractère non décodable : PER inconnu, cours et rendement lus normalement
+    expect(boc.quotes.find((q) => q.symbol === "BNBC")).toMatchObject({ previousClose: 1410, close: 1365, changePct: -3.19, netYield: 10.99, per: null });
+  });
+
+  it("ignore le renvoi « (Ex-d) » coupé sur deux lignes (BOC du 23 avril 2026)", () => {
+    const boc = parseBoc(pages("boc_20260423.pages.json"));
+    expect(validateBoc(boc, "2026-04-23")).toEqual([]);
+    expect(boc.quotes.find((q) => q.symbol === "SAFC")).toMatchObject({ name: "SAFCA CI", previousClose: 5750, close: 5505, lastDividendNet: 23.04, per: 63.76 });
+  });
+
   it("lit le BOC du 9 décembre 2026 (version réimprimée)", () => {
     const boc = parseBoc(pages("boc_20261209_2.pages.json"));
     expect(validateBoc(boc, "2026-12-09")).toEqual([]);

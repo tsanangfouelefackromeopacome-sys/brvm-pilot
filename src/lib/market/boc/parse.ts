@@ -271,8 +271,16 @@ function nearestColumn(layout: Layout, item: PdfItem): Column {
 
 class FormatError extends Error {}
 
-/** Renvoi en marge d'une ligne, par exemple « (d) » (dividende détaché) : ce n'est pas une valeur. */
-const isMarker = (s: string) => /^\([a-z*]{1,3}\)$/i.test(s);
+/** Renvoi en marge d'une ligne, par exemple « (d) » ou « (Ex-d) » coupé sur deux lignes : ce n'est pas une valeur. */
+const isMarker = (s: string) => /^\([a-z*]{1,3}\)$|^\([a-z]{1,3}-?$/i.test(s);
+
+/**
+ * Indicateurs secondaires (PER, rendement, dernier dividende) : si le PDF contient des caractères
+ * non décodables, la valeur est laissée vide pour cette ligne plutôt que de rejeter toute la séance.
+ * Jamais pour les cours, variations et volumes, qui doivent être lus exactement.
+ */
+const SECONDARY: Column[] = ["per", "yield", "dividend"];
+const undecodable = (v: string) => /[\u0000-\u001f]/.test(v);
 
 /**
  * Morceaux d'une même valeur collés les uns aux autres (« 69 » « , » « 41 » « % », jours de
@@ -325,14 +333,14 @@ function parseQuoteRow(page: PdfPage, layout: Layout, ticker: PdfItem, compartme
   }
   const num = (col: Column) => {
     const v = cells.get(col);
-    if (v === undefined) return null;
+    if (v === undefined || (SECONDARY.includes(col) && undecodable(v))) return null;
     const n = parseFrNumber(v);
     if (n === null && v !== "SP" && v !== "NC" && v !== "-") throw new FormatError(`${ticker.s} : valeur illisible « ${v} » (${col}).`);
     return n;
   };
   const pct = (col: Column) => {
     const v = cells.get(col);
-    if (v === undefined) return null;
+    if (v === undefined || (SECONDARY.includes(col) && undecodable(v))) return null;
     if (!isPercent(v)) throw new FormatError(`${ticker.s} : pourcentage attendu en « ${col} », trouvé « ${v} ».`);
     return parseFrNumber(v);
   };
