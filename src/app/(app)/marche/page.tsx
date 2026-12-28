@@ -27,7 +27,7 @@ export default async function MarketPage() {
   const indices = allIndices.filter((i) => i.position <= 3);
   const otherIndices = allIndices.filter((i) => i.position > 3 && i.value != null);
   const composite = indices[0];
-  const compositeHistory = composite ? await getIndexHistory(composite.id, 190) : [];
+  const compositeHistory = composite ? await getIndexHistory(composite.id, 760) : [];
   const isDemo = quotes.some((q) => q.isDemo) || Boolean(source?.isDemo);
   const lastPriceDate = quotes.reduce<string | null>((max, q) => (q.priceDate && (!max || q.priceDate > max) ? q.priceDate : max), null);
 

@@ -15,8 +15,9 @@ import { SectorPicker } from "@/components/selection/sector-picker";
 import { buttonVariants } from "@/components/ui/button";
 import { getAiProvider } from "@/lib/ai/provider";
 import { requireUser } from "@/lib/auth/session";
-import { formatFCFA, formatNumber, formatPct } from "@/lib/format";
+import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { analyzeSelection, type SectorStats } from "@/lib/market/selection";
+import { getYearChanges } from "@/server/queries/history";
 import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus, getWatchedSectors, getWatchlist } from "@/server/queries/market";
 
 export const metadata: Metadata = { title: "Ma sélection" };
@@ -27,12 +28,13 @@ const per = (v: number | null) => (v == null ? "—" : formatNumber(v, 2));
 
 export default async function MySelectionPage() {
   const { profile } = await requireUser();
-  const [quotes, watchlist, watchedSectors, session, source] = await Promise.all([
+  const [quotes, watchlist, watchedSectors, session, source, year] = await Promise.all([
     getLatestQuotes(),
     getWatchlist(),
     getWatchedSectors(),
     getLatestMarketSession(),
     getMarketSourceStatus(),
+    getYearChanges(),
   ]);
   const analysis = analyzeSelection(quotes, watchlist.securityIds, watchedSectors, profile.investor_level);
   const { stocks, summary, market, sectors, notes } = analysis;
@@ -139,13 +141,18 @@ export default async function MySelectionPage() {
             description={`Cours de clôture et indicateurs publiés par la BRVM · médianes du marché : PER ${per(market.medianPer)}, rendement net ${formatPct(market.medianYield)}`}
           >
             <div className="relative -mx-4 overflow-x-auto sm:-mx-5">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className={`w-full text-sm ${year ? "min-w-[700px]" : "min-w-[640px]"}`}>
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2 text-left font-medium sm:px-5">Société</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Cours</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Jour</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Depuis janv.</th>
+                    {year && (
+                      <th scope="col" className="px-2 py-2 text-right font-medium" title={`Depuis la séance du ${formatDate(year.refDate)}, fractionnements compris, hors dividendes`}>
+                        Sur 1 an
+                      </th>
+                    )}
                     <th scope="col" className="px-2 py-2 text-right font-medium">PER</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Rdt net</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Dernier dividende</th>
@@ -173,6 +180,11 @@ export default async function MySelectionPage() {
                       <td className="px-2 py-2 text-right">
                         <Trend value={q.ytdChangePct} className="text-xs" />
                       </td>
+                      {year && (
+                        <td className="px-2 py-2 text-right">
+                          <Trend value={year.bySecurity.get(q.securityId) ?? null} className="text-xs" />
+                        </td>
+                      )}
                       <td className="tabular px-2 py-2 text-right">{per(q.per)}</td>
                       <td className="tabular px-2 py-2 text-right">{formatPct(q.netYield)}</td>
                       <td className="tabular px-2 py-2 text-right text-xs">{q.lastDividendNet != null ? formatFCFA(q.lastDividendNet) : "—"}</td>

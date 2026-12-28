@@ -97,6 +97,22 @@ interface Layout {
   edges: number[];
 }
 
+/** Bords verticaux des colonnes : traits verticaux situés sous la hauteur `belowY`. */
+function columnEdges(page: FundPdfPage, belowY: number): number[] {
+  const verticals = page.lines.filter((l) => l.x1 - l.x0 <= 1.5 && l.y1 - l.y0 >= 3 && l.y0 < belowY - 5);
+  const byX = new Map<number, number>();
+  for (const l of verticals) {
+    const x = Math.round(((l.x0 + l.x1) / 2) * 10) / 10;
+    byX.set(x, (byX.get(x) ?? 0) + (l.y1 - l.y0));
+  }
+  return cluster(
+    [...byX.entries()].filter(([, length]) => length >= 15).map(([x]) => x),
+    1.5,
+  );
+}
+
+class MissingHeadersError extends FundFormatError {}
+
 function layoutOf(page: FundPdfPage, pageNo: number): Layout {
   const find = (re: RegExp) => page.items.find((i) => re.test(i.s));
   const manager = find(/^Sociétés de gestion$/i);
@@ -104,23 +120,29 @@ function layoutOf(page: FundPdfPage, pageNo: number): Layout {
   const name = page.items.find((i) => i.s === "OPCVM" && manager && Math.abs(i.y - manager.y) <= 2);
   const category = find(/^Catégorie$/i);
   if (!manager || !depositary || !name || !category) {
-    throw new FundFormatError(`en-têtes du tableau des OPCVM introuvables (page OPCVM ${pageNo}).`);
+    throw new MissingHeadersError(`en-têtes du tableau des OPCVM introuvables (page OPCVM ${pageNo}).`);
   }
   const headerY = manager.y;
   // Traits verticaux sous les en-têtes : bords des colonnes
-  const verticals = page.lines.filter((l) => l.x1 - l.x0 <= 1.5 && l.y1 - l.y0 >= 3 && l.y0 < headerY - 5);
-  const byX = new Map<number, number>();
-  for (const l of verticals) {
-    const x = Math.round(((l.x0 + l.x1) / 2) * 10) / 10;
-    byX.set(x, (byX.get(x) ?? 0) + (l.y1 - l.y0));
-  }
-  const edges = cluster(
-    [...byX.entries()].filter(([, length]) => length >= 15).map(([x]) => x),
-    1.5,
-  );
+  const edges = columnEdges(page, headerY);
   const col = (i: PdfItem) => edges.findIndex((e, k) => k < edges.length - 1 && center(i) >= e && center(i) < edges[k + 1]);
   if (edges.length !== COLUMNS.length + 1 || col(manager) !== 0 || col(depositary) !== 1 || col(name) !== 2 || col(category) !== 3) {
     throw new FundFormatError(`colonnes du tableau des OPCVM non reconnues (page OPCVM ${pageNo}, ${edges.length} traits verticaux).`);
+  }
+  return { headerY, edges };
+}
+
+/**
+ * Page de suite sans en-têtes de colonnes (certains bulletins de 2026) : le tableau commence sous le
+ * titre et la date de la page, et ses traits verticaux doivent être ceux de la page précédente.
+ */
+function continuationLayout(page: FundPdfPage, previous: Layout, pageNo: number): Layout {
+  const top = page.items.filter((i) => /^OPCVM ?: ?FONDS COMMUNS DE PLACEMENT/i.test(i.s) || /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d/i.test(i.s));
+  if (!top.length) throw new FundFormatError(`en-têtes du tableau des OPCVM introuvables (page OPCVM ${pageNo}).`);
+  const headerY = Math.min(...top.map((i) => i.y)) - 3;
+  const edges = columnEdges(page, headerY);
+  if (edges.length !== previous.edges.length || edges.some((e, k) => Math.abs(e - previous.edges[k]) > 2)) {
+    throw new FundFormatError(`colonnes du tableau des OPCVM non reconnues (page OPCVM ${pageNo}, sans en-têtes).`);
   }
   return { headerY, edges };
 }
@@ -236,8 +258,17 @@ export function parseBocFunds(pages: FundPdfPage[], sessionDate: string): FundsR
   const seen = new Set<string>();
   let periodicity: FundPeriodicity | null = null;
 
+  let previous: Layout | null = null;
   pages.forEach((page, p) => {
-    const { headerY, edges } = layoutOf(page, p + 1);
+    let layout: Layout;
+    try {
+      layout = layoutOf(page, p + 1);
+    } catch (error) {
+      if (!(error instanceof MissingHeadersError) || !previous) throw error;
+      layout = continuationLayout(page, previous, p + 1);
+    }
+    previous = layout;
+    const { headerY, edges } = layout;
     const span = (c: Column) => [edges[COLUMNS.indexOf(c)], edges[COLUMNS.indexOf(c) + 1]] as const;
     const [nameL, nameR] = span("name");
     const rows = splitMergedRows(

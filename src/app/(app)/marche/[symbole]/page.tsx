@@ -15,7 +15,8 @@ import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
 import { dividendYield, perShareAmounts } from "@/lib/finance/dividends";
 import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
+import { adjustPricesForSplits, perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
+import { yearStats } from "@/lib/market/history";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
@@ -36,7 +37,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const { security, company, quote, dividends, financials, publications, news } = data;
 
   const [history, watchlist, source, overview, session, splitsBySecurity] = await Promise.all([
-    getPriceHistory(security.id, 190),
+    getPriceHistory(security.id, 760),
     getWatchlist(),
     getMarketSourceStatus(),
     getPortfolioOverview(),
@@ -46,12 +47,18 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const splits = splitsBySecurity.get(security.id) ?? [];
   const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
   const last = history[history.length - 1];
-  const periodHigh = history.length ? Math.max(...history.map((h) => h.high ?? h.close)) : null;
-  const periodLow = history.length ? Math.min(...history.map((h) => h.low ?? h.close)) : null;
-  // Tant que l'historique réel couvre moins de 6 mois, on indique sa date de début
-  const historyStart = history[0]?.date ?? null;
-  const shortHistory = historyStart != null && Date.parse(todayISO()) - Date.parse(historyStart) < 170 * 86_400_000;
-  const periodLabel = shortHistory ? `depuis le ${formatDate(historyStart)}` : "6 mois";
+  // Cours d'avant un fractionnement ramenés à l'action actuelle, pour que la courbe reste comparable
+  const closes = adjustPricesForSplits(
+    history.map((h) => ({ date: h.date, close: Number(h.close) })),
+    splits,
+    todayISO(),
+  );
+  const year = yearStats(closes);
+  // Tant que l'historique couvre moins d'un an, on indique sa date de début
+  const periodLabel = year && !year.full ? `depuis le ${formatDate(year.from)}` : "sur 1 an";
+  const splitNote = splits.some((s) => history.length && s.date > history[0].date)
+    ? ` Les cours d'avant le fractionnement ${splitsLabelSince(splits, history[0].date)} sont ramenés à l'action actuelle.`
+    : "";
   const price = quote?.close ?? null;
   const dividendRows = dividends.map((d) => {
     const amounts = perShareAmounts(d.amount_per_share === null ? null : Number(d.amount_per_share), d.net_amount_per_share === null ? null : Number(d.net_amount_per_share), d.withholding_rate === null ? null : Number(d.withholding_rate));
@@ -114,7 +121,8 @@ export default async function CompanyPage({ params }: { params: Params }) {
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <SectionCard title="Historique du cours" description={isDemo ? "Cours fictifs de démonstration" : `Source : ${source?.name ?? "—"}`}>
-            <PriceChart data={history.map((h) => ({ date: h.date, value: h.close }))} label={`Cours ${security.symbol}`} />
+            <PriceChart data={closes.map((h) => ({ date: h.date, value: h.close }))} label={`Cours ${security.symbol}`} />
+            {splitNote && <p className="mt-2 text-xs text-muted-foreground">{splitNote.trim()}</p>}
           </SectionCard>
 
           <SectionCard title="Historique des dividendes" description="Dividende par action par exercice : net (après IRVM, publié par la BRVM) et brut">
@@ -266,10 +274,34 @@ export default async function CompanyPage({ params }: { params: Params }) {
               <dd className="tabular text-right">{formatNumber(quote?.volume ?? null)}</dd>
               <dt className="text-muted-foreground">Valeur échangée</dt>
               <dd className="tabular text-right">{formatCompactFCFA(quote?.traded_value ?? null)}</dd>
-              <dt className="text-muted-foreground">Plus haut {periodLabel}</dt>
-              <dd className="tabular text-right">{formatFCFA(periodHigh)}</dd>
-              <dt className="text-muted-foreground">Plus bas {periodLabel}</dt>
-              <dd className="tabular text-right">{formatFCFA(periodLow)}</dd>
+              {year && (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    Plus haut {periodLabel}
+                    <InfoHint label="Plus haut et plus bas" text="Cours de clôture le plus haut et le plus bas relevés dans les Bulletins Officiels de la Cote sur la période, ramenés à l'action actuelle en cas de fractionnement." />
+                  </dt>
+                  <dd className="tabular text-right">
+                    {formatFCFA(year.high)}
+                    <span className="block text-[11px] text-muted-foreground">le {formatDate(year.highDate)}</span>
+                  </dd>
+                  <dt className="text-muted-foreground">Plus bas {periodLabel}</dt>
+                  <dd className="tabular text-right">
+                    {formatFCFA(year.low)}
+                    <span className="block text-[11px] text-muted-foreground">le {formatDate(year.lowDate)}</span>
+                  </dd>
+                </>
+              )}
+              {year?.changePct != null && (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    Sur 1 an
+                    <InfoHint label="Variation sur 1 an" text={`Évolution du cours de clôture depuis le ${formatDate(year.from)}, fractionnements compris. Les dividendes versés ne sont pas comptés : le gain réel d'un actionnaire peut donc être plus élevé.`} />
+                  </dt>
+                  <dd className="text-right">
+                    <Trend value={year.changePct} className="text-sm" />
+                  </dd>
+                </>
+              )}
               {quote?.ytd_change_pct != null && (
                 <>
                   <dt className="text-muted-foreground">Depuis le 1er janvier</dt>

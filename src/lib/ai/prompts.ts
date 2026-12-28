@@ -63,6 +63,15 @@ export interface ContextQuote {
   netYield: number | null;
   suspended: boolean;
   isDemo: boolean;
+  /** Chiffres sur un an tirés de l'historique des cours officiels (fractionnements compris) */
+  year?: { from: string; full: boolean; changePct: number | null; high: number; highDate: string; low: number; lowDate: string } | null;
+}
+
+function yearLine(q: ContextQuote) {
+  const y = q.year;
+  if (!y) return "";
+  const period = y.full ? "sur 1 an" : `depuis le ${y.from} (historique plus court qu'un an)`;
+  return ` ${period[0].toUpperCase()}${period.slice(1)} : plus haut ${dec(y.high, " FCFA")} le ${y.highDate}, plus bas ${dec(y.low, " FCFA")} le ${y.lowDate}${y.changePct != null ? `, variation ${dec(y.changePct, " %")} depuis le ${y.from} (hors dividendes)` : ""}.`;
 }
 
 export interface ContextLesson {
@@ -102,7 +111,7 @@ function quoteLines(quotes: ContextQuote[] | undefined) {
     `- Chiffres de la dernière séance pour les sociétés citées dans la question (${demo ? "DONNÉES DE DÉMONSTRATION FICTIVES" : "source : Bulletin Officiel de la Cote publié par la BRVM"}) :`,
     ...quotes.slice(0, 8).map(
       (q) =>
-        `  - ${q.symbol} (${q.name}, secteur ${q.sector}), séance du ${q.date ?? "date inconnue"}${q.suspended ? ", COTATION SUSPENDUE" : ""} : cours ${dec(q.close, " FCFA")}, variation du jour ${dec(q.changePct, " %")}, depuis le 1er janvier ${dec(q.ytdChangePct, " %")}, PER ${dec(q.per)}, rendement net ${dec(q.netYield, " %")}.`,
+        `  - ${q.symbol} (${q.name}, secteur ${q.sector}), séance du ${q.date ?? "date inconnue"}${q.suspended ? ", COTATION SUSPENDUE" : ""} : cours ${dec(q.close, " FCFA")}, variation du jour ${dec(q.changePct, " %")}, depuis le 1er janvier ${dec(q.ytdChangePct, " %")}, PER ${dec(q.per)}, rendement net ${dec(q.netYield, " %")}.${yearLine(q)}`,
     ),
     "  Utilise ces chiffres pour expliquer (ce qu'ils mesurent, ce qu'il faut vérifier) en citant la date de la séance. Ce sont des cours de clôture, pas du temps réel. N'en tire aucune recommandation d'achat ou de vente.",
   ];

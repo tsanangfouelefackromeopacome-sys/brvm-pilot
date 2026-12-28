@@ -17,7 +17,8 @@ import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
 import { adjustPricesForSplits, adjustTradesForSplits } from "@/lib/finance/splits";
-import { formatDate, formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
+import { formatDate, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
+import { shiftDays } from "@/lib/market/history";
 import { cn } from "@/lib/utils";
 import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
@@ -55,9 +56,13 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   // Opérations et cours exprimés en actions d'aujourd'hui (fractionnements compris)
   const trades = adjustTradesForSplits(toTrades(transactions), splits);
   const ids = [...new Set(trades.map((t) => t.securityId))];
-  const rawHistories = await getPriceHistories(ids, 190);
-  const histories = Object.fromEntries(Object.entries(rawHistories).map(([id, h]) => [id, adjustPricesForSplits(h, splits.get(id) ?? [])]));
   const firstTrade = trades.reduce<string | null>((m, t) => (!m || t.date < m ? t.date : m), null);
+  // Cours lus depuis la première opération (3 ans au plus), pour tracer l'évolution complète
+  const today = todayISO();
+  const oldest = shiftDays(today, -1100);
+  const from = firstTrade ? shiftDays(firstTrade, -7) : shiftDays(today, -31);
+  const rawHistories = await getPriceHistories(ids, from < oldest ? oldest : from);
+  const histories = Object.fromEntries(Object.entries(rawHistories).map(([id, h]) => [id, adjustPricesForSplits(h, splits.get(id) ?? [])]));
   const dates = [...new Set(Object.values(histories).flatMap((h) => h.map((x) => x.date)))].filter((d) => !firstTrade || d >= firstTrade).sort();
   const timeline = dates.length ? portfolioTimeline(trades, histories, dates) : [];
 

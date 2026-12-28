@@ -143,20 +143,35 @@ export async function getPriceHistory(securityId: string, days = 180): Promise<P
   }));
 }
 
-/** Historique des cours de plusieurs titres (graphiques de portefeuille) */
-export async function getPriceHistories(securityIds: string[], days = 120) {
-  if (securityIds.length === 0) return {} as Record<string, { date: string; close: number }[]>;
+/**
+ * Cours de clôture de plusieurs titres depuis une date, lus par pages de 1 000 lignes (limite de
+ * l'API de la base) : avec deux ans d'historique, une seule lecture serait tronquée sans prévenir.
+ */
+export async function pricesSince(securityIds: string[], from: string) {
   const supabase = await createClient();
-  const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-  const { data } = await supabase
-    .from("market_prices")
-    .select("security_id, price_date, close")
-    .in("security_id", securityIds)
-    .gte("price_date", from)
-    .order("price_date")
-    .limit(securityIds.length * (days + 5));
+  const rows: { security_id: string; price_date: string; close: number }[] = [];
+  for (let offset = 0; offset < 100_000; offset += 1000) {
+    const { data, error } = await supabase
+      .from("market_prices")
+      .select("security_id, price_date, close")
+      .in("security_id", securityIds)
+      .gte("price_date", from)
+      .order("price_date")
+      .order("security_id")
+      .range(offset, offset + 999);
+    if (error || !data) break;
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
+
+/** Historique des cours de plusieurs titres (graphiques de portefeuille) : sur `since` jours, ou depuis une date AAAA-MM-JJ */
+export async function getPriceHistories(securityIds: string[], since: number | string = 120) {
+  if (securityIds.length === 0) return {} as Record<string, { date: string; close: number }[]>;
+  const from = typeof since === "string" ? since : new Date(Date.now() - since * 86_400_000).toISOString().slice(0, 10);
   const out: Record<string, { date: string; close: number }[]> = {};
-  for (const row of data ?? []) {
+  for (const row of await pricesSince(securityIds, from)) {
     (out[row.security_id] ??= []).push({ date: row.price_date, close: row.close });
   }
   return out;

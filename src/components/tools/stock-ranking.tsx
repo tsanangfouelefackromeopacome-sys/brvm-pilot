@@ -15,6 +15,8 @@ export interface RankQuote {
   close: number | null;
   changePct: number | null;
   ytdChangePct: number | null;
+  /** Variation sur un an, fractionnements compris (null si l'historique est trop court) */
+  yearChangePct?: number | null;
   per: number | null;
   netYield: number | null;
   lastDividendNet: number | null;
@@ -54,6 +56,22 @@ const CRITERIA: Criterion[] = [
   },
   { key: "annee_hausse", label: "Plus forte hausse depuis le 1er janvier", column: "Depuis janv.", dir: "desc", value: (q) => q.ytdChangePct, format: (v) => formatPct(v, { signed: true }) },
   { key: "annee_baisse", label: "Plus forte baisse depuis le 1er janvier", column: "Depuis janv.", dir: "asc", value: (q) => q.ytdChangePct, format: (v) => formatPct(v, { signed: true }) },
+  {
+    key: "an_hausse",
+    label: "Plus forte hausse sur 1 an",
+    column: "Sur 1 an",
+    dir: "desc",
+    value: (q) => q.yearChangePct ?? null,
+    format: (v) => formatPct(v, { signed: true }),
+  },
+  {
+    key: "an_baisse",
+    label: "Plus forte baisse sur 1 an",
+    column: "Sur 1 an",
+    dir: "asc",
+    value: (q) => q.yearChangePct ?? null,
+    format: (v) => formatPct(v, { signed: true }),
+  },
   { key: "jour_hausse", label: "Plus forte hausse de la séance", column: "Variation", dir: "desc", value: (q) => q.changePct, format: (v) => formatPct(v, { signed: true }) },
   { key: "jour_baisse", label: "Plus forte baisse de la séance", column: "Variation", dir: "asc", value: (q) => q.changePct, format: (v) => formatPct(v, { signed: true }) },
   {
@@ -74,11 +92,15 @@ function isOldDividend(q: RankQuote) {
   return months > 18;
 }
 
-/** `provisional` : cours provisoires de brvm.org, le PER et la variation depuis janvier arrivent avec le BOC. */
-export function StockRanking({ quotes, provisional = false }: { quotes: RankQuote[]; provisional?: boolean }) {
+/**
+ * `provisional` : cours provisoires de brvm.org, le PER et la variation depuis janvier arrivent avec le BOC.
+ * `yearFrom` : séance de référence de la variation sur un an ; sans elle, ces critères ne sont pas proposés.
+ */
+export function StockRanking({ quotes, provisional = false, yearFrom = null }: { quotes: RankQuote[]; provisional?: boolean; yearFrom?: string | null }) {
   const [key, setKey] = useState("rendement");
   const [sector, setSector] = useState("");
-  const criterion = CRITERIA.find((c) => c.key === key)!;
+  const criteria = useMemo(() => CRITERIA.filter((c) => yearFrom || !c.key.startsWith("an_")), [yearFrom]);
+  const criterion = criteria.find((c) => c.key === key) ?? criteria[0];
   const sectors = useMemo(() => [...new Set(quotes.map((q) => q.sector))].sort((a, b) => a.localeCompare(b, "fr")), [quotes]);
 
   const { ranked, missing } = useMemo(() => {
@@ -89,14 +111,17 @@ export function StockRanking({ quotes, provisional = false }: { quotes: RankQuot
     return { ranked: withValue, missing: pool.length - withValue.length };
   }, [quotes, sector, criterion]);
 
-  const isVariation = key.startsWith("jour") || key.startsWith("annee");
+  const isVariation = key.startsWith("jour") || key.startsWith("annee") || key.startsWith("an_");
+  const yearNote = key.startsWith("an_") && yearFrom
+    ? `Évolution du cours de clôture depuis la séance du ${formatDate(yearFrom)}, d'après les Bulletins Officiels de la Cote. Les fractionnements sont pris en compte ; les dividendes versés ne le sont pas.`
+    : null;
 
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="cl-critere" label="Classer selon">
           <NativeSelect id="cl-critere" value={key} onChange={(e) => setKey(e.target.value)}>
-            {CRITERIA.map((c) => (
+            {criteria.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
               </option>
@@ -114,7 +139,7 @@ export function StockRanking({ quotes, provisional = false }: { quotes: RankQuot
           </NativeSelect>
         </Field>
       </div>
-      {criterion.note && <p className="text-xs text-muted-foreground">{criterion.note}</p>}
+      {(criterion.note ?? yearNote) && <p className="text-xs text-muted-foreground">{criterion.note ?? yearNote}</p>}
 
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full text-sm">
@@ -172,7 +197,9 @@ export function StockRanking({ quotes, provisional = false }: { quotes: RankQuot
           {missing} société{missing > 1 ? "s" : ""} non classée{missing > 1 ? "s" : ""} :{" "}
           {provisional && (key === "per" || key.startsWith("annee"))
             ? "donnée pas encore disponible pour cette séance (cours provisoires), elle arrive avec le Bulletin Officiel de la Cote"
-            : `le Bulletin Officiel de la Cote ne publie pas cette donnée pour elle${missing > 1 ? "s" : ""}`}
+            : key.startsWith("an_")
+              ? `pas de cours officiel il y a un an (cotation plus récente ou absence d'échange)`
+              : `le Bulletin Officiel de la Cote ne publie pas cette donnée pour elle${missing > 1 ? "s" : ""}`}
           {key === "per" ? " (ou leur PER est négatif)" : ""}.
         </p>
       )}

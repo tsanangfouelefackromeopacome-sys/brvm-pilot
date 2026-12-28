@@ -298,6 +298,12 @@ function parseQuoteRow(page: PdfPage, layout: Layout, ticker: PdfItem, compartme
     if (!head || !isPlainNumber(head.s) || Math.abs(rightEdge(head) - rightEdge(part)) > 6) continue;
     cells.set(col, `${cells.get(col)} ${part.s}`);
   }
+  // Décimales renvoyées à la ligne (PER « 1 086, » puis « 88 » juste dessous, même bord droit)
+  for (const head of rowCells.filter((i) => i.s.endsWith(","))) {
+    const col = nearestColumn(layout, head);
+    const part = below.find((i) => i.x >= firstNumberX && i.y > ticker.y - 9 && /^\d{1,2}$/.test(i.s) && Math.abs(rightEdge(head) - rightEdge(i)) <= 3);
+    if (part && cells.get(col) === head.s) cells.set(col, head.s + part.s);
+  }
   const num = (col: Column) => {
     const v = cells.get(col);
     if (v === undefined) return null;
@@ -355,7 +361,7 @@ function parseQuotes(pages: PdfPage[]) {
         compartment = comp[1];
         continue;
       }
-      if (/^TOTAL - MARCHE DES ACTIONS/.test(item.s)) {
+      if (/^TOTAL - MARCH[EÉ] DES ACTIONS/i.test(item.s)) {
         const nums = cellsRightOf(page, item).filter((c) => isPlainNumber(c.s));
         totals.volume = nums[0] ? parseFrNumber(nums[0].s) : null;
         totals.tradedValue = nums[1] ? parseFrNumber(nums[1].s) : null;

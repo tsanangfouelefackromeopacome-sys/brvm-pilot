@@ -49,6 +49,17 @@ describe("Bulletin Officiel de la Cote", () => {
     expect(boc.quotes.find((q) => q.symbol === "SGBC")!.name).toBe("SOCIETE GENERALE COTE D'IVOIRE");
   });
 
+  it("lit un bulletin de 2025 (total en minuscules, PER renvoyé à la ligne)", () => {
+    const boc = parseBoc(pages("boc_20250630_2.pages.json"));
+    expect(validateBoc(boc, "2025-06-30")).toEqual([]);
+    expect(boc.number).toBe(121);
+    expect(boc.quotes).toHaveLength(47);
+    expect(boc.totals).toEqual({ volume: 837586, tradedValue: 907528777 });
+    expect(boc.indices.find((i) => i.code === "BRVM_COMPOSITE")).toMatchObject({ value: 312.04 });
+    // « 1 086, » sur la ligne du titre et « 88 » juste dessous : une seule valeur
+    expect(boc.quotes.find((q) => q.symbol === "BNBC")).toMatchObject({ close: 1200, netYield: 12.5, per: 1086.88 });
+  });
+
   it("lit le BOC du 9 décembre 2026 (version réimprimée)", () => {
     const boc = parseBoc(pages("boc_20261209_2.pages.json"));
     expect(validateBoc(boc, "2026-12-09")).toEqual([]);

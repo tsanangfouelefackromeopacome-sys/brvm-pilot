@@ -2,6 +2,8 @@ import { z } from "zod";
 import { findNewsForQuestion } from "@/server/queries/news";
 import { findLessonsForQuestion } from "@/server/queries/academy";
 import { getLatestQuotes } from "@/server/queries/market";
+import { getYearStats } from "@/server/queries/history";
+import type { YearStats } from "@/lib/market/history";
 import { quotesMentioned } from "@/lib/market/mentions";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { ASSISTANT_SYSTEM_PROMPT, buildUserContext, conversationTitle } from "@/lib/ai/prompts";
@@ -133,7 +135,11 @@ export async function POST(request: Request) {
     findLessonsForQuestion(body.message).catch(() => []),
     getLatestQuotes().catch(() => []),
   ]);
-  const quotes = quotesMentioned(body.message, allQuotes).map((q) => ({
+  const mentioned = quotesMentioned(body.message, allQuotes);
+  // Plus haut, plus bas et variation sur un an des sociétés citées (cours réels uniquement)
+  const real = mentioned.filter((q) => !q.isDemo).slice(0, 8);
+  const years = real.length ? await getYearStats(real.map((q) => q.securityId), todayISO()).catch(() => new Map<string, YearStats>()) : new Map<string, YearStats>();
+  const quotes = mentioned.map((q) => ({
     symbol: q.symbol,
     name: q.companyName,
     sector: q.sector,
@@ -145,6 +151,7 @@ export async function POST(request: Request) {
     netYield: q.netYield,
     suspended: q.suspended,
     isDemo: q.isDemo,
+    year: years.get(q.securityId) ?? null,
   }));
   const context = buildUserContext({
     firstName: profile.full_name?.split(" ")[0] ?? null,

@@ -11,6 +11,16 @@ const read = () => parseBocFunds(pages(), "2026-12-14");
 const byName = (name: string) => read().funds.find((f) => f.name === name);
 
 describe("OPCVM du Bulletin Officiel de la Cote", () => {
+  it("lit une page de suite sans en-têtes de colonnes (BOC du 10 novembre 2026)", () => {
+    const later = JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/boc/boc_20261110.opcvm.json"), "utf8")) as FundPdfPage[];
+    const data = parseBocFunds(later, "2026-11-10");
+    expect(data.funds).toHaveLength(133);
+    expect(validateBocFunds(data)).toEqual([]);
+    expect(data.funds.find((f) => f.name === "FCP BAM TRESOR")).toMatchObject({ manager: "BAOBAB ASSET", nav: 12153.38, navDate: "2026-11-05", previousNav: 12144.9 });
+    // Sans page précédente pour donner les colonnes, la page de suite est refusée
+    expect(() => parseBocFunds(later.slice(1), "2026-11-10")).toThrow(FundFormatError);
+  });
+
   it("lit les 135 fonds, classés par périodicité, et passe les contrôles", () => {
     const data = read();
     expect(data.funds).toHaveLength(135);
