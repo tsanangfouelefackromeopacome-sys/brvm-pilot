@@ -295,7 +295,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                 <>
                   <dt className="flex items-center gap-1 text-muted-foreground">
                     Sur 1 an
-                    <InfoHint label="Variation sur 1 an" text={`Évolution du cours de clôture depuis le ${formatDate(year.from)}, fractionnements compris. Les dividendes versés ne sont pas comptés : le gain réel d'un actionnaire peut donc être plus élevé.`} />
+                    <InfoHint label="Variation sur 1 an" text={`Évolution du cours de clôture depuis le ${formatDate(year.from)}, fractionnements compris. Les dividendes et droits de souscription détachés ne sont pas comptés (même méthode que la variation « depuis janvier » de la BRVM) : le gain réel d'un actionnaire peut donc être plus élevé.`} />
                   </dt>
                   <dd className="text-right">
                     <Trend value={year.changePct} className="text-sm" />

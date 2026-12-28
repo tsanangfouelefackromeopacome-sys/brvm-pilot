@@ -113,7 +113,7 @@ export function StockRanking({ quotes, provisional = false, yearFrom = null }: {
 
   const isVariation = key.startsWith("jour") || key.startsWith("annee") || key.startsWith("an_");
   const yearNote = key.startsWith("an_") && yearFrom
-    ? `Évolution du cours de clôture depuis la séance du ${formatDate(yearFrom)}, d'après les Bulletins Officiels de la Cote. Les fractionnements sont pris en compte ; les dividendes versés ne le sont pas.`
+    ? `Évolution du cours de clôture depuis la séance du ${formatDate(yearFrom)}, d'après les Bulletins Officiels de la Cote. Les fractionnements sont pris en compte ; les dividendes et droits de souscription détachés ne le sont pas, comme dans la variation « depuis janvier » publiée par la BRVM.`
     : null;
 
   return (

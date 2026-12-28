@@ -149,7 +149,7 @@ export default async function MySelectionPage() {
                     <th scope="col" className="px-2 py-2 text-right font-medium">Jour</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium">Depuis janv.</th>
                     {year && (
-                      <th scope="col" className="px-2 py-2 text-right font-medium" title={`Depuis la séance du ${formatDate(year.refDate)}, fractionnements compris, hors dividendes`}>
+                      <th scope="col" className="px-2 py-2 text-right font-medium" title={`Depuis la séance du ${formatDate(year.refDate)}, fractionnements compris, hors dividendes et droits détachés`}>
                         Sur 1 an
                       </th>
                     )}
