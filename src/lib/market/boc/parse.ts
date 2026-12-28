@@ -271,10 +271,29 @@ function nearestColumn(layout: Layout, item: PdfItem): Column {
 
 class FormatError extends Error {}
 
+/** Renvoi en marge d'une ligne, par exemple « (d) » (dividende détaché) : ce n'est pas une valeur. */
+const isMarker = (s: string) => /^\([a-z*]{1,3}\)$/i.test(s);
+
+/**
+ * Morceaux d'une même valeur collés les uns aux autres (« 69 » « , » « 41 » « % », jours de
+ * fractionnement) : on les réunit. Un caractère de contrôle isolé entre deux chiffres tient lieu de virgule.
+ */
+function mergeFragments(items: PdfItem[]): PdfItem[] {
+  const out: PdfItem[] = [];
+  for (const raw of items) {
+    const item = /^[\u0000-\u001f]$/.test(raw.s) ? { ...raw, s: "," } : raw;
+    const prev = out.at(-1);
+    const gap = prev ? item.x - rightEdge(prev) : Infinity;
+    if (prev && gap <= 2.5) out[out.length - 1] = { ...prev, s: prev.s + (gap < 0.8 ? "" : " ") + item.s, w: rightEdge(item) - prev.x };
+    else out.push(item);
+  }
+  return out;
+}
+
 function parseQuoteRow(page: PdfPage, layout: Layout, ticker: PdfItem, compartment: string | null): BocQuote {
   // Début de la zone des nombres : un peu avant l'en-tête « Précédent » (bord droit - largeur typique)
   const firstNumberX = Math.min(...layout.anchors.map((a) => a.x)) - 50;
-  const row = page.filter((i) => i !== ticker && sameLine(i, ticker, 1.5) && i.x > ticker.x).sort((a, b) => a.x - b.x);
+  const row = page.filter((i) => i !== ticker && sameLine(i, ticker, 1.5) && i.x > ticker.x && !isMarker(i.s)).sort((a, b) => a.x - b.x);
   // Ligne secondaire (juste en dessous) : code secteur à gauche, suite du nom
   const below = page.filter((i) => i.y < ticker.y - 1.5 && i.y > ticker.y - 11);
   const sector = below.find((i) => i.x < ticker.x && /^[A-Z]{2,4}$/.test(i.s));
@@ -283,14 +302,14 @@ function parseQuoteRow(page: PdfPage, layout: Layout, ticker: PdfItem, compartme
     ...below.filter((i) => i.x >= ticker.x + ticker.w && i.x < firstNumberX).sort((a, b) => a.x - b.x),
   ];
   const cells = new Map<Column, string>();
-  for (const item of row.filter((i) => i.x >= firstNumberX)) {
+  const rowCells = mergeFragments(row.filter((i) => i.x >= firstNumberX));
+  for (const item of rowCells) {
     const col = nearestColumn(layout, item);
     if (cells.has(col)) throw new FormatError(`${ticker.s} : deux valeurs dans la colonne « ${col} ».`);
     cells.set(col, item.s);
   }
   // Montant trop long pour sa cellule : le PDF renvoie la fin à la ligne (« 1 394 374 » puis « 965 » juste dessous).
   // On recolle ce morceau s'il est aligné sur la même cellule « Volume » ou « Valeur ».
-  const rowCells = row.filter((i) => i.x >= firstNumberX);
   for (const part of below.filter((i) => i.x >= firstNumberX && i.y > ticker.y - 9 && /^\d{3}( \d{3})*$/.test(i.s))) {
     const col = nearestColumn(layout, part);
     if (col !== "volume" && col !== "value") continue;
@@ -420,6 +439,8 @@ export function validateBoc(data: BocData, expectedDate?: string): string[] {
   const badRows: string[] = [];
   for (const q of data.quotes) {
     const price = q.close ?? q.referencePrice;
+    // Premier jour de cotation (introduction en bourse) : ni cours précédent, ni variation, ni « depuis janvier »
+    if (price && price > 0 && q.previousClose === null && q.changePct === null && q.ytdChangePct === null) continue;
     if (!price || price <= 0 || !q.previousClose || q.previousClose <= 0) {
       badRows.push(`${q.symbol} (cours manquant)`);
       continue;

@@ -217,7 +217,7 @@ function sql(dir: string, out: string) {
     "OPCVM non lus :",
     ...fundSkipped.map((s) => `- ${s}`),
     "",
-    "Cours précédents ajustés par la BRVM (fractionnement, attribution gratuite…) :",
+    "Cours précédents ajustés par la BRVM (dividende détaché, fractionnement, attribution gratuite… ; comparer avec stock_splits) :",
     ...adjustments.map((s) => `- ${s}`),
     "",
     "Symboles lus (nombre de séances) :",

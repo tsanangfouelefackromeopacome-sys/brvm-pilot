@@ -60,6 +60,24 @@ describe("Bulletin Officiel de la Cote", () => {
     expect(boc.quotes.find((q) => q.symbol === "BNBC")).toMatchObject({ close: 1200, netYield: 12.5, per: 1086.88 });
   });
 
+  it("lit un jour de fractionnement : valeurs en morceaux, virgule non décodée, renvoi « (d) » (BOC du 26 octobre 2026)", () => {
+    const boc = parseBoc(pages("boc_20261026.pages.json"));
+    expect(validateBoc(boc, "2026-10-26")).toEqual([]);
+    expect(boc.quotes).toHaveLength(48);
+    // « 3 », caractère de contrôle, « 7 % » : rendement de 3,7 % ; cours précédent déjà divisé par 10
+    expect(boc.quotes.find((q) => q.symbol === "SNTS")).toMatchObject({ previousClose: 4385, close: 4700, changePct: 7.18, ytdChangePct: 79.94, netYield: 3.7, per: 11.36 });
+    expect(boc.quotes.find((q) => q.symbol === "SDSC")).toMatchObject({ name: "AFRICA GLOBAL LOGISTICS CI", previousClose: 2910, close: 3000 });
+  });
+
+  it("accepte le premier jour de cotation d'une société (BOC du 24 septembre 2026)", () => {
+    const boc = parseBoc(pages("boc_20260924.pages.json"));
+    expect(validateBoc(boc, "2026-09-24")).toEqual([]);
+    expect(boc.quotes.find((q) => q.symbol === "BBGC")).toMatchObject({ previousClose: null, close: 7255, changePct: null, ytdChangePct: null });
+    // Un cours précédent manquant reste refusé pour une société déjà cotée
+    const altered = { ...boc, quotes: boc.quotes.map((q) => (q.symbol === "SNTS" ? { ...q, previousClose: null } : q)) };
+    expect(validateBoc(altered, "2026-09-24").join(" ")).toMatch(/SNTS \(cours manquant\)/);
+  });
+
   it("lit le BOC du 9 décembre 2026 (version réimprimée)", () => {
     const boc = parseBoc(pages("boc_20261209_2.pages.json"));
     expect(validateBoc(boc, "2026-12-09")).toEqual([]);
