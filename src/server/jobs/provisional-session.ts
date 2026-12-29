@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatDate } from "@/lib/format";
+import { nextSessionDay } from "@/lib/market/brvm-calendar";
 import { PROVISIONAL_SOURCE_URL } from "@/lib/market/session-source";
 import { BRVM_PAGES, PagesFormatError, readTradingDay, type BrvmPage } from "@/lib/market/brvm-pages/parse";
 import type { Database, Json } from "@/lib/supabase/database.types";
@@ -22,21 +23,15 @@ const INDEX_NAMES: Record<string, string> = {
   BRVM_COMPOSITE_TR: "BRVM Composite Total Return",
 };
 
-function nextBusinessDay(date: string) {
-  const d = new Date(`${date}T00:00:00Z`);
-  do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * Cours provisoires de la séance, lus sur les pages publiques « Journée de cotation » de brvm.org,
  * quand le Bulletin Officiel de la Cote n'est pas encore publié. Le BOC les remplace dès sa sortie.
  *
  * Garde-fous (au moindre doute, rien n'est écrit) :
  *  - jamais pendant la séance (8 h - 16 h GMT en semaine) et seulement si la page indique « Séance fermée » ;
- *  - la séance précédente doit être en base : la date retenue est le jour ouvré qui la suit, et elle doit
- *    être la séance attendue (sinon jour férié ou bulletin manquant : on attend le BOC) ;
+ *  - la séance précédente doit être en base : la date retenue est le jour de séance prévu qui la suit
+ *    (week-ends et jours fériés connus sautés, lib/market/brvm-calendar.ts), et elle doit être la séance
+ *    attendue (sinon bulletin manquant ou fermeture non prévue, une fête musulmane par exemple : on attend le BOC) ;
  *  - les quatre pages doivent concorder entre elles (volumes, cours, capitalisations, totaux) ;
  *  - chaque variation affichée doit correspondre au cours précédent enregistré, et chaque indice
  *    doit repartir de sa dernière valeur enregistrée : cela prouve que les pages montrent bien la séance suivante.
@@ -56,11 +51,11 @@ export async function importProvisionalSession(
   const { data: last } = await db.from("market_sessions").select("session_date").order("session_date", { ascending: false }).limit(1).maybeSingle();
   if (!last) return { outcome: "en_attente", message: "Aucun bulletin de référence en base : cours provisoires non lus." };
   if (last.session_date >= expected) return { outcome: "a_jour", message: `Séance du ${formatDate(expected)} déjà en base.` };
-  const sessionDate = nextBusinessDay(last.session_date);
+  const sessionDate = nextSessionDay(last.session_date);
   if (sessionDate !== expected) {
     return {
       outcome: "en_attente",
-      message: `Cours provisoires non lus : la dernière séance en base (${formatDate(last.session_date)}) n'est pas la veille de la séance attendue (${formatDate(expected)}). Jour férié ou bulletin manquant : en attente du BOC.`,
+      message: `Cours provisoires non lus : la dernière séance en base (${formatDate(last.session_date)}) n'est pas la séance qui précède la séance attendue (${formatDate(expected)}). Bulletin manquant ou jour de fermeture non prévu : en attente du BOC.`,
     };
   }
 

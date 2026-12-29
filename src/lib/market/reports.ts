@@ -5,6 +5,8 @@
  * déjà enregistrées (BOC ou cours publiés par la BRVM) : rien n'est estimé ni inventé.
  */
 
+import { sessionDaysBetween } from "./brvm-calendar";
+
 export const REPORT_IMAGE_WIDTH = 1080;
 export const REPORT_IMAGE_HEIGHT = 1350;
 
@@ -382,22 +384,6 @@ export function monthlyMoves(input: MonthlyInput) {
   return moves;
 }
 
-function isWeekday(iso: string) {
-  const day = utcDate(iso).getUTCDay();
-  return day !== 0 && day !== 6;
-}
-
-function weekdaysBetween(after: string, before: string) {
-  const out: string[] = [];
-  const d = utcDate(after);
-  for (;;) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const iso = d.toISOString().slice(0, 10);
-    if (iso >= before) return out;
-    if (isWeekday(iso)) out.push(iso);
-  }
-}
-
 /**
  * Séances manquantes : entre deux séances enregistrées, le cours de veille de la seconde
  * doit être le cours de clôture de la première. S'il diffère pour une large part des titres,
@@ -426,7 +412,7 @@ export function missingSessions(input: Pick<MonthlyInput, "prices" | "referenceC
       if (Math.abs(row.previous - before) / before > 0.0001) mismatched++;
     }
     if (compared >= 5 && mismatched / compared > 0.3) {
-      const between = weekdaysBetween(previousDate, dates[k]);
+      const between = sessionDaysBetween(previousDate, dates[k]);
       gaps.push({ after: previousDate, before: dates[k], date: between.length === 1 ? between[0] : null });
     }
   }

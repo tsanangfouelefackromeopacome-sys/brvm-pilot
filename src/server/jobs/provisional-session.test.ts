@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as calendar from "@/lib/market/brvm-calendar";
 import { parseBoc } from "@/lib/market/boc/parse";
 import type { PdfPage } from "@/lib/market/boc/types";
 import { BRVM_PAGES, type BrvmPage } from "@/lib/market/brvm-pages/parse";
@@ -89,6 +90,17 @@ describe("cours provisoires lus sur brvm.org", () => {
     expect(res.outcome).toBe("en_attente");
     expect(fetched).toHaveLength(0);
     expect(rpcCalls).toHaveLength(0);
+  });
+
+  it("après un jour férié, enchaîne avec la dernière séance enregistrée", async () => {
+    // Séance précédente enregistrée « le 11 » et lundi 14 déclaré férié : la séance suivante attendue est le 15
+    vi.spyOn(calendar, "nextSessionDay").mockImplementation((d: string) => (d === "2026-12-11" ? "2026-12-15" : d));
+    const { db, rpcCalls } = fakeDb("2026-12-11");
+    const res = await importProvisionalSession(db, { now: new Date("2026-12-15T20:30:00Z"), expected: "2026-12-15", ...deps });
+    vi.restoreAllMocks();
+    expect(res.outcome).toBe("importe");
+    expect(res.sessionDate).toBe("2026-12-15");
+    expect(rpcCalls[0].p_session).toMatchObject({ session_date: "2026-12-15" });
   });
 
   it("refuse des pages qui ne partent pas des cours enregistrés", async () => {

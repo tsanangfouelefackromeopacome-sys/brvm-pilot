@@ -6,6 +6,7 @@ import { BocFormatError, parseBoc, validateBoc } from "@/lib/market/boc/parse";
 import { toImportPayload } from "@/lib/market/boc/payload";
 import type { BocData } from "@/lib/market/boc/types";
 import { extractBocPdf } from "@/lib/market/boc/pdf";
+import { sessionDayOnOrBefore, sessionDaysAfter } from "@/lib/market/brvm-calendar";
 import { isProvisionalSource } from "@/lib/market/session-source";
 import { redactErrorMessage } from "@/lib/security/redact";
 import type { Database, Json } from "@/lib/supabase/database.types";
@@ -50,24 +51,19 @@ export interface BocImportResult {
   message: string;
 }
 
-/** La séance du jour est clôturée vers 15 h (heure d'Abidjan, UTC) ; son BOC n'est pas attendu avant. */
+/**
+ * La séance du jour est clôturée vers 15 h (heure d'Abidjan, UTC) ; son BOC n'est pas attendu avant.
+ * Week-ends et jours fériés connus sont sautés (lib/market/brvm-calendar.ts).
+ */
 export function expectedSession(now: Date): string {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   if (now.getUTCHours() < 16) d.setUTCDate(d.getUTCDate() - 1);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return sessionDayOnOrBefore(d.toISOString().slice(0, 10));
 }
 
+/** Jours de séance prévus après `from`, jusqu'à `to` inclus (week-ends et jours fériés connus exclus). */
 export function businessDaysBetween(from: string, to: string) {
-  let n = 0;
-  const d = new Date(`${from}T00:00:00Z`);
-  const end = new Date(`${to}T00:00:00Z`);
-  while (d < end) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const wd = d.getUTCDay();
-    if (wd !== 0 && wd !== 6) n++;
-  }
-  return n;
+  return sessionDaysAfter(from, to);
 }
 
 async function fetchWithTimeout(url: string, ms: number) {
@@ -287,7 +283,7 @@ export async function importLatestBoc(
       await alertAdmins(
         db,
         `Aucun nouveau BOC depuis le ${formatDate(latest)}`,
-        `Le dernier bulletin publié sur brvm.org date du ${formatDate(latest)} (${late} jours ouvrés). S'il ne s'agit pas de jours fériés, vérifiez le site de la BRVM.`,
+        `Le dernier bulletin publié sur brvm.org date du ${formatDate(latest)} (${late} jours ouvrés). Les week-ends et jours fériés connus sont déjà décomptés : sauf fermeture exceptionnelle (fête musulmane, par exemple), vérifiez le site de la BRVM.`,
         today,
       );
     }
