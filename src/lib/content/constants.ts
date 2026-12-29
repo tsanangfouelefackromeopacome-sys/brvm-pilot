@@ -90,6 +90,8 @@ export const NEWS_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(NE
 
 export const PUBLICATION_TYPE_LABEL: Record<string, string> = {
   etats_financiers: "États financiers",
+  rapport_annuel: "Rapport annuel",
+  rapport_activite: "Rapport d'activité",
   communique: "Communiqué",
   avis_assemblee: "Avis d'assemblée",
   dividende: "Dividende",

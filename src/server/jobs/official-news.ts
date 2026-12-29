@@ -186,7 +186,7 @@ async function savePublications(db: Service, rows: ReturnType<typeof brvmRows>) 
 }
 
 /** Prévient les membres qui détiennent ou suivent la société (préférence « actualités »). */
-async function notifyFollowers(db: Service, fresh: NewsInsert[], companies: CompanyRef[]) {
+export async function notifyFollowers(db: Service, fresh: NewsInsert[], companies: CompanyRef[]) {
   const since = new Date(Date.now() - NOTIFY_WITHIN_DAYS * 86_400_000).toISOString().slice(0, 10);
   const recent = fresh.filter((n) => n.company_id && n.published_at.slice(0, 10) >= since);
   if (!recent.length) return 0;

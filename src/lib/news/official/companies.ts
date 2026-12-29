@@ -140,6 +140,11 @@ function matchOne(name: string, companies: CompanyRef[], idf: (w: string) => num
   return covering.length === 1 ? covering[0] : null;
 }
 
+/** Symbole d'un nom présent dans la table d'alias (correspondance exacte uniquement, sans rapprochement). */
+export function aliasSymbol(name: string): string | null {
+  return ALIASES[simplify(name.replace(/\([^()]*\)/g, " "))] ?? null;
+}
+
 export function matchCompany(name: string | null | undefined, companies: CompanyRef[]): CompanyRef | null {
   if (!name || companies.length === 0) return null;
   const idf = idfTable(companies);

@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
+import {
+  FinancialProposals,
+  type ProposalRow,
+} from "@/components/admin/financial-proposals";
 import { FinancialsForm } from "@/components/admin/financials-form";
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
 import { SectionCard } from "@/components/common/section-card";
@@ -36,6 +40,30 @@ export default async function AdminFinancialsPage({
   const company =
     list.find((c) => c.id === societe || c.symbol === societe?.toUpperCase()) ??
     null;
+  const [{ data: proposals }, { count: unreadable }, { data: source }] =
+    await Promise.all([
+      supabase
+        .from("company_financial_proposals")
+        .select(
+          "id, fiscal_year, scope, revenue_label, revenue, net_income, equity, shares_outstanding, unit_label, pages, warnings, created_at, companies(name), company_publications(title, url, published_on)",
+        )
+        .eq("status", "a_verifier")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      supabase
+        .from("company_financial_proposals")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "illisible"),
+      supabase
+        .from("data_sources")
+        .select("sync_state")
+        .eq("code", "brvm_rapports")
+        .maybeSingle(),
+    ]);
+  const state = source?.sync_state as { unmapped?: unknown } | null;
+  const unmapped = Array.isArray(state?.unmapped)
+    ? state.unmapped.filter((x): x is string => typeof x === "string")
+    : [];
   const { data: rows } = company
     ? await supabase
         .from("company_financials")
@@ -46,12 +74,18 @@ export default async function AdminFinancialsPage({
 
   return (
     <div className="space-y-4">
+      <FinancialProposals
+        rows={(proposals ?? []) as ProposalRow[]}
+        unreadable={unreadable ?? 0}
+        unmapped={unmapped}
+      />
       <p className="max-w-3xl text-sm text-muted-foreground">
         Saisissez les comptes annuels publiés par les sociétés cotées (rapport
         annuel, états financiers certifiés), avec le lien du document. Ils
         s&apos;affichent dans le tableau « Données financières » de la fiche de
-        l&apos;action. Aucun chiffre n&apos;est importé ni estimé
-        automatiquement : recopiez-les depuis le document officiel.
+        l&apos;action. Aucun chiffre n&apos;est publié sans validation :
+        recopiez-les depuis le document officiel, ou validez les chiffres
+        proposés par l&apos;IA ci-dessus après les avoir comparés au document.
       </p>
       <Form action="/admin/comptes" className="flex flex-wrap items-end gap-2">
         <label htmlFor="societe" className="w-full text-sm font-medium">

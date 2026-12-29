@@ -289,6 +289,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"company_financial_proposals": {
+                  Row: {
+                    "company_id": string,"created_at": string,"equity": number | null,"error": string | null,"fiscal_year": number | null,"id": string,"model": string | null,"net_income": number | null,"pages": string | null,"publication_id": string,"revenue": number | null,"revenue_label": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"scope": string | null,"shares_outstanding": number | null,"status": string,"unit_label": string | null,"warnings": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"equity"?: number | null,"error"?: string | null,"fiscal_year"?: number | null,"id"?: string,"model"?: string | null,"net_income"?: number | null,"pages"?: string | null,"publication_id": string,"revenue"?: number | null,"revenue_label"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"scope"?: string | null,"shares_outstanding"?: number | null,"status"?: string,"unit_label"?: string | null,"warnings"?: (string)[]
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"equity"?: number | null,"error"?: string | null,"fiscal_year"?: number | null,"id"?: string,"model"?: string | null,"net_income"?: number | null,"pages"?: string | null,"publication_id"?: string,"revenue"?: number | null,"revenue_label"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"scope"?: string | null,"shares_outstanding"?: number | null,"status"?: string,"unit_label"?: string | null,"warnings"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_financial_proposals_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_financial_proposals_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "company_financial_proposals_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: true
+      referencedRelation: "company_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_financial_proposals_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"company_financials": {
                   Row: {
                     "company_id": string,"created_at": string,"equity": number | null,"fiscal_year": number,"id": string,"is_demo": boolean,"net_income": number | null,"revenue": number | null,"shares_outstanding": number | null,"source_label": string,"source_url": string | null

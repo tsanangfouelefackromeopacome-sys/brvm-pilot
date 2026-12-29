@@ -100,3 +100,61 @@ export async function deleteCompanyFinancialsAction(
   revalidatePath("/marche/[symbole]", "page");
   return { ok: true, message: `Exercice ${data.fiscal_year} supprimé.` };
 }
+
+const SCOPE_LABEL: Record<string, string> = { consolides: "comptes consolidés", sociaux: "comptes sociaux" };
+
+/**
+ * Valide une proposition de l'IA : les chiffres, vérifiés par l'administrateur dans le document,
+ * deviennent les comptes publiés de l'exercice (lien vers le document officiel).
+ */
+export async function approveFinancialProposalAction(id: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Identifiant invalide." };
+  const { data: p } = await ctx.supabase
+    .from("company_financial_proposals")
+    .select("id, status, company_id, fiscal_year, scope, revenue, net_income, equity, shares_outstanding, company_publications(title, url), companies(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!p || p.status !== "a_verifier" || !p.fiscal_year) return { ok: false, error: "Proposition introuvable ou déjà traitée." };
+  const pub = p.company_publications;
+  if (!pub?.url) return { ok: false, error: "Document source introuvable." };
+  const label = `${pub.title}${p.scope ? ` (${SCOPE_LABEL[p.scope]})` : ""}`.slice(0, 200);
+  const { error } = await ctx.supabase.from("company_financials").upsert(
+    {
+      company_id: p.company_id,
+      fiscal_year: p.fiscal_year,
+      revenue: p.revenue,
+      net_income: p.net_income,
+      equity: p.equity,
+      shares_outstanding: p.shares_outstanding,
+      source_label: label,
+      source_url: pub.url,
+      is_demo: false,
+    },
+    { onConflict: "company_id,fiscal_year" },
+  );
+  if (error) return { ok: false, error: "Enregistrement impossible." };
+  await ctx.supabase.from("company_financial_proposals").update({ status: "valide", reviewed_by: ctx.userId, reviewed_at: new Date().toISOString() }).eq("id", id);
+  await logAdminAction(ctx, "comptes_ia_valides", "company_financials", id, { societe: p.companies?.name ?? "", exercice: p.fiscal_year, source: pub.url });
+  revalidatePath("/admin/comptes");
+  revalidatePath("/marche/[symbole]", "page");
+  return { ok: true, message: `Exercice ${p.fiscal_year} de ${p.companies?.name ?? "la société"} publié.` };
+}
+
+export async function rejectFinancialProposalAction(id: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return DENIED;
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Identifiant invalide." };
+  const { data, error } = await ctx.supabase
+    .from("company_financial_proposals")
+    .update({ status: "rejete", reviewed_by: ctx.userId, reviewed_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "a_verifier")
+    .select("fiscal_year, companies(name)")
+    .maybeSingle();
+  if (error || !data) return { ok: false, error: "Proposition introuvable ou déjà traitée." };
+  await logAdminAction(ctx, "comptes_ia_rejetes", "company_financial_proposals", id, { societe: data.companies?.name ?? "", exercice: data.fiscal_year });
+  revalidatePath("/admin/comptes");
+  return { ok: true, message: "Proposition rejetée : saisissez les bons chiffres dans le formulaire si besoin." };
+}
