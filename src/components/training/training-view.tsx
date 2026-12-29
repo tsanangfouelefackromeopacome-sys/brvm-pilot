@@ -50,7 +50,6 @@ export function TrainingView({ data }: { data: TrainingOverview }) {
           tone="gold"
           hint="Actions détenues au dernier cours officiel + liquidités fictives restantes."
           sub={`Capital de départ : ${formatFCFA(portfolio.startingCash)}`}
-          className="col-span-2 lg:col-span-1"
         />
         <StatCard label="Liquidités disponibles" value={formatFCFA(summary.cash)} icon={Wallet} hint="Capital de départ − achats (frais compris) + ventes (frais déduits)." sub="Pour vos prochains achats" />
         <StatCard
