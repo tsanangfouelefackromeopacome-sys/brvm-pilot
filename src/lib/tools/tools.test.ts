@@ -6,6 +6,7 @@ import { dividendGoal, formatDuration, monthlyNeeded, monthsToTarget, requiredCa
 import { evaluateProfile, MAX_SCORE, PROFILE_QUESTIONS, profileFromScore, type Answers } from "./investor-profile";
 import { breadthRows, breadthSummary, breadthVerdict } from "./market-breadth";
 import { priceLimits, tickFor } from "./price-limits";
+import { sharesForIncome, toFieldValue, toToolStocks } from "./real-stock";
 
 // Valeurs de référence calculées indépendamment (Python) — voir l'historique du commit.
 
@@ -231,5 +232,26 @@ describe("largeur du marché", () => {
     expect(rows[0].advanceShare).toBeCloseTo((9 / 38) * 100, 9);
     const s = breadthSummary(rows);
     expect([s.totalUp, s.totalDown, s.broadFalls, s.broadRises]).toEqual([30, 49, 1, 1]);
+  });
+});
+
+describe("chiffres réels d'une action", () => {
+  const quote = { symbol: "SNTS", companyName: "Sonatel", close: 4000, priceDate: "2026-12-24", lastDividendNet: 174, lastDividendDate: "2026-05-26", netYield: 4.35, isDemo: false };
+
+  it("reprend les chiffres publiés sans en inventer, et signale un dividende ancien", () => {
+    const [snts, old] = toToolStocks([quote, { ...quote, symbol: "ABJC", companyName: "Abc", lastDividendDate: "2024-06-01" }], "2026-12-29").sort((a, b) => a.symbol.localeCompare(b.symbol)).reverse();
+    expect(snts).toMatchObject({ symbol: "SNTS", lastDividendNet: 174, netYield: 4.35, dividendIsOld: false });
+    expect(old.dividendIsOld).toBe(true);
+    const [none] = toToolStocks([{ ...quote, lastDividendNet: 0, netYield: null }], "2026-12-29");
+    expect(none).toMatchObject({ lastDividendNet: null, lastDividendDate: null, netYield: null });
+  });
+
+  it("compte les actions nécessaires pour un revenu et formate la saisie", () => {
+    expect(sharesForIncome(3_600_000, 174)).toBe(20_690);
+    expect(sharesForIncome(1740, 174)).toBe(10);
+    expect(sharesForIncome(1000, null)).toBeNull();
+    expect(toFieldValue(4.35)).toBe("4,35");
+    expect(toFieldValue(6.5)).toBe("6,5");
+    expect(toFieldValue(174)).toBe("174");
   });
 });

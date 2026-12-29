@@ -6,19 +6,13 @@ import { Field } from "@/components/forms/field";
 import { NativeSelect } from "@/components/forms/native-select";
 import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { breakEvenPrice, capitalGainAt, capitalGainScenarios, validateCapitalGain } from "@/lib/tools/capital-gain";
+import { toFieldValue, type ToolStock } from "@/lib/tools/real-stock";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 
-export interface ToolQuote {
-  symbol: string;
-  companyName: string;
-  close: number | null;
-  priceDate: string | null;
-  isDemo: boolean;
-}
-
-export function CapitalGainCalculator({ quotes }: { quotes: ToolQuote[] }) {
+export function CapitalGainCalculator({ quotes }: { quotes: ToolStock[] }) {
   const [symbol, setSymbol] = useState("");
   const [buyPrice, setBuyPrice] = useState("");
   const [quantity, setQuantity] = useState("100");
@@ -68,6 +62,25 @@ export function CapitalGainCalculator({ quotes }: { quotes: ToolQuote[] }) {
               ))}
             </NativeSelect>
           </Field>
+          {selected?.lastDividendNet != null && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-sm">
+              <p className="min-w-0">
+                <span className="block text-xs text-muted-foreground">Dernier dividende net de {selected.symbol} (BOC)</span>
+                <span className="tabular font-medium">{formatFCFA(selected.lastDividendNet, { decimals: 2 })}</span>
+                {selected.lastDividendDate && <span className="ml-1.5 text-xs text-muted-foreground">versé le {formatDate(selected.lastDividendDate)}</span>}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                aria-label={`Utiliser le dernier dividende net de ${selected.symbol} dans « Dividendes nets perçus par action »`}
+                onClick={() => setDividends(toFieldValue(selected.lastDividendNet ?? 0))}
+              >
+                Utiliser
+              </Button>
+            </div>
+          )}
           <NumberField id="pv-achat" label="Cours d'achat" unit="FCFA" value={buyPrice} onChange={setBuyPrice} />
           <NumberField id="pv-quantite" label="Quantité" unit="actions" value={quantity} onChange={setQuantity} decimal={false} />
           <NumberField id="pv-frais-achat" label="Frais de courtage à l'achat" unit="%" value={buyFees} onChange={setBuyFees} hint="Selon la grille de votre SGI (commission, taxes et redevances)." />

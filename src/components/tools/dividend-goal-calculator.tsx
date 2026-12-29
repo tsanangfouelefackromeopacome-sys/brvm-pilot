@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { SectionCard } from "@/components/common/section-card";
-import { formatDate, formatFCFA, formatPct } from "@/lib/format";
+import { formatDate, formatFCFA, formatNumber, formatPct } from "@/lib/format";
 import { dividendGoal, formatDuration, MAX_MONTHS } from "@/lib/tools/dividend-goal";
+import { sharesForIncome, toFieldValue, type ToolStock } from "@/lib/tools/real-stock";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
+import { RealStockFigures } from "./real-stock-figures";
 
-export function DividendGoalCalculator({ marketNetYield }: { marketNetYield: { value: number; date: string } | null }) {
+export function DividendGoalCalculator({ marketNetYield, stocks }: { marketNetYield: { value: number; date: string } | null; stocks: ToolStock[] }) {
+  const [stock, setStock] = useState<ToolStock | null>(null);
   const [income, setIncome] = useState("3 600 000");
   const [yieldPct, setYieldPct] = useState("7");
   const [initial, setInitial] = useState("1 000 000");
@@ -22,6 +25,7 @@ export function DividendGoalCalculator({ marketNetYield }: { marketNetYield: { v
     horizon: v.horizon != null && !(Number.isInteger(v.horizon) && v.horizon >= 1 && v.horizon <= 60) ? "Nombre entier d'années, de 1 à 60." : undefined,
   };
   const valid = !Object.values(errors).some(Boolean);
+  const sharesNeeded = stock && v.income > 0 ? sharesForIncome(v.income, stock.lastDividendNet) : null;
   const r = valid ? dividendGoal({ annualIncome: v.income, netYieldPct: v.yieldPct, initial: v.initial, monthly: v.monthly, horizonYears: v.horizon }) : null;
 
   return (
@@ -41,6 +45,13 @@ export function DividendGoalCalculator({ marketNetYield }: { marketNetYield: { v
                 ? `Repère : rendement net moyen du marché publié par la BRVM le ${formatDate(marketNetYield.date)} : ${formatPct(marketNetYield.value)}. Un dividende n'est jamais garanti.`
                 : "Dividendes nets d'impôt rapportés au prix payé. Un dividende n'est jamais garanti."
             }
+          />
+          <RealStockFigures
+            id="vd-action"
+            stocks={stocks}
+            onSelect={setStock}
+            uses={{ yield: { field: "Rendement net attendu", apply: (s) => s.netYield != null && setYieldPct(toFieldValue(s.netYield)) } }}
+            note="Le rendement net rapporte le dernier dividende net au dernier cours."
           />
           <NumberField id="vd-depart" label="Capital de départ" unit="FCFA" value={initial} onChange={setInitial} error={errors.initial} />
           <NumberField id="vd-mensuel" label="Versement chaque mois" unit="FCFA" value={monthly} onChange={setMonthly} error={errors.monthly} />
@@ -70,6 +81,23 @@ export function DividendGoalCalculator({ marketNetYield }: { marketNetYield: { v
                 )}
                 {r.valueAtHorizon != null && <ResultLine label={`Capital atteint dans ${v.horizon} ans avec votre versement actuel`} value={formatFCFA(r.valueAtHorizon)} />}
               </dl>
+              {stock && sharesNeeded != null && (
+                <div className="mt-4 rounded-lg bg-muted/40 p-3 text-sm">
+                  <p>
+                    <strong>Repère avec {stock.companyName} ({stock.symbol})</strong> : au dernier dividende net de {formatFCFA(stock.lastDividendNet, { decimals: 2 })} par action, il faudrait{" "}
+                    <strong className="tabular">{formatNumber(sharesNeeded)} actions</strong> pour recevoir {formatFCFA(v.income)} par an
+                    {stock.close != null && (
+                      <>
+                        , soit <strong className="tabular">{formatFCFA(sharesNeeded * stock.close)}</strong> au dernier cours ({formatFCFA(stock.close)})
+                      </>
+                    )}
+                    .
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Simple calcul sur des chiffres passés du BOC, pas un conseil : un dividende peut baisser ou être supprimé, et faire reposer tout son revenu sur une seule société concentre le risque.
+                  </p>
+                </div>
+              )}
             </SectionCard>
             {r.monthsToGoal == null && (
               <p className="rounded-xl border border-gold/40 bg-gold-soft p-4 text-sm">

@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import { SectionCard } from "@/components/common/section-card";
 import { formatFCFA, formatNumber } from "@/lib/format";
 import { compoundSchedule, doublingYears } from "@/lib/tools/compound";
+import { toFieldValue, type ToolStock } from "@/lib/tools/real-stock";
 import { FormulaNote, NumberField, parseNumber, ResultLine } from "./number-field";
+import { RealStockFigures } from "./real-stock-figures";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 
-export function CompoundCalculator() {
+export function CompoundCalculator({ stocks }: { stocks: ToolStock[] }) {
   const [initial, setInitial] = useState("500 000");
   const [monthly, setMonthly] = useState("50 000");
   const [rate, setRate] = useState("8");
@@ -42,6 +44,12 @@ export function CompoundCalculator() {
             onChange={setRate}
             error={errors.rate}
             hint="Hypothèse personnelle : aucun rendement n'est garanti en bourse."
+          />
+          <RealStockFigures
+            id="ic-action"
+            stocks={stocks}
+            uses={{ yield: { field: "Rendement annuel moyen espéré", apply: (s) => s.netYield != null && setRate(toFieldValue(s.netYield)) } }}
+            note="Le rendement net ne compte que le dividende : le reprendre ici suppose les dividendes réinvestis chaque année et un cours stable, sans plus-value ni moins-value."
           />
           <NumberField id="ic-duree" label="Durée" unit="ans" value={years} onChange={setYears} error={errors.years} decimal={false} />
         </div>

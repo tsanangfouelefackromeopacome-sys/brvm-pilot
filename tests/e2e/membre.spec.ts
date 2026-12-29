@@ -133,6 +133,24 @@ test.describe("Membre", () => {
     await expect(page.getByRole("row").filter({ hasText: note })).toHaveCount(0);
   });
 
+  test("calculateurs : les chiffres réels d'une action se reprennent d'un clic, avec leur source", async ({ page }) => {
+    await page.goto("/outils/vivre-de-ses-dividendes");
+    await expect(page.getByText("Utiliser les chiffres réels d'une action")).toBeVisible();
+    await page.locator("#vd-action").selectOption("SNTS");
+    await expect(page.getByText("Dernier cours", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Source : Bulletin Officiel de la Cote/)).toBeVisible();
+    const use = page.getByRole("button", { name: /Utiliser rendement net de SNTS/ });
+    if (await use.count()) {
+      await use.click();
+      await expect(page.locator("#vd-rendement")).not.toHaveValue("7");
+      await expect(page.getByText("Rendement net de SNTS repris dans « Rendement net attendu ».", { exact: true })).toBeVisible();
+    }
+    // Rien n'est repris sans clic : le taux des intérêts composés reste celui de l'utilisateur
+    await page.goto("/outils/interets-composes");
+    await page.locator("#ic-action").selectOption("SNTS");
+    await expect(page.locator("#ic-taux")).toHaveValue("8");
+  });
+
   test("santé du portefeuille : constats chiffrés et comparaison avec le BRVM Composite, sans conseil", async ({ page }) => {
     await page.goto("/portefeuille");
     const sante = page.locator("section", { has: page.getByRole("heading", { name: "Santé du portefeuille" }) }).first();
