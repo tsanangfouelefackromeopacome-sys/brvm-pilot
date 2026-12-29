@@ -10,7 +10,7 @@ export function VideoPresentation() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Présentation en vidéo"
-          title="Découvrez BRVM PILOT en 4 minutes"
+          title="Découvrez BRVM PILOT en 5 minutes"
           description="Chaque rubrique expliquée avec les vraies captures de l'application : à quoi elle sert, comment elle fonctionne et ce qu'elle vous apporte."
         />
         <PresentationPlayer className="mt-10" chapters={PRESENTATION_CHAPTERS.filter((c) => c.main)} />

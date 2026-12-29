@@ -98,7 +98,7 @@ export function Hero() {
           </div>
           <div className="mt-4 flex flex-col items-start gap-2.5">
             <Link href="#video" className="inline-flex items-center gap-2 text-sm font-medium text-gold-text hover:underline hover:underline-offset-2">
-              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (4 min)
+              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (5 min)
             </Link>
             <InstallAppButton variant="lien" />
           </div>

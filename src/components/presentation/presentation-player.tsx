@@ -45,7 +45,7 @@ export function PresentationPlayer({
           width={1920}
           height={1080}
           className="aspect-video h-auto w-full"
-          aria-label={`${PRESENTATION_VIDEO.title} (environ 4 minutes, sans voix off)`}
+          aria-label={`${PRESENTATION_VIDEO.title} (environ 5 minutes, sans voix off)`}
           onTimeUpdate={(e) => setCurrent(chapterAt(chapters, e.currentTarget.currentTime))}
         >
           <source src={PRESENTATION_VIDEO.sd} type="video/mp4" media="(max-width: 767px)" />

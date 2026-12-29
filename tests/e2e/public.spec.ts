@@ -85,14 +85,14 @@ test.describe("Visiteur", () => {
   test("la vidéo de présentation est sur l'accueil et sur sa page, avec un sommaire qui la lance", async ({ page, request }) => {
     await page.goto("/");
     const section = page.locator("#video");
-    await expect(section.getByRole("heading", { name: "Découvrez BRVM PILOT en 4 minutes" })).toBeVisible();
+    await expect(section.getByRole("heading", { name: "Découvrez BRVM PILOT en 5 minutes" })).toBeVisible();
     const video = section.locator("video");
     await expect(video).toHaveAttribute("preload", "none");
     await expect(video).toHaveAttribute("poster", "/media/brvm-pilot-presentation.jpg");
     await expect(section.getByRole("button", { name: /Apprendre/ })).toBeVisible();
 
     await page.goto("/presentation");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("BRVM PILOT en 4 minutes");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("BRVM PILOT en 5 minutes");
     await expect(page.getByRole("button", { name: /Import de relevé par l'IA/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Télécharger la vidéo (MP4)" })).toHaveAttribute("href", "/media/brvm-pilot-presentation-1080p.mp4");
 

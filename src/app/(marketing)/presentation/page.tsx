@@ -47,7 +47,7 @@ export default async function PresentationPage() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <JsonLd data={videoData()} />
       <p className="text-xs font-semibold tracking-[0.18em] text-gold-text uppercase">Présentation en vidéo</p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">BRVM PILOT en 4 minutes</h1>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">BRVM PILOT en 5 minutes</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
         Chaque rubrique de l&apos;application, montrée avec ses vraies captures : à quoi elle sert, comment elle fonctionne
         et ce qu&apos;elle vous apporte. La vidéo n&apos;a pas de voix off : tout est écrit à l&apos;écran.

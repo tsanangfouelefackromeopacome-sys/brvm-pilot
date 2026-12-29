@@ -21,6 +21,7 @@ Liste tenue à jour au fil du travail. Dernière mise à jour : 29 décembre 202
 | 11 | **Hébergement payant** avant l'ouverture des ventes | L'offre gratuite de Vercel (Hobby) est réservée à un usage non commercial ; Supabase Pro ajoute aussi ses propres sauvegardes quotidiennes (en plus de celles de GitHub, ligne 15) | Vercel > Settings > Billing (Pro) ; Supabase > Billing (Pro), recommandé |
 | 12 | **Avis juridique** sur l'offre « Accompagnement » | Vérifier qu'elle reste de la formation et ne relève pas du conseil en investissement agréé par l'AMF-UMOA | Juriste ou AMF-UMOA |
 | 15 | **Sauvegarde automatique de la base** : fait le 24 décembre 2026 (secrets ajoutés, première sauvegarde chiffrée réussie à 3 h 36 UTC, 380 Ko). Chaque nuit à 3 h 17, conservée 60 jours | Garder la phrase secrète sur papier ; télécharger une sauvegarde par mois sur une clé USB | GitHub > Actions > « Sauvegarde de la base » > dernière exécution > Artifacts. Date de la dernière sauvegarde : page Administration. Pas à pas : `docs/SAUVEGARDES.md` |
+| 16 | **Refus des mots de passe divulgués** (contrôle HaveIBeenPwned de Supabase), signalé par le contrôle de sécurité de Supabase | Empêche un membre de choisir un mot de passe déjà paru dans une fuite de données | Supabase > Authentication > Sign In / Providers > Email > « Prevent use of leaked passwords » (option de l'offre Supabase Pro, à activer avec le point 11) |
 
 ## À faire par Claude (prochaines étapes)
 

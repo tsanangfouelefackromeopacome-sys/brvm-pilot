@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DISALLOWED_PATHS, PUBLIC_PAGES, robotsFor, sitemapEntries } from "./seo";
+import { PRESENTATION_VIDEO } from "./presentation-video";
 
 const SITE = "https://brvmpilot.vercel.app";
 
@@ -54,7 +55,7 @@ describe("plan du site", () => {
     const video = entry!.videos![0];
     expect(video.thumbnail_loc).toBe(`${SITE}/media/brvm-pilot-presentation.jpg`);
     expect(video.content_loc).toBe(`${SITE}/media/brvm-pilot-presentation-1080p.mp4`);
-    expect(video.duration).toBe(251);
+    expect(video.duration).toBe(PRESENTATION_VIDEO.duration);
     // Les autres pages n'ont pas de vidéo.
     expect(sitemapEntries(SITE, []).filter((e) => e.videos).length).toBe(1);
   });

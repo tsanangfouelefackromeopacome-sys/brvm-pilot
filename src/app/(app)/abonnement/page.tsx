@@ -229,7 +229,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
               <FileDown className="size-4" aria-hidden /> Télécharger le guide (PDF, 17 pages)
             </a>
             <Link href="/presentation" className="inline-flex items-center gap-2 text-sm font-medium text-gold-text underline underline-offset-2 hover:decoration-2">
-              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (4 min)
+              <PlayCircle className="size-4" aria-hidden /> Voir la présentation en vidéo (5 min)
             </Link>
           </div>
         </SectionCard>
