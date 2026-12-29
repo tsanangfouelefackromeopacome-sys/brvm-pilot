@@ -2,6 +2,7 @@ import "server-only";
 import { perShareAmounts, type PerShareAmounts } from "@/lib/finance/dividends";
 import { perShareFactorSince, splitsLabelSince, type SplitEvent } from "@/lib/finance/splits";
 import { createClient } from "@/lib/supabase/server";
+import type { ReferenceEvent } from "@/lib/tools/price-limits";
 
 export interface DividendAnnouncement {
   id: string;
@@ -47,6 +48,23 @@ export async function getStockSplits(): Promise<Map<string, SplitEvent[]>> {
   const { data } = await supabase.from("stock_splits").select("security_id, split_date, new_shares, old_shares").order("split_date");
   const map = new Map<string, SplitEvent[]>();
   for (const s of data ?? []) map.set(s.security_id, [...(map.get(s.security_id) ?? []), { date: s.split_date, newShares: s.new_shares, oldShares: s.old_shares }]);
+  return map;
+}
+
+/**
+ * Détachements de dividende et fractionnements datés après `after`, par titre : le cours de
+ * référence de ces séances est ajusté par la BRVM (fourchette de cours).
+ */
+export async function getUpcomingReferenceEvents(after: string): Promise<Map<string, ReferenceEvent[]>> {
+  const supabase = await createClient();
+  const [{ data: divs }, { data: splits }] = await Promise.all([
+    supabase.from("dividends").select("security_id, ex_date").gt("ex_date", after),
+    supabase.from("stock_splits").select("security_id, split_date").gt("split_date", after),
+  ]);
+  const map = new Map<string, ReferenceEvent[]>();
+  const add = (id: string, e: ReferenceEvent) => map.set(id, [...(map.get(id) ?? []), e]);
+  for (const d of divs ?? []) if (d.ex_date) add(d.security_id, { date: d.ex_date, kind: "dividende" });
+  for (const s of splits ?? []) add(s.security_id, { date: s.split_date, kind: "fractionnement" });
   return map;
 }
 

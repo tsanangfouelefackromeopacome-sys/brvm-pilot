@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SectionCard } from "@/components/common/section-card";
 import { Input } from "@/components/ui/input";
-import { formatNumber } from "@/lib/format";
-import { DAILY_LIMIT_PCT, priceLimits, type PriceLimits } from "@/lib/tools/price-limits";
+import { formatDate, formatNumber } from "@/lib/format";
+import { DAILY_LIMIT_PCT, priceLimits, type PriceLimits, type ReferenceAdjustment } from "@/lib/tools/price-limits";
 import { NumberField, parseNumber } from "./number-field";
 
 export interface PriceLimitRow {
@@ -15,7 +15,11 @@ export interface PriceLimitRow {
   sector: string;
   suspended: boolean;
   limits: PriceLimits | null;
+  /** Détachement de dividende ou fractionnement prévu dans les 7 jours (cours de référence ajusté ce jour-là) */
+  adjustment?: ReferenceAdjustment | null;
 }
+
+const adjustmentLabel = (a: ReferenceAdjustment) => (a.kind === "fractionnement" ? "fractionnement" : "détachement du dividende");
 
 const LIMIT_LABEL = DAILY_LIMIT_PCT.toLocaleString("fr-FR");
 
@@ -72,9 +76,13 @@ export function PriceLimitsTable({ rows }: { rows: PriceLimitRow[] }) {
                   </Link>
                   <span className="block max-w-[11rem] truncate text-xs text-muted-foreground sm:max-w-none">{r.companyName}</span>
                 </td>
-                {r.suspended || !r.limits ? (
+                {r.suspended || !r.limits || r.adjustment?.nextSession ? (
                   <td colSpan={3} className="px-4 py-2.5 text-right text-xs text-muted-foreground">
-                    {r.suspended ? "Cotation suspendue par la BRVM" : "Cours non disponible"}
+                    {r.suspended
+                      ? "Cotation suspendue par la BRVM"
+                      : r.adjustment?.nextSession
+                        ? `Cours de référence ajusté par la BRVM (${adjustmentLabel(r.adjustment)} le ${formatDate(r.adjustment.date)})`
+                        : "Cours non disponible"}
                   </td>
                 ) : (
                   <>
@@ -84,6 +92,11 @@ export function PriceLimitsTable({ rows }: { rows: PriceLimitRow[] }) {
                     </td>
                     <td className="tabular px-4 py-2.5 text-right text-positive">
                       <Bound value={r.limits.high} exact={r.limits.highExact} />
+                      {r.adjustment && (
+                        <span className="block text-[11px] font-normal text-muted-foreground">
+                          {adjustmentLabel(r.adjustment)} le {formatDate(r.adjustment.date)} : fourchette ajustée ce jour-là
+                        </span>
+                      )}
                     </td>
                   </>
                 )}

@@ -6,7 +6,9 @@ import { FormulaNote } from "@/components/tools/number-field";
 import { PriceLimitsTable } from "@/components/tools/price-limits-table";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { formatDate } from "@/lib/format";
-import { priceLimits } from "@/lib/tools/price-limits";
+import { priceLimits, referenceAdjustment, type ReferenceEvent } from "@/lib/tools/price-limits";
+import { nextSessionDay } from "@/lib/market/brvm-calendar";
+import { getUpcomingReferenceEvents } from "@/server/queries/dividends";
 import { closingSource } from "@/lib/market/session-source";
 import { getLatestMarketSession, getLatestQuotes, getMarketSourceStatus } from "@/server/queries/market";
 
@@ -16,6 +18,8 @@ export default async function PriceLimitsPage() {
   const [quotes, source, session] = await Promise.all([getLatestQuotes(), getMarketSourceStatus(), getLatestMarketSession()]);
   const isDemo = quotes.some((q) => q.isDemo);
   const lastDate = quotes.reduce<string | null>((max, q) => (q.priceDate && (!max || q.priceDate > max) ? q.priceDate : max), null);
+  // Détachements et fractionnements à venir : ce jour-là, la BRVM ajuste le cours de référence
+  const events = lastDate ? await getUpcomingReferenceEvents(lastDate) : new Map<string, ReferenceEvent[]>();
   const rows = quotes
     .map((q) => ({
       symbol: q.symbol,
@@ -23,6 +27,7 @@ export default async function PriceLimitsPage() {
       sector: q.sector,
       suspended: q.suspended,
       limits: q.close != null ? priceLimits(q.close) : null,
+      adjustment: q.priceDate ? referenceAdjustment(q.priceDate, nextSessionDay(q.priceDate), events.get(q.securityId) ?? []) : null,
     }))
     .sort((a, b) => a.companyName.localeCompare(b.companyName, "fr"));
 

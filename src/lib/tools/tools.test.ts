@@ -255,3 +255,16 @@ describe("chiffres réels d'une action", () => {
     expect(toFieldValue(174)).toBe("174");
   });
 });
+
+describe("fourchette : opérations qui changent le cours de référence", () => {
+  it("signale un détachement à la séance suivante (après un jour férié) ou dans la semaine", async () => {
+    const { referenceAdjustment } = await import("./price-limits");
+    const events = [
+      { date: "2026-12-28", kind: "dividende" as const },
+      { date: "2027-03-01", kind: "fractionnement" as const },
+    ];
+    expect(referenceAdjustment("2026-12-24", "2026-12-28", events)).toEqual({ date: "2026-12-28", kind: "dividende", nextSession: true });
+    expect(referenceAdjustment("2026-12-22", "2026-12-23", events)).toEqual({ date: "2026-12-28", kind: "dividende", nextSession: false });
+    expect(referenceAdjustment("2026-12-28", "2026-12-29", events)).toBeNull();
+  });
+});

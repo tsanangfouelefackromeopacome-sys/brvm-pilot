@@ -7,9 +7,10 @@ import { Disclaimer } from "@/components/common/disclaimer";
 import { InfoHint } from "@/components/common/info-hint";
 import { SectionCard } from "@/components/common/section-card";
 import { Trend } from "@/components/common/trend";
-import { PriceChart } from "@/components/charts/price-chart";
+import { StockChart } from "@/components/charts/stock-chart";
 import { BocSource } from "@/components/market/boc-source";
 import { PriceAlertButton } from "@/components/market/price-alert-button";
+import { YieldPriceEstimator } from "@/components/market/yield-price-estimator";
 import { WatchButton } from "@/components/market/watch-button";
 import { buttonVariants } from "@/components/ui/button";
 import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
@@ -18,6 +19,8 @@ import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber
 import { cn } from "@/lib/utils";
 import { adjustPricesForSplits, perShareFactorSince, splitsLabelSince } from "@/lib/finance/splits";
 import { yearStats } from "@/lib/market/history";
+import { nextSessionDay } from "@/lib/market/brvm-calendar";
+import { DAILY_LIMIT_PCT, priceLimits, referenceAdjustment } from "@/lib/tools/price-limits";
 import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerShare } from "@/server/queries/dividends";
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
@@ -75,6 +78,17 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const lastRef = lastPaid ? lastPaid.currentRef : null;
   const historicalYield = lastRef !== null && price ? dividendYield(lastRef, price) : null;
   const isDemo = Boolean(quote?.is_demo);
+  // Fourchette de la séance qui suit la dernière clôture (±7,5 %), sauf si un détachement ou un
+  // fractionnement change le cours de référence ce jour-là
+  const nextDay = quote?.price_date ? nextSessionDay(quote.price_date) : null;
+  const adjustment =
+    quote?.price_date && nextDay
+      ? referenceAdjustment(quote.price_date, nextDay, [
+          ...dividends.filter((d) => d.ex_date).map((d) => ({ date: d.ex_date as string, kind: "dividende" as const })),
+          ...splits.map((s) => ({ date: s.date, kind: "fractionnement" as const })),
+        ])
+      : null;
+  const limits = price && !quote?.suspended && !adjustment?.nextSession ? priceLimits(price) : null;
 
   return (
     <div className="space-y-6">
@@ -125,7 +139,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <SectionCard title="Historique du cours" description={isDemo ? "Cours fictifs de démonstration" : `Source : ${source?.name ?? "—"}`}>
-            <PriceChart data={closes.map((h) => ({ date: h.date, value: h.close }))} label={`Cours ${security.symbol}`} />
+            <StockChart data={closes} label={`Cours ${security.symbol}`} />
             {splitNote && <p className="mt-2 text-xs text-muted-foreground">{splitNote.trim()}</p>}
           </SectionCard>
 
@@ -199,6 +213,9 @@ export default async function CompanyPage({ params }: { params: Params }) {
                     ` Fractionnement${splits.length > 1 ? "s" : ""} de l'action : ${splits.map((s) => `${s.newShares} pour ${s.oldShares} le ${formatDate(s.date)}`).join(", ")} ; les dividendes versés avant sont ramenés à l'action actuelle pour le rendement.`}
                 </p>
               </ScrollRegion>
+            )}
+            {!isDemo && quote?.last_dividend_net != null && quote.last_dividend_net > 0 && (
+              <YieldPriceEstimator symbol={security.symbol} dividendNet={Number(quote.last_dividend_net)} dividendDate={quote.last_dividend_date ?? null} close={price} />
             )}
           </SectionCard>
 
@@ -274,6 +291,32 @@ export default async function CompanyPage({ params }: { params: Params }) {
               )}
               <dt className="text-muted-foreground">Clôture précédente</dt>
               <dd className="tabular text-right">{formatFCFA(quote?.previous_close ?? null)}</dd>
+              {!isDemo && price != null && !quote?.suspended && (
+                <>
+                  <dt className="flex items-center gap-1 text-muted-foreground">
+                    Fourchette de la séance suivante
+                    <InfoHint
+                      label="Fourchette de la séance suivante"
+                      text={`À chaque séance, le cours d'une action ne peut s'écarter de plus de ${DAILY_LIMIT_PCT.toLocaleString("fr-FR")} % de son cours de référence, le dernier cours de clôture. Bornes arrondies au pas de cotation, vers l'intérieur de la fourchette.`}
+                    />
+                  </dt>
+                  <dd className="tabular text-right">
+                    {limits ? (
+                      <>
+                        {limits.low != null ? formatNumber(limits.low) : formatNumber(limits.lowExact, 2)} – {limits.high != null ? formatNumber(limits.high) : formatNumber(limits.highExact, 2)}
+                        <span className="block text-[11px] text-muted-foreground">après la séance du {formatDate(quote?.price_date ?? null)}</span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Ajustée par la BRVM ({adjustment?.kind === "fractionnement" ? "fractionnement" : "détachement du dividende"})</span>
+                    )}
+                    {limits && adjustment && (
+                      <span className="block text-[11px] text-muted-foreground">
+                        {adjustment.kind === "fractionnement" ? "Fractionnement" : "Détachement du dividende"} le {formatDate(adjustment.date)} : la fourchette changera ce jour-là
+                      </span>
+                    )}
+                  </dd>
+                </>
+              )}
               <dt className="text-muted-foreground">Volume</dt>
               <dd className="tabular text-right">{formatNumber(quote?.volume ?? null)}</dd>
               <dt className="text-muted-foreground">Valeur échangée</dt>

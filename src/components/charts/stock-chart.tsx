@@ -1,0 +1,269 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
+import { InfoHint } from "@/components/common/info-hint";
+import {
+  bollinger,
+  macd,
+  MIN_SESSIONS,
+  rsi,
+  sma,
+} from "@/lib/market/indicators";
+import {
+  availablePeriods,
+  CHART_PERIODS as PERIODS,
+  lastDays,
+  type ChartPeriodKey as PeriodKey,
+} from "@/lib/market/history";
+import { cn } from "@/lib/utils";
+import { ChartLoading } from "./chart-loading";
+
+const StockChartPlot = dynamic(
+  () => import("./stock-chart-plot").then((m) => m.StockChartPlot),
+  { ssr: false, loading: ChartLoading },
+);
+
+export type Overlay = "sma20" | "sma50" | "bollinger";
+export type Panel = "rsi" | "macd";
+
+export interface StockChartPoint {
+  date: string;
+  close: number;
+  sma20: number | null;
+  sma50: number | null;
+  bbUpper: number | null;
+  bbLower: number | null;
+  rsi: number | null;
+  macd: number | null;
+  signal: number | null;
+  histogram: number | null;
+}
+
+/** Échantillon de trait de la légende : couleur et pointillés identiques au graphique. */
+const SWATCH: Record<Overlay | Panel, { color: string; dash?: string }> = {
+  sma20: { color: "var(--chart-2)" },
+  sma50: { color: "var(--chart-4)", dash: "6 3" },
+  bollinger: { color: "var(--chart-3)", dash: "2 3" },
+  rsi: { color: "var(--chart-2)" },
+  macd: { color: "var(--chart-2)" },
+};
+
+const OVERLAYS: { key: Overlay; label: string; min: number; hint: string }[] = [
+  {
+    key: "sma20",
+    label: "MM 20",
+    min: MIN_SESSIONS.sma20,
+    hint: "Moyenne mobile 20 séances : moyenne des 20 dernières clôtures, recalculée chaque jour. Elle lisse les variations pour montrer la tendance d'environ un mois de bourse.",
+  },
+  {
+    key: "sma50",
+    label: "MM 50",
+    min: MIN_SESSIONS.sma50,
+    hint: "Moyenne mobile 50 séances : moyenne des 50 dernières clôtures (environ deux mois et demi de bourse). Plus lente que la MM 20, elle montre la tendance de fond.",
+  },
+  {
+    key: "bollinger",
+    label: "Bollinger",
+    min: MIN_SESSIONS.bollinger,
+    hint: "Bandes de Bollinger : moyenne des 20 dernières clôtures plus ou moins deux écarts-types. Les bandes s'écartent quand le cours varie beaucoup et se resserrent quand il est calme.",
+  },
+];
+
+const PANELS: { key: Panel; label: string; min: number; hint: string }[] = [
+  {
+    key: "rsi",
+    label: "RSI",
+    min: MIN_SESSIONS.rsi,
+    hint: "RSI 14 (méthode de Wilder) : compare les hausses et les baisses des 14 dernières séances, sur une échelle de 0 à 100. Les repères 30 et 70 sont ceux utilisés traditionnellement ; ce ne sont pas des signaux d'achat ou de vente.",
+  },
+  {
+    key: "macd",
+    label: "MACD",
+    min: MIN_SESSIONS.macd,
+    hint: "MACD 12-26-9 : écart entre les moyennes exponentielles 12 et 26 séances, avec sa propre moyenne sur 9 séances (ligne de signal). Les barres montrent l'écart entre les deux lignes.",
+  },
+];
+
+/**
+ * Graphique de la fiche action : cours de clôture et, à la demande, indicateurs techniques calculés
+ * sur toutes les clôtures disponibles (puis affichés sur la période choisie). Sans indicateur coché,
+ * même tracé que le graphique de cours habituel.
+ */
+export function StockChart({
+  data,
+  label,
+  height = 260,
+}: {
+  data: { date: string; close: number }[];
+  label: string;
+  height?: number;
+}) {
+  const periods = useMemo(() => availablePeriods(data), [data]);
+  const [chosen, setPeriod] = useState<PeriodKey>("3M");
+  const [overlays, setOverlays] = useState<Overlay[]>([]);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const period = periods.includes(chosen)
+    ? chosen
+    : (periods[periods.length - 1] ?? "1M");
+  const periodLabel = PERIODS.find((p) => p.key === period)!.label;
+
+  const points = useMemo<StockChartPoint[]>(() => {
+    const closes = data.map((d) => d.close);
+    const m20 = sma(closes, 20);
+    const m50 = sma(closes, 50);
+    const bb = bollinger(closes, 20, 2);
+    const r = rsi(closes, 14);
+    const m = macd(closes);
+    return data.map((d, i) => ({
+      date: d.date,
+      close: d.close,
+      sma20: m20[i],
+      sma50: m50[i],
+      bbUpper: bb.upper[i],
+      bbLower: bb.lower[i],
+      rsi: r[i],
+      macd: m.macd[i],
+      signal: m.signal[i],
+      histogram: m.histogram[i],
+    }));
+  }, [data]);
+  const filtered = useMemo(
+    () => lastDays(points, PERIODS.find((p) => p.key === period)!.days),
+    [points, period],
+  );
+
+  if (!data.length)
+    return (
+      <p className="py-16 text-center text-sm text-muted-foreground">
+        Aucun historique disponible.
+      </p>
+    );
+
+  const toggle = (key: Overlay) =>
+    setOverlays((list) =>
+      list.includes(key) ? list.filter((k) => k !== key) : [...list, key],
+    );
+  const active = [
+    ...OVERLAYS.filter((o) => overlays.includes(o.key)),
+    ...PANELS.filter((p) => p.key === panel),
+  ];
+  const chip = (on: boolean, disabled: boolean) =>
+    cn(
+      "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+      on
+        ? "border-gold/50 bg-gold-soft text-gold-text"
+        : "text-muted-foreground hover:text-foreground",
+      disabled && "hover:text-muted-foreground",
+    );
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label="Indicateurs techniques"
+        >
+          {OVERLAYS.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              className={chip(overlays.includes(o.key), data.length < o.min)}
+              aria-pressed={overlays.includes(o.key)}
+              disabled={data.length < o.min}
+              title={
+                data.length < o.min
+                  ? `Il faut au moins ${o.min} séances`
+                  : undefined
+              }
+              onClick={() => toggle(o.key)}
+            >
+              {o.label}
+            </button>
+          ))}
+          {PANELS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className={chip(panel === p.key, data.length < p.min)}
+              aria-pressed={panel === p.key}
+              disabled={data.length < p.min}
+              title={
+                data.length < p.min
+                  ? `Il faut au moins ${p.min} séances`
+                  : undefined
+              }
+              onClick={() => setPanel((cur) => (cur === p.key ? null : p.key))}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        {periods.length > 1 && (
+          <div className="flex gap-1" role="group" aria-label="Période">
+            {PERIODS.filter((p) => periods.includes(p.key)).map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setPeriod(p.key)}
+                aria-pressed={period === p.key}
+                title={p.label}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                  period === p.key
+                    ? "bg-gold-soft text-gold-text"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {p.key}
+                <span className="sr-only"> ({p.label})</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div
+        style={{ height: panel ? height + 120 : height }}
+        role="img"
+        aria-label={`${label} sur ${periodLabel}${active.length ? `, avec ${active.map((a) => a.label).join(", ")}` : ""}`}
+      >
+        <StockChartPlot
+          data={filtered}
+          label={label}
+          overlays={overlays}
+          panel={panel}
+        />
+      </div>
+      {active.length > 0 && (
+        <div className="mt-3 space-y-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {active.map((a) => (
+              <li key={a.key} className="flex items-center gap-1.5">
+                <svg width="18" height="6" aria-hidden className="shrink-0">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="18"
+                    y2="3"
+                    stroke={SWATCH[a.key].color}
+                    strokeWidth="2"
+                    strokeDasharray={SWATCH[a.key].dash}
+                  />
+                </svg>
+                <span className="font-medium text-foreground">{a.label}</span>
+                <InfoHint label={`Explication : ${a.label}`} text={a.hint} />
+              </li>
+            ))}
+          </ul>
+          <p>
+            Calculés sur les cours de clôture du Bulletin Officiel de la Cote
+            (les plus hauts et plus bas de séance ne sont pas publiés). Sur une
+            action peu échangée, ils sont moins significatifs. Ce sont des
+            repères de lecture, pas des conseils d'achat ou de vente.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

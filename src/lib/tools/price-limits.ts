@@ -50,3 +50,26 @@ export function priceLimits(referencePrice: number, limitPct = DAILY_LIMIT_PCT):
     high: tick ? Math.floor(highExact / tick) * tick : null,
   };
 }
+
+export interface ReferenceEvent {
+  /** Date de détachement du dividende ou date d'effet du fractionnement */
+  date: string;
+  kind: "dividende" | "fractionnement";
+}
+
+export interface ReferenceAdjustment extends ReferenceEvent {
+  /** true si l'opération a lieu dès la séance qui suit la dernière clôture */
+  nextSession: boolean;
+}
+
+/**
+ * Opération qui change le cours de référence d'une action : le jour du détachement d'un dividende
+ * ou d'un fractionnement, la BRVM ajuste le cours de référence, donc la fourchette n'est plus
+ * calculable à partir de la dernière clôture. Renvoie la première opération prévue dans les
+ * 7 jours qui suivent la dernière clôture (séance suivante comprise), ou null.
+ */
+export function referenceAdjustment(lastCloseDate: string, nextSessionDate: string, events: ReferenceEvent[]): ReferenceAdjustment | null {
+  const limit = new Date(Date.parse(`${lastCloseDate}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const next = events.filter((e) => e.date > lastCloseDate && e.date <= (nextSessionDate > limit ? nextSessionDate : limit)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  return next ? { ...next, nextSession: next.date <= nextSessionDate } : null;
+}
