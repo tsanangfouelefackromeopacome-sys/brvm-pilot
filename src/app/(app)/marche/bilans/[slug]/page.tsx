@@ -82,6 +82,12 @@ export default async function ReportPage({ params }: { params: Params }) {
           </div>
           <h1 className="mt-4 text-2xl leading-snug font-semibold tracking-tight sm:text-[26px]">{report.title}</h1>
           <ReportSummary text={report.summary} className="mt-4" />
+          {report.ai_generated && !report.edited_by && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Texte rédigé par l&apos;IA à partir des seuls chiffres de ce bilan. Avant publication, l&apos;application vérifie chaque chiffre, chaque valeur citée et le sens
+              de chaque variation ; un texte qui ne passe pas ce contrôle est remplacé par le résumé standard.
+            </p>
+          )}
 
           <div className="mt-7 border-t pt-5">
             <h2 className="text-sm font-semibold">Partager l&apos;image</h2>

@@ -77,7 +77,8 @@ export async function regenerateReportAction(id: string): Promise<ActionResult> 
     let message = "Bilan régénéré.";
     if (report.kind === "seance") {
       await db.from("market_reports").update({ edited_by: null }).eq("id", id);
-      await refreshDailyReport(db, report.period_end);
+      const row = await refreshDailyReport(db, report.period_end, { rewrite: true });
+      message = row?.ai_generated ? "Bilan régénéré (texte rédigé par l'IA et contrôlé)." : "Bilan régénéré (texte type).";
     } else {
       const result = await generateMonthlyReport(db, todayISO(), { force: true, month: report.slug.slice(5), notify: false });
       if ("skipped" in result) return { ok: false, error: `Bilan non régénéré : ${result.skipped}.` };

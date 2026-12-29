@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAiProvider } from "@/lib/ai/provider";
+import { DAILY_AI_SYSTEM_PROMPT, dailyFacts, dailySourceLine, parseDailyAiText } from "@/lib/market/daily-ai-text";
 import {
   MONTHLY_AI_SYSTEM_PROMPT,
   buildDailyReport,
@@ -24,6 +25,7 @@ import {
   type MonthlyReportData,
   type NewsCandidate,
   type ReportData,
+  type DailyReportData,
 } from "@/lib/market/reports";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { deliverPush } from "@/server/push";
@@ -131,20 +133,70 @@ export async function loadDailyInput(db: Service, date: string): Promise<DailyIn
   };
 }
 
+/** Comparaison de deux contenus JSON sans tenir compte de l'ordre des clés (jsonb les réordonne). */
+function sameJson(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(norm) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])])) : v;
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+/**
+ * Texte d'une séance : rédigé par l'IA à partir des seuls chiffres du bilan, contrôlé
+ * (chiffres, valeurs, sens des variations, décomptes) ; sinon le résumé type, sans IA.
+ */
+async function dailyText(data: DailyReportData): Promise<{ summary: string; aiGenerated: boolean }> {
+  const fallback = { summary: dailySummary(data), aiGenerated: false };
+  const ai = getAiProvider();
+  if (!ai || !data.indices.length) return fallback;
+  const facts = dailyFacts(data);
+  let feedback = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await ai.complete({
+        system: DAILY_AI_SYSTEM_PROMPT,
+        messages: [{ role: "user", content: feedback ? `${facts}\n\nTa réponse précédente a été refusée (${feedback}). Corrige-la en respectant strictement les règles.` : facts }],
+        maxTokens: 3000,
+        effort: "low",
+      });
+      if (result.refused || result.truncated) {
+        feedback = result.refused ? "demande déclinée" : "réponse tronquée";
+        continue;
+      }
+      const parsed = parseDailyAiText(result.text, data, facts);
+      if ("error" in parsed) {
+        feedback = parsed.error;
+        continue;
+      }
+      return { summary: `${parsed.summary}\n\n${dailySourceLine(data)}`, aiGenerated: true };
+    } catch (error) {
+      feedback = error instanceof Error ? error.message : "erreur du service d'IA";
+      break;
+    }
+  }
+  console.warn("[bilan de séance] texte type utilisé :", feedback);
+  return fallback;
+}
+
 /**
  * Crée ou met à jour le bilan d'une séance (chiffres provisoires puis officiels du BOC).
  * Un texte corrigé par l'administration est conservé ; seuls les chiffres sont actualisés.
+ * Le texte n'est réécrit que si les chiffres ont changé (pas d'appel à l'IA inutile), ou à la demande.
  */
-export async function refreshDailyReport(db: Service, date: string): Promise<ReportRow | null> {
+export async function refreshDailyReport(db: Service, date: string, opts: { rewrite?: boolean } = {}): Promise<ReportRow | null> {
   const data = buildDailyReport(await loadDailyInput(db, date));
   if (!data) return null;
   const slug = dailySlug(date);
-  const { data: existing } = await db.from("market_reports").select("id, edited_by").eq("slug", slug).maybeSingle();
-  const text = existing?.edited_by ? {} : { title: reportTitle(data), summary: dailySummary(data) };
+  const { data: existing } = await db.from("market_reports").select("id, edited_by, data").eq("slug", slug).maybeSingle();
+  const unchanged = existing && sameJson(existing.data, data);
+  let text: { title?: string; summary?: string; ai_generated?: boolean } = {};
+  if (!existing?.edited_by && (!unchanged || opts.rewrite)) {
+    const t = await dailyText(data);
+    text = { title: reportTitle(data), summary: t.summary, ai_generated: t.aiGenerated };
+  }
   const fields = { data: data as unknown as NonNullable<Json>, provisional: data.provisional, ...text };
   const query = existing
     ? db.from("market_reports").update(fields).eq("id", existing.id)
-    : db.from("market_reports").insert({ kind: "seance" as const, slug, period_start: date, period_end: date, title: reportTitle(data), summary: dailySummary(data), ...fields });
+    : db.from("market_reports").insert({ kind: "seance" as const, slug, period_start: date, period_end: date, title: reportTitle(data), summary: text.summary ?? dailySummary(data), ...fields });
   const { data: row, error } = await query.select("*").single();
   if (error) throw new Error(`bilan de la séance : ${error.message}`);
   return row;
