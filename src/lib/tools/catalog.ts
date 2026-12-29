@@ -1,4 +1,4 @@
-import { ArrowDownUp, ChartColumn, GitCompareArrows, HandCoins, Landmark, LayoutGrid, ListOrdered, Receipt, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ChartColumn, GitCompareArrows, HandCoins, History, Landmark, LayoutGrid, ListOrdered, Receipt, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
 
 export interface ToolEntry {
   slug: string;
@@ -78,6 +78,13 @@ export const TOOLS: ToolEntry[] = [
     title: "Comparer des actions",
     description: "Deux ou trois actions côte à côte : cours, variations, PER, rendement, liquidité et évolution en base 100.",
     icon: GitCompareArrows,
+    group: "marche",
+  },
+  {
+    slug: "si-j-avais-investi",
+    title: "Si j'avais investi…",
+    description: "Ce que serait devenu un achat passé : cours officiels, fractionnements et dividendes nets réellement versés.",
+    icon: History,
     group: "marche",
   },
   {

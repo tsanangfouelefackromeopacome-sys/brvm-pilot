@@ -276,3 +276,35 @@ export async function getRecentTrading(securityIds: string[], sessions = 20) {
   );
   return out;
 }
+
+/** Tout l'historique officiel d'un titre (clôture non corrigée, volume, suspension), lu par pages de 1 000 lignes. */
+export async function getFullPriceHistory(securityId: string) {
+  const supabase = await createClient();
+  const rows: { date: string; close: number; volume: number; suspended: boolean }[] = [];
+  for (let offset = 0; offset < 50_000; offset += 1000) {
+    const { data, error } = await supabase
+      .from("market_prices")
+      .select("price_date, close, volume, suspended")
+      .eq("security_id", securityId)
+      .order("price_date")
+      .range(offset, offset + 999);
+    if (error || !data) break;
+    rows.push(...data.map((r) => ({ date: r.price_date, close: Number(r.close), volume: Number(r.volume), suspended: Boolean(r.suspended) })));
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
+
+/** Valeur d'un indice à la dernière séance à `date` ou avant (null si inconnue). */
+export async function getIndexValueOn(code: string, date: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("market_index_values")
+    .select("value_date, value, market_indices!inner(code)")
+    .eq("market_indices.code", code)
+    .lte("value_date", date)
+    .order("value_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data ? { date: data.value_date, value: Number(data.value) } : null;
+}
