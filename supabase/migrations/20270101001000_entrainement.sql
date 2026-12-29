@@ -56,6 +56,8 @@ create policy "ordres d'entraînement : lecture propriétaire" on public.trainin
   using (user_id = (select auth.uid()));
 
 -- Les ordres ne s'écrivent que par place_training_order (aucun droit d'écriture direct)
+-- Droits au plus juste (en plus des règles RLS) : aucune modification, aucun ordre écrit directement
+revoke all on public.training_portfolios, public.training_orders from anon, authenticated;
 grant select, insert, delete on public.training_portfolios to authenticated;
 grant select on public.training_orders to authenticated;
 
