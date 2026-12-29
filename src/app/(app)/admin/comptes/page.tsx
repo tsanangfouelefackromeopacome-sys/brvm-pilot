@@ -45,7 +45,7 @@ export default async function AdminFinancialsPage({
       supabase
         .from("company_financial_proposals")
         .select(
-          "id, fiscal_year, scope, revenue_label, revenue, net_income, equity, shares_outstanding, unit_label, pages, warnings, created_at, companies(name), company_publications(title, url, published_on)",
+          "id, fiscal_year, scope, revenue_label, revenue, net_income, equity, equity_total, investment_subsidies, regulated_provisions, shares_outstanding, unit_label, pages, warnings, created_at, companies(name), company_publications(title, url, published_on)",
         )
         .eq("status", "a_verifier")
         .order("created_at", { ascending: false })

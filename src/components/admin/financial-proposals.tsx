@@ -15,6 +15,9 @@ export interface ProposalRow {
   revenue: number | null;
   net_income: number | null;
   equity: number | null;
+  equity_total: number | null;
+  investment_subsidies: number | null;
+  regulated_provisions: number | null;
   shares_outstanding: number | null;
   unit_label: string | null;
   pages: string | null;
@@ -97,9 +100,24 @@ export function FinancialProposals({
                       {formatCompactFCFA(p.net_income)}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-muted-foreground">Capitaux propres</dt>
-                    <dd className="tabular">{formatCompactFCFA(p.equity)}</dd>
+                  <div className="sm:col-span-2">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">
+                        Capitaux propres (hors subventions et provisions
+                        réglementées)
+                      </dt>
+                      <dd className="tabular">{formatCompactFCFA(p.equity)}</dd>
+                    </div>
+                    {p.equity_total !== null && p.equity_total !== p.equity && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Total de la rubrique au bilan{" "}
+                        {formatCompactFCFA(p.equity_total)}, moins provisions
+                        réglementées{" "}
+                        {formatCompactFCFA(p.regulated_provisions ?? 0)} et
+                        subventions d&apos;investissement{" "}
+                        {formatCompactFCFA(p.investment_subsidies ?? 0)}.
+                      </p>
+                    )}
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">

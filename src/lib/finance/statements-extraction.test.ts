@@ -13,6 +13,8 @@ const reading = (o: Partial<StatementsReading> = {}): StatementsReading => ({
   revenus: 1_650_000,
   resultat_net: 380_000,
   capitaux_propres: 1_200_000,
+  subventions_investissement: 0,
+  provisions_reglementees: 0,
   nombre_actions: 1_000_000_000,
   revenus_exercice_precedent: 1_550_000,
   resultat_net_exercice_precedent: 340_000,
@@ -73,6 +75,41 @@ describe("états financiers lus par l'IA : contrôles avant proposition", () => 
       }).warnings,
     ).toContain(
       "Résultat net supérieur aux revenus : vérifiez les lignes lues.",
+    );
+  });
+
+  it("capitaux propres au sens strict : total SYSCOHADA moins subventions et provisions réglementées (états financiers Erium CI 2025)", () => {
+    const c = checkStatements(
+      reading({
+        unite: "FCFA",
+        revenus: 10_074_573_973,
+        resultat_net: 179_293_282,
+        capitaux_propres: 2_526_541_669,
+        subventions_investissement: 0,
+        provisions_reglementees: 1_442_327_144,
+        revenus_exercice_precedent: null,
+        resultat_net_exercice_precedent: null,
+        nombre_actions: null,
+      }),
+      { expectedYear: 2025 },
+    );
+    expect(c.values).toMatchObject({
+      equityTotal: 2_526_541_669,
+      regulatedProvisions: 1_442_327_144,
+      subsidies: 0,
+      equity: 1_084_214_525,
+    });
+    expect(c.warnings).toEqual([]);
+    expect(
+      checkStatements(
+        reading({
+          subventions_investissement: null,
+          provisions_reglementees: null,
+        }),
+        { expectedYear: 2025 },
+      ).warnings,
+    ).toContain(
+      "Subventions et provisions réglementées non lues : capitaux propres = total de la rubrique.",
     );
   });
 });

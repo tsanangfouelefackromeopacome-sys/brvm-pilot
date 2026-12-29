@@ -50,7 +50,19 @@ export const statementsSchema = z.object({
     .number()
     .nullable()
     .describe(
-      "Total des capitaux propres à la clôture (part du groupe pour des comptes consolidés), dans l'unité du document",
+      "Total de la rubrique des capitaux propres au bilan de clôture, tel qu'écrit (format SYSCOHADA : ligne CP « Total capitaux propres et ressources assimilées » ; part du groupe pour des comptes consolidés), dans l'unité du document",
+    ),
+  subventions_investissement: z
+    .number()
+    .nullable()
+    .describe(
+      "Ligne « Subventions d'investissement » incluse dans ce total (CL au format SYSCOHADA), dans l'unité du document ; 0 si elle vaut 0, null si elle n'existe pas",
+    ),
+  provisions_reglementees: z
+    .number()
+    .nullable()
+    .describe(
+      "Ligne « Provisions réglementées » incluse dans ce total (CM au format SYSCOHADA), dans l'unité du document ; 0 si elle vaut 0, null si elle n'existe pas",
     ),
   nombre_actions: z
     .number()
@@ -89,7 +101,7 @@ Règles :
 - Si le document présente à la fois des comptes consolidés et des comptes sociaux, lis les comptes consolidés.
 - Revenus : la ligne « Chiffre d'affaires » ; pour une banque, « Produit net bancaire » ; pour une assurance, le total des primes ou du chiffre d'affaires. Recopie son intitulé exact.
 - Résultat net : le résultat net de l'exercice (pour des comptes consolidés, la part du groupe si elle est donnée). Une perte est un nombre négatif.
-- Capitaux propres : le total des capitaux propres au bilan de clôture (pour des comptes consolidés, la part du groupe si elle est donnée).
+- Capitaux propres : recopie le total de la rubrique des capitaux propres au bilan de clôture (au format SYSCOHADA, la ligne CP « Total capitaux propres et ressources assimilées » ; pour des comptes consolidés, la part du groupe si elle est donnée), puis, séparément, les lignes « Subventions d'investissement » et « Provisions réglementées » comprises dans ce total. Ne fais aucune soustraction.
 - Nombre d'actions : seulement s'il est écrit (capital composé de N actions).
 - Recopie aussi le chiffre d'affaires (ou PNB) et le résultat net de l'exercice précédent (colonne N-1), pour contrôle.
 - Si le document n'est qu'un rapport d'activité, un communiqué ou un rapport des commissaires aux comptes sans les tableaux, mets contient_etats_financiers_annuels à false.`;
@@ -116,7 +128,12 @@ export interface ProposalCheck {
     revenueLabel: string | null;
     revenue: number | null;
     netIncome: number | null;
+    /** Capitaux propres hors subventions d'investissement et provisions réglementées */
     equity: number | null;
+    /** Total de la rubrique au bilan, et les deux lignes retirées */
+    equityTotal: number | null;
+    subsidies: number | null;
+    regulatedProvisions: number | null;
     shares: number | null;
     unitLabel: string;
     pages: string | null;
@@ -175,7 +192,23 @@ export function checkStatements(
   const f = UNIT_FACTORS[r.unite];
   const revenue = toFcfa(r.revenus, f);
   const netIncome = toFcfa(r.resultat_net, f);
-  const equity = toFcfa(r.capitaux_propres, f);
+  // Capitaux propres au sens strict : total de la rubrique moins les subventions d'investissement et
+  // les provisions réglementées (ressources assimilées), soustraction faite par l'application
+  const equityTotal = toFcfa(r.capitaux_propres, f);
+  const subsidies = toFcfa(r.subventions_investissement, f);
+  const regulatedProvisions = toFcfa(r.provisions_reglementees, f);
+  const equity =
+    equityTotal === null
+      ? null
+      : equityTotal - (subsidies ?? 0) - (regulatedProvisions ?? 0);
+  if (
+    equityTotal !== null &&
+    subsidies === null &&
+    regulatedProvisions === null
+  )
+    warnings.push(
+      "Subventions et provisions réglementées non lues : capitaux propres = total de la rubrique.",
+    );
   const shares =
     r.nombre_actions && r.nombre_actions > 0 ? r.nombre_actions : null;
 
@@ -237,6 +270,9 @@ export function checkStatements(
       revenue,
       netIncome,
       equity,
+      equityTotal,
+      subsidies,
+      regulatedProvisions,
       shares,
       unitLabel: r.unite === "FCFA" ? "FCFA" : `${r.unite} de FCFA`,
       pages: r.pages?.trim().slice(0, 80) || null,

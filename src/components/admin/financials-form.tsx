@@ -116,6 +116,7 @@ export function FinancialsForm({ companyId }: { companyId: string }) {
           id="fin-equity"
           label="Capitaux propres"
           error={errors.equity?.message}
+          hint="Hors subventions d'investissement et provisions réglementées (SYSCOHADA : ligne CP moins CL et CM)."
           optional
         >
           <Input

@@ -294,6 +294,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                 <p className="mt-3 text-xs text-muted-foreground">
                   * Pour une banque : produit net bancaire. Évolution sur un an calculée quand l&apos;exercice précédent est enregistré et positif. Marge nette = résultat net ÷
                   chiffre d&apos;affaires (ou PNB){showEps ? " ; bénéfice par action = résultat net ÷ nombre d'actions de l'exercice (avant un éventuel fractionnement survenu depuis)" : ""}.
+                  Capitaux propres : hors subventions d&apos;investissement et provisions réglementées.
                 </p>
               </>
             )}
