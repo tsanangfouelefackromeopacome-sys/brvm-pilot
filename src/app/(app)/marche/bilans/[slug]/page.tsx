@@ -6,10 +6,14 @@ import { Disclaimer } from "@/components/common/disclaimer";
 import { ContentActions } from "@/components/inspiration/content-actions";
 import { QuoteCardActions } from "@/components/inspiration/quote-card-actions";
 import { ReportFigures, ReportSummary, reportImageAlt } from "@/components/market/report-content";
+import { UnusualMoves } from "@/components/market/unusual-moves";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/session";
 import { REPORT_IMAGE_HEIGHT, REPORT_IMAGE_WIDTH, reportFileName, reportImagePath, reportSharePath, type ReportData } from "@/lib/market/reports";
+import { unusualMoves } from "@/lib/market/unusual";
 import { siteUrl } from "@/lib/site";
+import { getStockSplits } from "@/server/queries/dividends";
+import { getLatestQuotes, getSessionWindow } from "@/server/queries/market";
 import { adjacentReports, getReport } from "@/server/queries/reports";
 
 type Params = Promise<{ slug: string }>;
@@ -32,6 +36,14 @@ export default async function ReportPage({ params }: { params: Params }) {
   const imagePath = reportImagePath(report);
   const isDaily = report.kind === "seance";
   const firstParagraph = report.summary.split(/\n{2,}/)[0] ?? "";
+  // Hors de l'ordinaire : séance comparée aux 20 précédentes de chaque action
+  const unusual =
+    data.kind === "seance"
+      ? await Promise.all([getSessionWindow(data.date), getStockSplits(), getLatestQuotes()]).then(([rows, splits, quotes]) => ({
+          moves: unusualMoves(rows, data.date, splits),
+          names: new Map(quotes.filter((q) => !q.isDemo).map((q) => [q.securityId, { symbol: q.symbol, companyName: q.companyName }])),
+        }))
+      : null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -108,6 +120,18 @@ export default async function ReportPage({ params }: { params: Params }) {
         </p>
         <Disclaimer className="mt-3" />
       </section>
+
+      {unusual && (
+        <section className="rounded-2xl border bg-card p-6 sm:p-8" aria-labelledby="hors-ordinaire">
+          <h2 id="hors-ordinaire" className="text-base font-semibold">
+            Hors de l&apos;ordinaire
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Les actions dont la séance tranche avec leurs habitudes.</p>
+          <div className="mt-4">
+            <UnusualMoves moves={unusual.moves} names={unusual.names} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

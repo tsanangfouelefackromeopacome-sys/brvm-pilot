@@ -308,3 +308,42 @@ export async function getIndexValueOn(code: string, date: string) {
     .maybeSingle();
   return data ? { date: data.value_date, value: Number(data.value) } : null;
 }
+
+/**
+ * Cours de toutes les actions sur la séance `date` et les `previous` séances officielles qui la
+ * précèdent (variation, volume, valeur, suspension), lus par pages de 1 000 lignes.
+ */
+export async function getSessionWindow(date: string, previous = 20) {
+  const supabase = await createClient();
+  const { data: sessions } = await supabase
+    .from("market_sessions")
+    .select("session_date")
+    .lte("session_date", date)
+    .order("session_date", { ascending: false })
+    .limit(previous + 1);
+  const dates = (sessions ?? []).map((s) => s.session_date);
+  const rows: { securityId: string; date: string; changePct: number | null; volume: number; tradedValue: number; suspended: boolean }[] = [];
+  if (!dates.includes(date)) return rows;
+  for (let offset = 0; offset < 20_000; offset += 1000) {
+    const { data, error } = await supabase
+      .from("market_prices")
+      .select("security_id, price_date, change_pct, volume, traded_value, suspended")
+      .in("price_date", dates)
+      .order("price_date")
+      .order("security_id")
+      .range(offset, offset + 999);
+    if (error || !data) break;
+    rows.push(
+      ...data.map((r) => ({
+        securityId: r.security_id,
+        date: r.price_date,
+        changePct: r.change_pct != null ? Number(r.change_pct) : null,
+        volume: Number(r.volume),
+        tradedValue: Number(r.traded_value),
+        suspended: Boolean(r.suspended),
+      })),
+    );
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
