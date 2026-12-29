@@ -1293,6 +1293,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"stock_sentiments": {
+                  Row: {
+                    "opinion": string,"security_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "opinion": string,"security_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "opinion"?: string,"security_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_sentiments_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "stock_sentiments_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_sentiments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stock_splits": {
                   Row: {
                     "created_at": string,"id": string,"issuer_label": string | null,"new_shares": number,"old_shares": number,"parity": string,"security_id": string,"source_url": string | null,"split_date": string
@@ -1859,6 +1891,11 @@ isOneToOne: false
                            },
 "search_unaccent":
 { Args: { "p": string }; Returns: string
+                           },
+"stock_sentiment":
+{ Args: { "p_security": string }; Returns: {
+              "achat": number,"conserver": number,"vente": number
+            }[]
                            },
 "submit_quiz_attempt":
 { Args: { "p_answers": Json,"p_quiz_id": string }; Returns: Json

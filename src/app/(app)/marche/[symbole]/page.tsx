@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/common/section-card";
 import { Trend } from "@/components/common/trend";
 import { StockChart } from "@/components/charts/stock-chart";
 import { BocSource } from "@/components/market/boc-source";
+import { InvestorSentiment } from "@/components/market/investor-sentiment";
 import { PriceAlertButton } from "@/components/market/price-alert-button";
 import { YieldPriceEstimator } from "@/components/market/yield-price-estimator";
 import { WatchButton } from "@/components/market/watch-button";
@@ -26,6 +27,7 @@ import { DIVIDEND_STATUS_LABEL, SOURCE_TYPE_LABEL, getStockSplits, referencePerS
 import { getCompanyBySymbol, getLatestMarketSession, getMarketSourceStatus, getPriceHistory, getWatchlist } from "@/server/queries/market";
 import { getPortfolioOverview } from "@/server/queries/portfolio";
 import { getPriceAlerts } from "@/server/queries/alerts";
+import { getSentiment } from "@/server/queries/sentiment";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 
 type Params = Promise<{ symbole: string }>;
@@ -44,7 +46,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const ratios = financialRatios(financials.map((f) => ({ fiscal_year: f.fiscal_year, revenue: f.revenue === null ? null : Number(f.revenue), net_income: f.net_income === null ? null : Number(f.net_income), equity: f.equity === null ? null : Number(f.equity), shares_outstanding: f.shares_outstanding === null ? null : Number(f.shares_outstanding) })));
   const showEps = financials.some((f) => f.shares_outstanding);
 
-  const [history, watchlist, source, overview, session, splitsBySecurity, alerts] = await Promise.all([
+  const [history, watchlist, source, overview, session, splitsBySecurity, alerts, sentiment] = await Promise.all([
     getPriceHistory(security.id, 760),
     getWatchlist(),
     getMarketSourceStatus(),
@@ -52,6 +54,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
     getLatestMarketSession(),
     getStockSplits(),
     getPriceAlerts(security.id),
+    getSentiment(security.id),
   ]);
   const splits = splitsBySecurity.get(security.id) ?? [];
   const position = overview.summary.positions.find((p) => p.securityId === security.id && p.quantity > 0);
@@ -62,6 +65,12 @@ export default async function CompanyPage({ params }: { params: Params }) {
     splits,
     todayISO(),
   );
+  // Ouvertures ramenées à l'action actuelle avec le même coefficient que la clôture du jour
+  const ohlc = history.map((h, i) => {
+    const raw = Number(h.close);
+    const factor = raw > 0 ? closes[i].close / raw : 1;
+    return { date: h.date, open: h.open === null ? null : Number(h.open) * factor, close: closes[i].close, volume: h.volume === null ? null : Number(h.volume) };
+  });
   const year = yearStats(closes);
   // Tant que l'historique couvre moins d'un an, on indique sa date de début
   const periodLabel = year && !year.full ? `depuis le ${formatDate(year.from)}` : "sur 1 an";
@@ -142,7 +151,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <SectionCard title="Historique du cours" description={isDemo ? "Cours fictifs de démonstration" : `Source : ${source?.name ?? "—"}`}>
-            <StockChart data={closes} label={`Cours ${security.symbol}`} />
+            <StockChart data={closes} ohlc={isDemo ? undefined : ohlc} label={`Cours ${security.symbol}`} />
             {splitNote && <p className="mt-2 text-xs text-muted-foreground">{splitNote.trim()}</p>}
           </SectionCard>
 
@@ -436,6 +445,10 @@ export default async function CompanyPage({ params }: { params: Params }) {
             ) : (
               source?.lastSyncAt && <p className="mt-4 text-xs text-muted-foreground">Dernière actualisation des données : {formatDateTime(source.lastSyncAt)}</p>
             )}
+          </SectionCard>
+
+          <SectionCard title="Sentiment des investisseurs" description="Avis des membres sur cette action">
+            <InvestorSentiment securityId={security.id} symbol={security.symbol} counts={sentiment.counts} mine={sentiment.mine} />
           </SectionCard>
 
           <SectionCard title="À propos">

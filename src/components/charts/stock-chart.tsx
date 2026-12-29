@@ -16,6 +16,11 @@ import {
   lastDays,
   type ChartPeriodKey as PeriodKey,
 } from "@/lib/market/history";
+import {
+  buildCandles,
+  type CandleInterval,
+  type OhlcRow,
+} from "@/lib/market/candles";
 import { cn } from "@/lib/utils";
 import { ChartLoading } from "./chart-loading";
 
@@ -23,6 +28,19 @@ const StockChartPlot = dynamic(
   () => import("./stock-chart-plot").then((m) => m.StockChartPlot),
   { ssr: false, loading: ChartLoading },
 );
+
+const CandleChartPlot = dynamic(
+  () => import("./candle-chart-plot").then((m) => m.CandleChartPlot),
+  { ssr: false, loading: ChartLoading },
+);
+
+const INTERVALS: { key: CandleInterval; label: string }[] = [
+  { key: "jour", label: "Jour" },
+  { key: "semaine", label: "Semaine" },
+  { key: "mois", label: "Mois" },
+  { key: "trimestre", label: "Trimestre" },
+];
+const VOLUME_HEIGHT = 110;
 
 export type Overlay = "sma20" | "sma50" | "bollinger";
 export type Panel = "rsi" | "macd";
@@ -92,10 +110,13 @@ const PANELS: { key: Panel; label: string; min: number; hint: string }[] = [
  */
 export function StockChart({
   data,
+  ohlc,
   label,
   height = 260,
 }: {
   data: { date: string; close: number }[];
+  /** Ouvertures, clôtures et volumes (ajustés des fractionnements) pour les chandeliers */
+  ohlc?: OhlcRow[];
   label: string;
   height?: number;
 }) {
@@ -103,6 +124,9 @@ export function StockChart({
   const [chosen, setPeriod] = useState<PeriodKey>("3M");
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [mode, setMode] = useState<"courbe" | "chandeliers">("courbe");
+  const [candleInterval, setCandleInterval] = useState<CandleInterval>("jour");
+  const canCandle = Boolean(ohlc?.some((r) => r.open !== null));
   const period = periods.includes(chosen)
     ? chosen
     : (periods[periods.length - 1] ?? "1M");
@@ -132,6 +156,18 @@ export function StockChart({
     () => lastDays(points, PERIODS.find((p) => p.key === period)!.days),
     [points, period],
   );
+  const candles = useMemo(
+    () =>
+      lastDays(
+        (ohlc ? buildCandles(ohlc, candleInterval) : []).map((c) => ({
+          ...c,
+          range: [c.low, c.high] as [number, number],
+        })),
+        PERIODS.find((p) => p.key === period)!.days,
+      ),
+    [ohlc, candleInterval, period],
+  );
+  const candleMode = mode === "chandeliers" && canCandle;
 
   if (!data.length)
     return (
@@ -160,8 +196,49 @@ export function StockChart({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {canCandle && (
+          <div
+            className="flex w-full flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Type de graphique"
+          >
+            {(["courbe", "chandeliers"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={chip(mode === m, false)}
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+              >
+                {m === "courbe" ? "Courbe" : "Chandeliers"}
+              </button>
+            ))}
+            {candleMode && (
+              <span
+                className="ml-2 flex flex-wrap gap-1"
+                role="group"
+                aria-label="Durée d'un chandelier"
+              >
+                {INTERVALS.map((i) => (
+                  <button
+                    key={i.key}
+                    type="button"
+                    className={chip(candleInterval === i.key, false)}
+                    aria-pressed={candleInterval === i.key}
+                    onClick={() => setCandleInterval(i.key)}
+                  >
+                    {i.label}
+                  </button>
+                ))}
+              </span>
+            )}
+          </div>
+        )}
         <div
-          className="flex flex-wrap items-center gap-1"
+          className={cn(
+            "flex flex-wrap items-center gap-1",
+            candleMode && "hidden",
+          )}
           role="group"
           aria-label="Indicateurs techniques"
         >
@@ -223,19 +300,42 @@ export function StockChart({
           </div>
         )}
       </div>
-      <div
-        style={{ height: panel ? height + 120 : height }}
-        role="img"
-        aria-label={`${label} sur ${periodLabel}${active.length ? `, avec ${active.map((a) => a.label).join(", ")}` : ""}`}
-      >
-        <StockChartPlot
-          data={filtered}
-          label={label}
-          overlays={overlays}
-          panel={panel}
-        />
-      </div>
-      {active.length > 0 && (
+      {candleMode ? (
+        <>
+          <div
+            style={{ height: height + VOLUME_HEIGHT }}
+            role="img"
+            aria-label={`${label} en chandeliers (${INTERVALS.find((i) => i.key === candleInterval)!.label.toLowerCase()}) sur ${periodLabel}, avec les volumes`}
+          >
+            <CandleChartPlot data={candles} interval={candleInterval} />
+          </div>
+          <p className="mt-3 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
+            Corps des chandeliers : cours d&apos;ouverture et de clôture publiés
+            par le Bulletin Officiel de la Cote. Le plus haut et le plus bas de
+            chaque séance ne sont pas publiés : en vue Jour, les chandeliers
+            n&apos;ont donc pas de mèche ; en Semaine, Mois et Trimestre, les
+            mèches vont jusqu&apos;au plus haut et au plus bas des cours
+            d&apos;ouverture et de clôture de la période (les extrêmes atteints
+            pendant les séances peuvent être plus larges). Creux : clôture
+            au-dessus de l&apos;ouverture ; plein : en dessous ; trait : cours
+            inchangé ou aucun échange.
+          </p>
+        </>
+      ) : (
+        <div
+          style={{ height: panel ? height + 120 : height }}
+          role="img"
+          aria-label={`${label} sur ${periodLabel}${active.length ? `, avec ${active.map((a) => a.label).join(", ")}` : ""}`}
+        >
+          <StockChartPlot
+            data={filtered}
+            label={label}
+            overlays={overlays}
+            panel={panel}
+          />
+        </div>
+      )}
+      {!candleMode && active.length > 0 && (
         <div className="mt-3 space-y-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {active.map((a) => (
