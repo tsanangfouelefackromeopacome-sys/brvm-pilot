@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BellRing, CalendarClock, Coins, ExternalLink, HandCoins, Percent } from "lucide-react";
+import { BellRing, CalendarClock, CalendarPlus, Coins, ExternalLink, HandCoins, Percent } from "lucide-react";
 import Link from "next/link";
 import { DemoDataNotice } from "@/components/common/demo-notice";
 import { Disclaimer } from "@/components/common/disclaimer";
@@ -10,10 +10,13 @@ import { StatCard } from "@/components/common/stat-card";
 import { AddPaymentButton, DeletePaymentButton } from "@/components/dividends/dividend-actions";
 import { DividendHistoryTable, type HistoryRow } from "@/components/dividends/dividend-history";
 import { MarketDividendCalendar, type CalendarRow } from "@/components/dividends/market-calendar";
+import { SectorYieldsTable } from "@/components/dividends/sector-yields";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { dividendYield, expectedDividendIncome, receivedYield, yieldOnCost } from "@/lib/finance/dividends";
 import { sharesAsOf } from "@/lib/finance/splits";
 import { formatDate, formatFCFA, formatNumber, formatPct, todayISO } from "@/lib/format";
+import { sectorYields } from "@/lib/market/sector-yields";
 import { parseNotificationPreferences } from "@/lib/validation/profile";
 import {
   DIVIDEND_STATUS_LABEL,
@@ -157,6 +160,9 @@ export default async function DividendsPage() {
   const historyRows = [...historyBySecurity.values()];
   const priceDate = quotes.reduce<string | null>((m, q) => (q.priceDate && (!m || q.priceDate > m) ? q.priceDate : m), null);
   const officialCount = announcements.filter((d) => d.sourceType === "source_verifiee").length;
+  const realQuotes = quotes.filter((q) => !q.isDemo);
+  const yieldsBySector = priceDate && realQuotes.length ? sectorYields(realQuotes, priceDate) : null;
+  const hasUpcomingDates = upcomingAll.some((d) => d.sourceType !== "demo" && ((d.exDate ?? "") >= today || (d.paymentDate ?? "") >= today));
 
   return (
     <div className="space-y-6">
@@ -384,7 +390,25 @@ export default async function DividendsPage() {
         {announcements.length === 0 ? (
           <EmptyState icon={CalendarClock} title="Aucun dividende enregistré" description="Les annonces de dividendes apparaîtront ici dès leur publication par la BRVM." />
         ) : (
-          <MarketDividendCalendar upcoming={upcomingAll.map(toRow)} past={pastAll.map(toRow)} />
+          <>
+            {hasUpcomingDates && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 text-sm">
+                <CalendarPlus className="size-4 text-gold-text" aria-hidden />
+                <span className="mr-1">Ajouter les dates de détachement et de paiement à votre agenda :</span>
+                <a href="/api/dividendes/agenda" download className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Tous les dividendes à venir
+                </a>
+                <a href="/api/dividendes/agenda?portee=mes-titres" download className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Seulement mes titres
+                </a>
+                <span className="w-full text-xs text-muted-foreground">
+                  Fichier .ics à ouvrir avec Google Agenda, Outlook ou Calendrier. Il contient les dates connues aujourd&apos;hui : téléchargez-le de nouveau pour les
+                  nouvelles annonces.
+                </span>
+              </div>
+            )}
+            <MarketDividendCalendar upcoming={upcomingAll.map(toRow)} past={pastAll.map(toRow)} />
+          </>
         )}
         {officialCount > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
@@ -392,6 +416,12 @@ export default async function DividendsPage() {
           </p>
         )}
       </SectionCard>
+
+      {yieldsBySector && yieldsBySector.market.counted > 0 && (
+        <SectionCard title="Rendement net par secteur" description={`D'après le rendement net de chaque action publié dans le Bulletin Officiel de la Cote du ${formatDate(priceDate)}`}>
+          <SectorYieldsTable sectors={yieldsBySector.sectors} market={yieldsBySector.market} high={yieldsBySector.high} />
+        </SectionCard>
+      )}
 
       <SectionCard
         title="Historique des dividendes par société"
