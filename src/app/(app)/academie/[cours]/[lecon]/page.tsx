@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronLeft, ChevronRight, Clock, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, FileText, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LessonCompleteButton } from "@/components/academy/lesson-complete-button";
@@ -8,10 +8,12 @@ import { Disclaimer } from "@/components/common/disclaimer";
 import { Markdown } from "@/components/common/markdown";
 import { ContentActions } from "@/components/inspiration/content-actions";
 import { buttonVariants } from "@/components/ui/button";
+import { practiceFor } from "@/lib/academy/practice";
 import { toEmbedUrl } from "@/lib/academy/video";
 import { requireUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 import { getCompletedLessonIds, getCourseBySlug, getFavoriteLessonIds, getLessonContent } from "@/server/queries/academy";
+import { getTrainingPortfolios } from "@/server/queries/training";
 
 const SLUG = /^[a-z0-9-]{2,80}$/;
 type Params = Promise<{ cours: string; lecon: string }>;
@@ -35,10 +37,12 @@ export default async function LessonPage({ params }: { params: Params }) {
   if (index < 0) notFound();
   const item = outline[index];
 
-  const [lesson, completed, favorites] = await Promise.all([
+  const practice = item.locked ? null : practiceFor(course.slug, lecon);
+  const [lesson, completed, favorites, training] = await Promise.all([
     item.locked ? Promise.resolve(null) : getLessonContent(course.id, lecon),
     getCompletedLessonIds(),
     getFavoriteLessonIds(),
+    practice ? getTrainingPortfolios() : Promise.resolve([]),
   ]);
   const prev = outline[index - 1];
   const next = outline[index + 1];
@@ -104,6 +108,21 @@ export default async function LessonPage({ params }: { params: Params }) {
             <ContentActions entityType="lesson" entityId={lesson.id} text={`${lesson.title} — ${course.title} (Académie BRVM PILOT)`} isFavorite={favorites.has(lesson.id)} />
           </div>
         </>
+      )}
+
+      {lesson && practice && (
+        <aside aria-labelledby="pratique-titre" className="flex flex-col gap-3 rounded-xl border border-dashed border-gold/50 bg-gold-soft/30 p-4 sm:flex-row sm:items-center">
+          <GraduationCap className="size-6 shrink-0 text-gold-text" aria-hidden />
+          <div className="flex-1 text-sm">
+            <h2 id="pratique-titre" className="font-medium">
+              Passer à la pratique, avec de l&apos;argent fictif
+            </h2>
+            <p className="mt-0.5 text-muted-foreground">{practice}</p>
+          </div>
+          <Link href={training[0] ? `/portefeuille?e=${training[0].id}` : "/portefeuille?entrainement=nouveau"} className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}>
+            {training[0] ? "Mon entraînement" : "S'entraîner"}
+          </Link>
+        </aside>
       )}
 
       <nav aria-label="Navigation entre les leçons" className="grid gap-3 border-t pt-5 sm:grid-cols-2">

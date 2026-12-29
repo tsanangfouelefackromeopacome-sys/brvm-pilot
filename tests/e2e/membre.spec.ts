@@ -133,6 +133,22 @@ test.describe("Membre", () => {
     await expect(page.getByRole("row").filter({ hasText: note })).toHaveCount(0);
   });
 
+  test("entraînement : la leçon mène à la fenêtre d'argent fictif, jamais sans grille de frais réelle", async ({ page }) => {
+    await page.goto("/academie/debuter-en-bourse/passer-son-premier-ordre");
+    const pratique = page.getByRole("complementary", { name: /Passer à la pratique/ });
+    await pratique.getByRole("link", { name: "S'entraîner" }).click();
+    await expect(page).toHaveURL(/entrainement=nouveau/);
+    const dialog = page.getByRole("dialog", { name: "S'entraîner avec de l'argent fictif" });
+    await expect(dialog).toBeVisible();
+    // La base de démonstration n'a aucune grille de SGI : pas de portefeuille fictif avec des frais inventés
+    await expect(dialog.getByText(/grilles tarifaires des SGI ne sont pas encore disponibles/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Ouvrir le portefeuille" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Fermer" }).first().click();
+    await expect(page).toHaveURL(/\/portefeuille$/);
+    // Les vrais portefeuilles restent affichés à part
+    await expect(page.getByRole("heading", { level: 1, name: "Mon portefeuille" })).toBeVisible();
+  });
+
   test("l'espace d'administration est introuvable pour un membre", async ({ page }) => {
     // Le rendu étant diffusé en flux, le code HTTP peut rester 200 : on vérifie le contenu.
     await page.goto("/admin");

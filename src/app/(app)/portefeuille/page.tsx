@@ -13,6 +13,9 @@ import { KpiGrid } from "@/components/dashboard/kpi-grid";
 import { AddTransactionButton } from "@/components/portfolio/transaction-dialog";
 import { PortfolioSwitcher } from "@/components/portfolio/portfolio-switcher";
 import { TransactionsTable, type TransactionListItem } from "@/components/portfolio/transactions-table";
+import { DeleteTrainingButton } from "@/components/training/delete-training-button";
+import { TrainingOrderButton } from "@/components/training/order-dialog";
+import { TrainingView } from "@/components/training/training-view";
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
@@ -22,12 +25,50 @@ import { shiftDays } from "@/lib/market/history";
 import { cn } from "@/lib/utils";
 import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
+import { getTrainingOverview, getTrainingPortfolios, getTrainingSgiOptions } from "@/server/queries/training";
 
 export const metadata: Metadata = { title: "Portefeuille" };
 
-export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const { p } = await searchParams;
-  const portfolios = await getPortfolios();
+export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ p?: string; e?: string; entrainement?: string }> }) {
+  const { p, e, entrainement } = await searchParams;
+  const [portfolios, training, trainingSgis] = await Promise.all([getPortfolios(), getTrainingPortfolios(), getTrainingSgiOptions()]);
+  const trainingOptions = training.map((x) => ({ id: x.id, name: x.name }));
+  const currentTraining = training.find((x) => x.id === e)?.id ?? null;
+
+  // Portefeuille d'entraînement (argent fictif) : écran à part, jamais mélangé aux vrais portefeuilles
+  if (currentTraining) {
+    const data = await getTrainingOverview(currentTraining);
+    if (data) {
+      const held = Object.fromEntries(data.summary.portfolio.positions.filter((x) => x.quantity > 0).map((x) => [x.securityId, x.quantity]));
+      return (
+        <div className="space-y-6">
+          <PageHeader
+            eyebrow="Entraînement · argent fictif"
+            title={data.portfolio.name}
+            description="Exercez-vous à acheter et vendre de vraies actions de la BRVM, au cours officiel et avec les frais réels d'une SGI, sans risquer d'argent."
+            actions={
+              <>
+                <DeleteTrainingButton id={data.portfolio.id} name={data.portfolio.name} />
+                <TrainingOrderButton
+                  portfolioId={data.portfolio.id}
+                  securities={data.official.prices}
+                  sessionDate={data.official.sessionDate}
+                  schedule={data.broker?.schedule ?? null}
+                  brokerName={data.broker?.name ?? "la SGI choisie"}
+                  cash={data.summary.cash}
+                  held={held}
+                />
+              </>
+            }
+          />
+          <PortfolioSwitcher portfolios={portfolios.map((x) => ({ id: x.id, name: x.name }))} current={null} training={trainingOptions} currentTraining={currentTraining} trainingSgis={trainingSgis} />
+          <TrainingView data={data} />
+          <Disclaimer />
+        </div>
+      );
+    }
+  }
+
   const current = portfolios.find((x) => x.id === p)?.id ?? null;
   const defaultPortfolioId = current ?? portfolios.find((x) => x.is_default)?.id ?? portfolios[0]?.id ?? "";
 
@@ -101,7 +142,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         }
       />
 
-      <PortfolioSwitcher portfolios={portfolioOptions} current={current} />
+      <PortfolioSwitcher portfolios={portfolioOptions} current={current} training={trainingOptions} trainingSgis={trainingSgis} openTraining={entrainement === "nouveau"} />
 
       {hasDemoPrices && <DemoDataNotice lastSyncAt={source?.lastSyncAt ?? null} />}
 

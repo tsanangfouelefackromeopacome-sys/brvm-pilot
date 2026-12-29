@@ -1367,6 +1367,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"training_orders": {
+                  Row: {
+                    "created_at": string,"fees": number,"id": string,"portfolio_id": string,"quantity": number,"security_id": string,"session_date": string,"side": string,"unit_price": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"fees": number,"id"?: string,"portfolio_id": string,"quantity": number,"security_id": string,"session_date": string,"side": string,"unit_price": number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"fees"?: number,"id"?: string,"portfolio_id"?: string,"quantity"?: number,"security_id"?: string,"session_date"?: string,"side"?: string,"unit_price"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_orders_portfolio_id_fkey"
+      columns: ["portfolio_id"]
+isOneToOne: false
+      referencedRelation: "training_portfolios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_orders_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "latest_quotes"
+      referencedColumns: ["security_id"]
+    },{
+      foreignKeyName: "training_orders_security_id_fkey"
+      columns: ["security_id"]
+isOneToOne: false
+      referencedRelation: "securities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_orders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"training_portfolios": {
+                  Row: {
+                    "broker_actor_id": string,"created_at": string,"id": string,"name": string,"starting_cash": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "broker_actor_id": string,"created_at"?: string,"id"?: string,"name": string,"starting_cash": number,"user_id"?: string
+                  }
+                  Update: {
+                    "broker_actor_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"starting_cash"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_portfolios_broker_actor_id_fkey"
+      columns: ["broker_actor_id"]
+isOneToOne: false
+      referencedRelation: "market_actors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_portfolios_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"transactions": {
                   Row: {
                     "broker": string | null,"created_at": string,"fees": number,"id": string,"notes": string | null,"portfolio_id": string,"quantity": number,"security_id": string,"side": string,"trade_date": string,"unit_price": number,"updated_at": string,"user_id": string
@@ -1683,6 +1747,25 @@ isOneToOne: false
               "code": string,"is_demo": boolean,"last_sync_at": string,"name": string,"provider": string,"status": string
             }[]
                            },
+"place_training_order":
+{ Args: { "p_portfolio": string,"p_quantity": number,"p_security": string,"p_side": string }; Returns: {
+              "created_at": string,
+"fees": number,
+"id": string,
+"portfolio_id": string,
+"quantity": number,
+"security_id": string,
+"session_date": string,
+"side": string,
+"unit_price": number,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "training_orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "plan_rank":
 { Args: { "p_code": string }; Returns: number
                            },
