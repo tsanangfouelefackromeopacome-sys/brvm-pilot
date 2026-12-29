@@ -21,6 +21,7 @@ import {
   type CandleInterval,
   type OhlcRow,
 } from "@/lib/market/candles";
+import { formatFCFA, formatNumber, formatPct, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChartLoading } from "./chart-loading";
 
@@ -168,6 +169,22 @@ export function StockChart({
     [ohlc, candleInterval, period],
   );
   const candleMode = mode === "chandeliers" && canCandle;
+  // Variation sur la période affichée : de la clôture qui précède la période à la dernière clôture
+  const periodMove = (() => {
+    if (!ohlc?.length || !candles.length) return null;
+    const start = candles[0].date;
+    const before = [...ohlc].reverse().find((r) => r.date < start);
+    const inside = ohlc.filter((r) => r.date >= start);
+    if (!inside.length) return null;
+    const from = before?.close ?? inside[0].close;
+    const to = inside[inside.length - 1].close;
+    return {
+      from,
+      to,
+      pct: from > 0 ? (to / from - 1) * 100 : null,
+      volume: inside.reduce((s, r) => s + (r.volume ?? 0), 0),
+    };
+  })();
 
   if (!data.length)
     return (
@@ -302,6 +319,28 @@ export function StockChart({
       </div>
       {candleMode ? (
         <>
+          {periodMove && (
+            <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                Variation sur la période :{" "}
+                <span
+                  className={cn(
+                    "tabular font-semibold",
+                    trendClass(periodMove.pct),
+                  )}
+                >
+                  {formatPct(periodMove.pct, { signed: true })}
+                </span>{" "}
+                (de {formatFCFA(periodMove.from)} à {formatFCFA(periodMove.to)})
+              </span>
+              <span>
+                Titres échangés sur la période :{" "}
+                <span className="tabular font-semibold text-foreground">
+                  {formatNumber(periodMove.volume)}
+                </span>
+              </span>
+            </p>
+          )}
           <div
             style={{ height: height + VOLUME_HEIGHT }}
             role="img"
@@ -316,9 +355,12 @@ export function StockChart({
             n&apos;ont donc pas de mèche ; en Semaine, Mois et Trimestre, les
             mèches vont jusqu&apos;au plus haut et au plus bas des cours
             d&apos;ouverture et de clôture de la période (les extrêmes atteints
-            pendant les séances peuvent être plus larges). Creux : clôture
-            au-dessus de l&apos;ouverture ; plein : en dessous ; trait : cours
-            inchangé ou aucun échange.
+            pendant les séances peuvent être plus larges). Vert : clôture
+            au-dessus de l&apos;ouverture ; rouge : en dessous ; trait gris :
+            cours inchangé ou aucun échange. Barres de volume : vertes quand le
+            cours a monté (variation officielle de la séance, ou clôture comparée
+            à la période précédente), rouges quand il a baissé, grises quand il
+            est inchangé.
           </p>
         </>
       ) : (

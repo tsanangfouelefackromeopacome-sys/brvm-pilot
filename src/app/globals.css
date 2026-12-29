@@ -221,3 +221,14 @@
   --error-text: hsl(360, 100%, 38%);
   --warning-text: hsl(31, 92%, 30%);
 }
+
+/* Chandeliers : vert et rouge pleins, assez différents en clarté pour rester distincts des daltoniens
+   (écart ≥ 12 en vision deutéranope, contraste ≥ 3:1 sur le fond des cartes) */
+:root {
+  --candle-up: #2fa651;
+  --candle-down: #b71c1c;
+}
+.dark {
+  --candle-up: #3ccf7a;
+  --candle-down: #e04848;
+}

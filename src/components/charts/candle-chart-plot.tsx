@@ -3,6 +3,7 @@
 import { useId } from "react";
 import {
   Bar,
+  Cell,
   CartesianGrid,
   ComposedChart,
   ResponsiveContainer,
@@ -52,10 +53,29 @@ function tick(iso: string, interval: CandleInterval) {
   return formatDate(iso).replace(/ \d{4}$/, "");
 }
 
+/** Couleur d'un chandelier et de sa barre de volume : vert en hausse, rouge en baisse, gris sinon. */
+export function candleColor(c: Pick<Candle, "open" | "close" | "traded">) {
+  if (!c.traded || c.close === c.open) return "var(--muted-foreground)";
+  return c.close > c.open ? "var(--candle-up)" : "var(--candle-down)";
+}
+
 /**
- * Chandelier : corps de l'ouverture à la clôture ; creux (contour vert) si la clôture est au-dessus
- * de l'ouverture, plein (rouge) si elle est en dessous, simple trait si elles sont égales ou sans
- * échange. La forme distingue la hausse de la baisse sans dépendre de la couleur.
+ * Couleur d'une barre de volume : mouvement du marché (variation officielle de la séance, ou clôture
+ * comparée à la période précédente) ; vert en hausse, rouge en baisse, gris si inchangé.
+ */
+export function moveColor(
+  c: Pick<Candle, "open" | "close" | "traded" | "change">,
+) {
+  if (c.change === null) return candleColor(c);
+  if (c.change > 0) return "var(--candle-up)";
+  if (c.change < 0) return "var(--candle-down)";
+  return "var(--muted-foreground)";
+}
+
+/**
+ * Chandelier plein : vert si la clôture est au-dessus de l'ouverture, rouge si elle est en dessous,
+ * simple trait si elles sont égales ou sans échange. Mèche de la même couleur (semaine, mois,
+ * trimestre). Vert et rouge choisis assez différents en clarté pour rester distincts des daltoniens.
  */
 function CandleShape(props: {
   x?: number;
@@ -67,7 +87,7 @@ function CandleShape(props: {
   const { x = 0, y = 0, width = 0, height = 0, payload } = props;
   if (!payload) return null;
   const cx = x + width / 2;
-  const w = Math.max(2, Math.min(width * 0.7, 14));
+  const w = Math.max(2, Math.min(width * 0.8, 22));
   const { open, close, high, low } = payload;
   if (high === low) {
     return (
@@ -84,13 +104,8 @@ function CandleShape(props: {
   const ratio = height / (high - low);
   const top = y + (high - Math.max(open, close)) * ratio;
   const bottom = y + (high - Math.min(open, close)) * ratio;
-  const up = close > open;
   const flat = close === open;
-  const color = flat
-    ? "var(--muted-foreground)"
-    : up
-      ? "var(--positive)"
-      : "var(--negative)";
+  const color = candleColor(payload);
   return (
     <g>
       <line
@@ -99,7 +114,7 @@ function CandleShape(props: {
         y1={y}
         y2={y + height}
         stroke={color}
-        strokeWidth={1}
+        strokeWidth={1.25}
       />
       {flat ? (
         <line
@@ -116,9 +131,9 @@ function CandleShape(props: {
           y={top}
           width={w}
           height={Math.max(1, bottom - top)}
-          fill={up ? "var(--card)" : color}
+          fill={color}
           stroke={color}
-          strokeWidth={1.25}
+          strokeWidth={0.5}
         />
       )}
     </g>
@@ -161,8 +176,10 @@ export function CandleChartPlot({
               ]
             : []),
           {
-            label: daily ? "Clôture / ouverture" : "Variation sur la période",
-            value: formatPct((c.close / c.open - 1) * 100, { signed: true }),
+            label: daily
+              ? "Variation de la séance (BOC)"
+              : "Variation sur la période",
+            value: formatPct(c.change, { signed: true }),
           },
           { label: "Titres échangés", value: formatNumber(c.volume) },
           ...(!daily
@@ -252,10 +269,13 @@ export function CandleChartPlot({
             />
             <Bar
               dataKey="volume"
-              fill="var(--chart-3)"
-              radius={[2, 2, 0, 0]}
+              radius={[1, 1, 0, 0]}
               isAnimationActive={false}
-            />
+            >
+              {data.map((c) => (
+                <Cell key={c.date} fill={moveColor(c)} fillOpacity={0.85} />
+              ))}
+            </Bar>
           </ComposedChart>
         </ResponsiveContainer>
       </div>

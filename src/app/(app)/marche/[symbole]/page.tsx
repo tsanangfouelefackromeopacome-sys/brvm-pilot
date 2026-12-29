@@ -69,7 +69,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const ohlc = history.map((h, i) => {
     const raw = Number(h.close);
     const factor = raw > 0 ? closes[i].close / raw : 1;
-    return { date: h.date, open: h.open === null ? null : Number(h.open) * factor, close: closes[i].close, volume: h.volume === null ? null : Number(h.volume) };
+    return { date: h.date, open: h.open === null ? null : Number(h.open) * factor, close: closes[i].close, volume: h.volume === null ? null : Number(h.volume), change: h.changePct == null ? null : Number(h.changePct) };
   });
   const year = yearStats(closes);
   // Tant que l'historique couvre moins d'un an, on indique sa date de début

@@ -6,6 +6,8 @@
  *  - semaine, mois, trimestre : ouverture de la première séance échangée, clôture de la dernière
  *    séance, mèches jusqu'au plus haut et au plus bas des ouvertures et clôtures de la période
  *    (les extrêmes atteints pendant les séances ne sont pas connus).
+ * Mouvement du marché (couleur des volumes) : variation officielle de la séance publiée par le BOC
+ * (vue jour), ou clôture de la période comparée à celle de la période précédente.
  */
 
 export type CandleInterval = "jour" | "semaine" | "mois" | "trimestre";
@@ -15,6 +17,8 @@ export interface OhlcRow {
   open: number | null;
   close: number;
   volume: number | null;
+  /** Variation officielle de la séance (BOC), en % */
+  change?: number | null;
 }
 
 export interface Candle {
@@ -28,6 +32,8 @@ export interface Candle {
   volume: number;
   /** Séances avec au moins un échange */
   traded: number;
+  /** Mouvement du marché en % : variation officielle (jour) ou clôture / clôture de la période précédente */
+  change: number | null;
   sessions: number;
 }
 
@@ -60,11 +66,21 @@ export function buildCandles(
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
   const out: Candle[] = [];
-  for (const list of groups.values()) {
+  let prevClose: number | null = null;
+  for (const key of [...groups.keys()].sort()) {
+    const list = groups.get(key)!;
     const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
     const traded = sorted.filter(isTraded);
     const last = sorted[sorted.length - 1];
     const volume = sorted.reduce((s, r) => s + (r.volume ?? 0), 0);
+    const official = interval === "jour" ? (sorted[0].change ?? null) : null;
+    const change =
+      official !== null
+        ? official
+        : prevClose
+          ? Math.round((last.close / prevClose - 1) * 10_000) / 100
+          : null;
+    prevClose = last.close;
     if (!traded.length) {
       // Aucun échange : cours de clôture inchangé, simple trait
       out.push({
@@ -77,6 +93,7 @@ export function buildCandles(
         volume,
         traded: 0,
         sessions: sorted.length,
+        change,
       });
       continue;
     }
@@ -91,6 +108,7 @@ export function buildCandles(
       volume,
       traded: traded.length,
       sessions: sorted.length,
+      change,
     });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));

@@ -32,6 +32,8 @@ export interface PricePoint {
   low: number | null;
   close: number;
   volume: number;
+  /** Variation officielle de la séance (BOC), en % */
+  changePct?: number | null;
 }
 
 export interface IndexSnapshot {

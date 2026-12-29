@@ -4,8 +4,8 @@ import { buildCandles } from "./candles";
 const rows = [
   // Semaine du lundi 14 décembre 2026
   { date: "2026-12-14", open: 50, close: 51, volume: 1000 },
-  { date: "2026-12-15", open: 51, close: 49, volume: 800 },
-  { date: "2026-12-16", open: null, close: 49, volume: 0 },
+  { date: "2026-12-15", open: 51, close: 49, volume: 800, change: -3.92 },
+  { date: "2026-12-16", open: null, close: 49, volume: 0, change: 0 },
   { date: "2026-12-17", open: 48, close: 48, volume: 500 },
   // Semaine du lundi 21 décembre
   { date: "2026-12-21", open: 47, close: 49, volume: 300 },
@@ -47,6 +47,8 @@ describe("chandeliers à partir des cours d'ouverture et de clôture", () => {
       volume: 2300,
       traded: 3,
       sessions: 4,
+      // Première semaine : pas de clôture précédente connue
+      change: null,
     });
     expect(weeks[1]).toMatchObject({
       date: "2026-12-21",
@@ -54,6 +56,8 @@ describe("chandeliers à partir des cours d'ouverture et de clôture", () => {
       close: 49,
       high: 49,
       low: 47,
+      // Mouvement du marché : 49 contre 48 la semaine précédente
+      change: 2.08,
     });
   });
 
@@ -71,5 +75,11 @@ describe("chandeliers à partir des cours d'ouverture et de clôture", () => {
       ["2027-01-04", 50, 52, 52, 50],
     ]);
     expect(buildCandles(rows, "trimestre")).toHaveLength(2);
+    // Vue jour : variation officielle du BOC quand elle est publiée
+    expect(
+      buildCandles(rows, "jour")
+        .map((c) => c.change)
+        .slice(0, 3),
+    ).toEqual([null, -3.92, 0]);
   });
 });

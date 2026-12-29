@@ -154,7 +154,7 @@ export async function getPriceHistory(securityId: string, days = 180): Promise<P
   const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const { data } = await supabase
     .from("market_prices")
-    .select("price_date, open, high, low, close, volume")
+    .select("price_date, open, high, low, close, volume, change_pct")
     .eq("security_id", securityId)
     .gte("price_date", from)
     .order("price_date");
@@ -165,6 +165,7 @@ export async function getPriceHistory(securityId: string, days = 180): Promise<P
     low: p.low,
     close: p.close,
     volume: p.volume,
+    changePct: p.change_pct,
   }));
 }
 
