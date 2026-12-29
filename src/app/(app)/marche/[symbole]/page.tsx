@@ -14,6 +14,7 @@ import { YieldPriceEstimator } from "@/components/market/yield-price-estimator";
 import { WatchButton } from "@/components/market/watch-button";
 import { buttonVariants } from "@/components/ui/button";
 import { PUBLICATION_TYPE_LABEL } from "@/lib/content/constants";
+import { financialRatios } from "@/lib/finance/company-ratios";
 import { dividendYield, perShareAmounts } from "@/lib/finance/dividends";
 import { formatCompactFCFA, formatDate, formatDateTime, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ export default async function CompanyPage({ params }: { params: Params }) {
   const data = await getCompanyBySymbol(symbole);
   if (!data) notFound();
   const { security, company, quote, dividends, financials, publications, news } = data;
+  const ratios = financialRatios(financials.map((f) => ({ fiscal_year: f.fiscal_year, revenue: f.revenue === null ? null : Number(f.revenue), net_income: f.net_income === null ? null : Number(f.net_income), equity: f.equity === null ? null : Number(f.equity), shares_outstanding: f.shares_outstanding === null ? null : Number(f.shares_outstanding) })));
+  const showEps = financials.some((f) => f.shares_outstanding);
 
   const [history, watchlist, source, overview, session, splitsBySecurity, alerts] = await Promise.all([
     getPriceHistory(security.id, 760),
@@ -219,36 +222,71 @@ export default async function CompanyPage({ params }: { params: Params }) {
             )}
           </SectionCard>
 
-          <SectionCard title="Données financières" description="Montants en FCFA">
+          <SectionCard title="Données financières" description="Comptes annuels publiés par la société, montants en FCFA">
             {financials.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aucune donnée financière enregistrée. Consultez les états financiers publiés par la société.</p>
             ) : (
-              <ScrollRegion label="Données financières, tableau défilant" className="relative -mx-1 overflow-x-auto">
-                <table className="w-full min-w-[520px] text-sm">
-                  <thead className="text-xs text-muted-foreground">
-                    <tr className="border-b">
-                      <th className="px-1 py-2 text-left font-medium">Exercice</th>
-                      <th className="px-1 py-2 text-right font-medium">Chiffre d'affaires</th>
-                      <th className="px-1 py-2 text-right font-medium">Résultat net</th>
-                      <th className="px-1 py-2 text-right font-medium">Capitaux propres</th>
-                      <th className="px-1 py-2 text-right font-medium">Marge nette</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {financials.map((f) => (
-                      <tr key={f.id}>
-                        <td className="px-1 py-2.5">
-                          {f.fiscal_year} {f.is_demo && <span className="ml-1 text-[10px] text-gold-text">fictif</span>}
-                        </td>
-                        <td className="tabular px-1 py-2.5 text-right">{formatCompactFCFA(f.revenue)}</td>
-                        <td className={cn("tabular px-1 py-2.5 text-right", trendClass(f.net_income))}>{formatCompactFCFA(f.net_income)}</td>
-                        <td className="tabular px-1 py-2.5 text-right">{formatCompactFCFA(f.equity)}</td>
-                        <td className="tabular px-1 py-2.5 text-right">{f.revenue && f.net_income != null ? formatPct((f.net_income / f.revenue) * 100) : "—"}</td>
+              <>
+                <ScrollRegion label="Données financières, tableau défilant" className="relative -mx-1 overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead className="text-xs text-muted-foreground">
+                      <tr className="border-b">
+                        <th className="px-1 py-2 text-left font-medium">Exercice</th>
+                        <th className="px-1 py-2 text-right font-medium">Chiffre d&apos;affaires / PNB*</th>
+                        <th className="px-1 py-2 text-right font-medium">Résultat net</th>
+                        <th className="px-1 py-2 text-right font-medium">Capitaux propres</th>
+                        <th className="px-1 py-2 text-right font-medium">Marge nette</th>
+                        <th className="px-1 py-2 text-right font-medium">
+                          <span className="inline-flex items-center gap-1">
+                            Rentabilité des fonds propres
+                            <InfoHint label="Rentabilité des capitaux propres" text="Résultat net ÷ capitaux propres de fin d'exercice (ROE)." />
+                          </span>
+                        </th>
+                        {showEps && <th className="px-1 py-2 text-right font-medium">Bénéfice par action</th>}
+                        <th className="px-1 py-2 text-left font-medium">Source</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollRegion>
+                    </thead>
+                    <tbody className="divide-y">
+                      {financials.map((f) => {
+                        const r = ratios.get(f.fiscal_year);
+                        return (
+                          <tr key={f.id}>
+                            <td className="px-1 py-2.5">
+                              {f.fiscal_year} {f.is_demo && <span className="ml-1 text-[10px] text-gold-text">fictif</span>}
+                            </td>
+                            <td className="tabular px-1 py-2.5 text-right">
+                              {formatCompactFCFA(f.revenue)}
+                              {r?.revenueChangePct != null && <span className={cn("block text-xs", trendClass(r.revenueChangePct))}>{formatPct(r.revenueChangePct, { signed: true })} sur un an</span>}
+                            </td>
+                            <td className={cn("tabular px-1 py-2.5 text-right", trendClass(f.net_income))}>
+                              {formatCompactFCFA(f.net_income)}
+                              {r?.netIncomeChangePct != null && <span className={cn("block text-xs", trendClass(r.netIncomeChangePct))}>{formatPct(r.netIncomeChangePct, { signed: true })} sur un an</span>}
+                            </td>
+                            <td className="tabular px-1 py-2.5 text-right">{formatCompactFCFA(f.equity)}</td>
+                            <td className="tabular px-1 py-2.5 text-right">{r?.netMarginPct != null ? formatPct(r.netMarginPct) : "—"}</td>
+                            <td className="tabular px-1 py-2.5 text-right">{r?.roePct != null ? formatPct(r.roePct) : "—"}</td>
+                            {showEps && <td className="tabular px-1 py-2.5 text-right">{r?.eps != null ? formatFCFA(r.eps, { decimals: 2 }) : "—"}</td>}
+                            <td className="px-1 py-2.5">
+                              {f.source_url ? (
+                                <a href={f.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs underline underline-offset-2" title={f.source_label || undefined}>
+                                  Document <ExternalLink className="size-3" aria-hidden />
+                                  <span className="sr-only">{f.source_label ? `: ${f.source_label}` : ""} (nouvel onglet)</span>
+                                </a>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">{f.source_label || "—"}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </ScrollRegion>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  * Pour une banque : produit net bancaire. Évolution sur un an calculée quand l&apos;exercice précédent est enregistré et positif. Marge nette = résultat net ÷
+                  chiffre d&apos;affaires (ou PNB){showEps ? " ; bénéfice par action = résultat net ÷ nombre d'actions de l'exercice (avant un éventuel fractionnement survenu depuis)" : ""}.
+                </p>
+              </>
             )}
           </SectionCard>
         </div>

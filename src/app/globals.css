@@ -214,3 +214,10 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Notifications (sonner, couleurs vives) : textes assez contrastés en thème clair (WCAG AA ≥ 4,5:1) */
+:root [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: hsl(140, 100%, 23%);
+  --error-text: hsl(360, 100%, 38%);
+  --warning-text: hsl(31, 92%, 30%);
+}
