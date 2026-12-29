@@ -396,6 +396,27 @@ Collecte automatique, sans clé ni abonnement, des publications **gratuites et p
 - Si une page change de mise en page, la source passe « En erreur » avec le message exact dans
   Admin > Sources ; rien n'est inventé ni supprimé.
 
+### Rapports des sociétés cotées et comptes lus par l'IA
+
+- Source `brvm_rapports` : brvm.org › Rapports sociétés cotées (`src/lib/news/official/brvm-reports.ts`,
+  tâche `src/server/jobs/company-reports.ts`). Tâche planifiée `/api/cron/rapports/1` à `/6`, six fois
+  par jour (sur l'offre Hobby de Vercel, déclenchée à un moment quelconque de l'heure prévue).
+- Correspondance page d'émetteur → action dans une table **vérifiée une à une** (`REPORT_ISSUERS`,
+  48 actions, 50 pages) : aucun rapprochement automatique. Les émetteurs d'obligations, de fonds ou
+  radiés sont listés comme « non rattachés » dans Admin > Comptes des sociétés.
+- Repris : titre, date (tirée du nom du fichier ; document sans date écarté), type (états financiers,
+  rapport annuel, rapport d'activité, autre) et lien vers le PDF. Un document rangé par la BRVM sur la
+  page d'une autre société (intitulé nommant une autre société de la table d'alias) est écarté.
+  Les documents de moins de 14 jours vont aussi dans les Actualités, avec notification des membres
+  qui détiennent ou suivent la société.
+- Lecture par l'IA (`src/server/jobs/financial-statements.ts`) : deux états financiers annuels au plus
+  par passage, sans chiffres déjà enregistrés. L'IA recopie chiffre d'affaires (ou PNB), résultat net,
+  total des capitaux propres, subventions d'investissement, provisions réglementées, nombre d'actions,
+  unité et exercice N-1 ; l'application convertit l'unité, calcule les capitaux propres au sens strict
+  et contrôle (exercice du titre, unité lue, N-1 déjà enregistré, bénéfice par action comparé au PER du
+  BOC). Résultat : une **proposition** (`company_financial_proposals`, lisible par les seuls
+  administrateurs) publiée seulement après validation dans Admin > Comptes des sociétés.
+
 ## Vidéos BRVM (YouTube)
 
 | Variable | Rôle |

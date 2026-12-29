@@ -1,15 +1,19 @@
-import { Bot, ChartCandlestick, Coins, GraduationCap, LayoutDashboard, Newspaper, Sparkles, Wallet } from "lucide-react";
+import { BellRing, Bot, Calculator, ChartCandlestick, ChartNoAxesColumn, Coins, Dumbbell, GraduationCap, LayoutDashboard, Newspaper, Sparkles, Wallet } from "lucide-react";
 import { SectionHeading } from "./section-heading";
 
 const FEATURES = [
-  { icon: LayoutDashboard, title: "Tableau de bord", text: "Valeur du portefeuille, plus-values, dividendes et progression d'apprentissage réunis sur un seul écran." },
-  { icon: ChartCandlestick, title: "Marché BRVM", text: "Sociétés, secteurs, historiques de cours, dividendes passés et publications : une fiche claire par société." },
-  { icon: Wallet, title: "Portefeuille", text: "Saisissez vos achats et ventes : prix moyen pondéré, plus-values réalisées et latentes calculés automatiquement, frais inclus." },
-  { icon: Coins, title: "Suivi des dividendes", text: "Calendrier, revenus estimés, dividendes perçus et rendements historiques, estimés et réels bien distingués." },
+  { icon: LayoutDashboard, title: "Tableau de bord", text: "Valeur du portefeuille, plus-values, dividendes, bilan de la dernière séance et progression d'apprentissage sur un seul écran." },
+  { icon: ChartCandlestick, title: "Marché BRVM", text: "Cours officiels du Bulletin Officiel de la Cote et une fiche par société : graphique en courbe ou en chandeliers, dividendes, comptes annuels, rapports et avis des membres." },
+  { icon: Calculator, title: "Outils et calculateurs", text: "Frais des SGI, fourchette de cours, comparaison d'actions, « Si j'avais investi… », intérêts composés, classement et carte du marché." },
+  { icon: Wallet, title: "Portefeuille", text: "Achats et ventes, prix moyen pondéré, plus-values et espèces disponibles, frais inclus. Le relevé de votre SGI peut être lu par l'IA." },
+  { icon: Coins, title: "Suivi des dividendes", text: "Calendrier des détachements et paiements, ajout à votre agenda, revenus estimés et perçus, rendement net par secteur." },
+  { icon: ChartNoAxesColumn, title: "Bilans du marché", text: "Chaque soir le bilan de la séance, chaque mois celui du mois : chiffres officiels, valeurs hors de l'ordinaire et image à partager." },
+  { icon: Dumbbell, title: "Mode Entraînement", text: "Achetez et vendez de vraies actions avec de l'argent fictif, au cours officiel et avec les frais réels d'une SGI." },
+  { icon: BellRing, title: "Alertes et notifications", text: "Seuils de cours, dividendes de vos titres et publications des sociétés que vous suivez, jusque sur votre téléphone." },
   { icon: Sparkles, title: "BRVM Inspiration", text: "Une citation, un conseil, un terme du lexique chaque jour, selon un calendrier éditorial hebdomadaire." },
-  { icon: GraduationCap, title: "Académie", text: "Des parcours progressifs, des leçons courtes et des quiz pour bâtir une vraie culture financière." },
+  { icon: GraduationCap, title: "Académie", text: "Trois niveaux de parcours, des leçons courtes et des quiz pour bâtir une vraie culture financière." },
   { icon: Bot, title: "Assistant PILOT IA", text: "Posez vos questions : réponses pédagogiques, distinction entre faits et hypothèses, jamais de promesse de gain." },
-  { icon: Newspaper, title: "Actualités", text: "Résumés d'actualités classés par thème, toujours accompagnés d'un lien vers la source originale." },
+  { icon: Newspaper, title: "Actualités", text: "Communiqués de la BRVM et de l'AMF-UMOA et rapports des sociétés, collectés automatiquement et toujours reliés à la source." },
 ];
 
 export function Features() {

@@ -1,6 +1,6 @@
 # BRVM PILOT — ce qui reste à faire
 
-Liste tenue à jour au fil du travail. Dernière mise à jour : 24 décembre 2026.
+Liste tenue à jour au fil du travail. Dernière mise à jour : 29 décembre 2026.
 
 ## À faire par Roméo (services à souscrire ou informations à fournir)
 
@@ -60,6 +60,17 @@ Points d'attention :
 - Suppression du compte depuis l'application : déjà disponible (Profil), exigée par les deux stores.
 
 ## Fait récemment
+
+- **29 décembre 2026** : fiche action (graphique en courbe ou en chandeliers ouverture/clôture par jour,
+  semaine, mois ou trimestre, volumes selon la variation de la séance ; moyennes mobiles, Bollinger, RSI,
+  MACD ; fourchette de la séance suivante ; cours pour un rendement visé ; sentiment des investisseurs ;
+  comptes annuels avec évolution, marge, rentabilité des fonds propres et lien vers le document) ;
+  outils « Comparer des actions » et « Si j'avais investi… » ; bilan de séance : « Hors de l'ordinaire »
+  et résumé rédigé par l'IA avec contrôle des chiffres ; dividendes : ajout à l'agenda (.ics) et
+  rendement net par secteur ; portefeuille : espèces (solde de départ, dépôts, retraits, frais) ;
+  rapports des sociétés collectés sur brvm.org et comptes proposés par l'IA, validés par
+  l'administrateur (deux premiers comptes publiés : Erium CI et Bank of Africa Bénin, exercice 2025) ;
+  page d'accueil : 12 fonctions présentées.
 
 - **26 décembre 2026** : installation directe au clic sur Android et PC (invite du navigateur,
   `navigator.install` des navigateurs récents, attente puis « Installer maintenant »), guide replié en
