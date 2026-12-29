@@ -34,5 +34,12 @@ describe("page « Cours obligations » de brvm.org", () => {
   it("signale un changement de présentation", () => {
     expect(() => parseBondsPage(html().replace("Code obligation", "Code"))).toThrow(PagesFormatError);
     expect(() => parseBondsPage(html().replace("11/11/2026 / 143,50", "le 11 novembre"))).toThrow(PagesFormatError);
+    // Un montant sans date reste refusé : rien n'est deviné
+    expect(() => parseBondsPage(html().replace("11/11/2026 / 143,50", " / 143,50"))).toThrow(PagesFormatError);
+  });
+
+  it("« / 0,00 » : aucun coupon encore payé (obligation nouvellement cotée)", () => {
+    const page = parseBondsPage(html().replace("11/11/2026 / 143,50", " / 0,00"));
+    expect(page.bonds.find((b) => b.symbol === "TPCI.O77")).toMatchObject({ lastCouponDate: null, lastCouponAmount: null, price: 10000 });
   });
 });

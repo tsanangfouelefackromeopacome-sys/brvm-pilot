@@ -64,7 +64,9 @@ export function parseBondsPage(html: string): BondsPage {
     }
     const [symbol, name, issue, maturity, price, accrued, last] = r;
     const lastMatch = last.match(/^(\d{2}\/\d{2}\/\d{4})\s*\/\s*([\d\s ,.]+)$/);
-    if (last.trim() && !lastMatch) throw new PagesFormatError(`${symbol} : dernier paiement illisible « ${last} ».`);
+    // « / 0,00 » (ni date ni montant) : aucun coupon encore payé, par exemple une obligation nouvellement cotée
+    const noPayment = /^\s*\/\s*0+(?:[,.]0+)?\s*$/.test(last);
+    if (last.trim() && !lastMatch && !noPayment) throw new PagesFormatError(`${symbol} : dernier paiement illisible « ${last} ».`);
     const p = amount(price, `${symbol} (cours)`);
     return {
       symbol,
