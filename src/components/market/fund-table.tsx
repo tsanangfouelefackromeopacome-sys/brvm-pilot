@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Trend } from "@/components/common/trend";
 import { NativeSelect } from "@/components/forms/native-select";
 import { Input } from "@/components/ui/input";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { formatDate, formatFCFA } from "@/lib/format";
 import { FUND_FAMILY_LABELS, FUND_FAMILY_ORDER, FUND_PERIODICITY_LABELS, type FundFamily, type FundLegalForm } from "@/lib/market/funds";
 import { cn } from "@/lib/utils";
@@ -24,16 +25,20 @@ export interface FundListRow {
   navDate: string | null;
   changePct: number | null;
   sinceOriginPct: number | null;
+  ytdPct: number | null;
+  yearPct: number | null;
   stale: boolean;
 }
 
-type SortKey = "name" | "nav" | "changePct" | "sinceOriginPct" | "navDate";
+type SortKey = "name" | "nav" | "changePct" | "ytdPct" | "yearPct" | "sinceOriginPct" | "navDate";
 
 const COLUMNS: { key: SortKey; label: string; align: "left" | "right"; hint?: string }[] = [
   { key: "name", label: "Fonds", align: "left" },
   { key: "nav", label: "Valeur liquidative", align: "right" },
   { key: "navDate", label: "Date de la VL", align: "right" },
   { key: "changePct", label: "Variation", align: "right", hint: "Depuis la valeur liquidative précédente publiée dans le BOC" },
+  { key: "ytdPct", label: "Depuis janvier", align: "right", hint: "Depuis la valeur liquidative du 31 décembre précédent (BOC)" },
+  { key: "yearPct", label: "Sur 1 an", align: "right", hint: "Depuis la valeur liquidative publiée un an plus tôt (BOC)" },
   { key: "sinceOriginPct", label: "Depuis l'origine", align: "right", hint: "Depuis la valeur d'origine du fonds publiée dans le BOC" },
 ];
 
@@ -47,7 +52,7 @@ const simplify = (s: string) =>
 
 function StaleBadge() {
   return (
-    <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 align-middle text-[10px] font-medium text-muted-foreground" title="Valeur liquidative ancienne au regard de sa périodicité de publication">
+    <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 align-middle text-[10px] font-medium whitespace-nowrap text-muted-foreground" title="Valeur liquidative ancienne au regard de sa périodicité de publication">
       VL ancienne
     </span>
   );
@@ -166,8 +171,8 @@ export function FundTable({ funds }: { funds: FundListRow[] }) {
         <EmptyState icon={Search} title="Aucun résultat" description="Essayez un autre nom, une autre catégorie ou une autre société de gestion." />
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
-            <table className="w-full text-sm">
+          <ScrollRegion label="Liste des OPCVM, tableau défilant" className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+            <table className="w-full min-w-[1080px] text-sm">
               <thead className="border-b bg-muted/30 text-xs text-muted-foreground">
                 <tr>
                   {COLUMNS.map((c) => {
@@ -205,10 +210,16 @@ export function FundTable({ funds }: { funds: FundListRow[] }) {
                       {formatDate(f.navDate)}
                       {f.periodicity && <span className="block text-xs">{FUND_PERIODICITY_LABELS[f.periodicity]}</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <Trend value={f.changePct} showIcon={false} />
                     </td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <Trend value={f.ytdPct} showIcon={false} />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <Trend value={f.yearPct} showIcon={false} />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <Trend value={f.sinceOriginPct} showIcon={false} />
                     </td>
                     <td className="px-3 py-2.5 text-xs text-muted-foreground">{f.categoryLabel}</td>
@@ -216,7 +227,7 @@ export function FundTable({ funds }: { funds: FundListRow[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
 
           <ul className="divide-y rounded-xl border bg-card md:hidden">
             {visible.map((f) => (
@@ -231,6 +242,16 @@ export function FundTable({ funds }: { funds: FundListRow[] }) {
                       {f.categoryLabel}
                       {f.manager ? ` · ${f.manager}` : ""}
                     </span>
+                    {(f.ytdPct != null || f.yearPct != null) && (
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+                        <span>
+                          Depuis janv. <Trend value={f.ytdPct} showIcon={false} className="text-[11px]" />
+                        </span>
+                        <span>
+                          Sur 1 an <Trend value={f.yearPct} showIcon={false} className="text-[11px]" />
+                        </span>
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="tabular block text-sm font-medium whitespace-nowrap">{formatFCFA(f.nav, { decimals: 2 })}</span>

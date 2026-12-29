@@ -51,7 +51,16 @@ export type FundListItem = Pick<
   | "previous_nav"
   | "previous_nav_date"
   | "first_seen_on"
-> & { legalForm: FundLegalForm | null; manager: FundManager | null };
+> & {
+  legalForm: FundLegalForm | null;
+  manager: FundManager | null;
+  /** Dernière VL publiée au plus tard le 31 décembre précédent (« depuis janvier »). */
+  ytdRef: { date: string; nav: number } | null;
+  /** Dernière VL publiée au plus tard un an avant la dernière VL (« sur 1 an »). */
+  yearRef: { date: string; nav: number } | null;
+  /** Dernière rupture de l'historique (VL ×1,5 ou ÷1,5 d'une publication à l'autre) : pas de performance à travers. */
+  lastBreakDate: string | null;
+};
 
 const LIST_COLUMNS =
   "id, slug, name, manager_name, depositary_name, category_code, periodicity, origin_value, origin_date, nav, nav_date, previous_nav, previous_nav_date, first_seen_on";
@@ -59,16 +68,26 @@ const LIST_COLUMNS =
 /** OPCVM présents dans le dernier bulletin (les fonds sortis restent consultables par leur fiche). */
 export const getFunds = cache(async (): Promise<FundListItem[]> => {
   const supabase = await createClient();
-  const [{ data, error }, actors] = await Promise.all([
+  const [{ data, error }, actors, { data: refs }] = await Promise.all([
     supabase.from("funds").select(LIST_COLUMNS).eq("status", "actif").order("name"),
     getFundActors(),
+    // Une ligne par fonds actif (moins de 1 000) : VL de référence lues dans l'historique officiel
+    supabase.from("fund_performance_refs").select("fund_id, ytd_ref_date, ytd_ref_nav, year_ref_date, year_ref_nav, last_break_date"),
   ]);
   if (error) throw new Error("Impossible de charger les OPCVM.");
-  return (data ?? []).map((f) => ({
-    ...f,
-    legalForm: fundLegalForm(f.name, actors.sicavNames),
-    manager: matchManager(f.manager_name, actors.managers),
-  }));
+  const refById = new Map((refs ?? []).map((r) => [r.fund_id, r]));
+  const ref = (date: string | null | undefined, nav: number | null | undefined) => (date && nav != null ? { date, nav: Number(nav) } : null);
+  return (data ?? []).map((f) => {
+    const r = refById.get(f.id);
+    return {
+      ...f,
+      legalForm: fundLegalForm(f.name, actors.sicavNames),
+      manager: matchManager(f.manager_name, actors.managers),
+      ytdRef: ref(r?.ytd_ref_date, r?.ytd_ref_nav),
+      yearRef: ref(r?.year_ref_date, r?.year_ref_nav),
+      lastBreakDate: r?.last_break_date ?? null,
+    };
+  });
 });
 
 export interface FundSource {
@@ -109,7 +128,7 @@ export async function getFundBySlug(slug: string) {
   const supabase = await createClient();
   const { data: fund } = await supabase.from("funds").select("*").eq("slug", slug).maybeSingle();
   if (!fund) return null;
-  const [navs, news, siblings, actors] = await Promise.all([
+  const [navs, news, siblings, actors, refs] = await Promise.all([
     supabase.from("fund_navs").select("nav_date, nav").eq("fund_id", fund.id).order("nav_date", { ascending: false }).limit(400),
     supabase
       .from("news_articles")
@@ -129,9 +148,14 @@ export async function getFundBySlug(slug: string) {
           .limit(12)
       : Promise.resolve({ data: [], count: 0 }),
     getFundActors(),
+    supabase.from("fund_performance_refs").select("ytd_ref_date, ytd_ref_nav, year_ref_date, year_ref_nav, last_break_date").eq("fund_id", fund.id).maybeSingle(),
   ]);
+  const r = refs.data;
   return {
     fund,
+    ytdRef: r?.ytd_ref_date && r.ytd_ref_nav != null ? { date: r.ytd_ref_date, nav: Number(r.ytd_ref_nav) } : null,
+    yearRef: r?.year_ref_date && r.year_ref_nav != null ? { date: r.year_ref_date, nav: Number(r.year_ref_nav) } : null,
+    lastBreakDate: r?.last_break_date ?? null,
     legalForm: fundLegalForm(fund.name, actors.sicavNames),
     manager: matchManager(fund.manager_name, actors.managers),
     navs: navs.data ?? [],

@@ -17,7 +17,10 @@ import {
   fundFamily,
   isStaleNav,
   navChangePct,
+  oneYearTargetDate,
+  performanceSince,
   sinceOriginPct,
+  ytdTargetDate,
 } from "@/lib/market/funds";
 import { getFundBySlug, managerHref } from "@/server/queries/funds";
 
@@ -33,12 +36,16 @@ export default async function FundPage({ params }: { params: Params }) {
   const { slug } = await params;
   const data = await getFundBySlug(slug);
   if (!data) notFound();
-  const { fund, legalForm, manager, navs, news, siblings, siblingCount } = data;
+  const { fund, legalForm, manager, navs, news, siblings, siblingCount, ytdRef, yearRef, lastBreakDate } = data;
 
   const family = fundFamily(fund.category_code);
   const change = navChangePct(fund.nav, fund.previous_nav);
   const sinceOrigin = sinceOriginPct(fund.nav, fund.origin_value);
   const annualised = annualisedPct(fund.nav, fund.nav_date, fund.origin_value, fund.origin_date);
+  const ytd = fund.nav_date ? performanceSince(fund.nav, ytdRef, ytdTargetDate(fund.nav_date), fund.periodicity, lastBreakDate) : null;
+  const oneYear = fund.nav_date ? performanceSince(fund.nav, yearRef, oneYearTargetDate(fund.nav_date), fund.periodicity, lastBreakDate) : null;
+  // Rupture de l'historique après une référence : on dit pourquoi la case reste vide
+  const brokenSince = (ref: { date: string } | null) => (lastBreakDate && ref && lastBreakDate > ref.date ? `rupture de l'historique le ${formatDate(lastBreakDate)}` : undefined);
   const stale = isStaleNav(fund.nav_date, fund.periodicity, todayISO());
   const history = [...navs].reverse().map((n) => ({ date: n.nav_date, value: n.nav }));
 
@@ -90,6 +97,18 @@ export default async function FundPage({ params }: { params: Params }) {
                 value={fund.origin_value != null ? formatFCFA(fund.origin_value, { decimals: 2 }) : "—"}
                 extra={fund.origin_date ? `le ${formatDate(fund.origin_date)}` : fund.origin_label ? fund.origin_label : undefined}
                 hint="Valeur liquidative de départ du fonds, publiée par le BOC."
+              />
+              <Item
+                label="Depuis janvier"
+                value={<Trend value={ytd} showIcon={false} />}
+                extra={ytd != null && ytdRef ? `depuis la VL du ${formatDate(ytdRef.date)}` : brokenSince(ytdRef)}
+                hint="Évolution depuis la valeur liquidative du 31 décembre précédent (ou la dernière publiée juste avant). Vide si aucune n'a été publiée assez près de cette date, ou si la VL a été multipliée ou divisée par plus de 1,5 d'une publication à l'autre depuis (division de parts, changement d'unité ou correction du bulletin). Frais non déduits."
+              />
+              <Item
+                label="Sur 1 an"
+                value={<Trend value={oneYear} showIcon={false} />}
+                extra={oneYear != null && yearRef ? `depuis la VL du ${formatDate(yearRef.date)}` : brokenSince(yearRef)}
+                hint="Évolution depuis la valeur liquidative publiée un an plus tôt (ou la dernière publiée juste avant). Vide si l'historique ne remonte pas assez loin ou présente une rupture depuis. Frais non déduits."
               />
               <Item
                 label="Depuis l'origine"

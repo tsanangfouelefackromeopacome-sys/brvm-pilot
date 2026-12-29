@@ -17,7 +17,10 @@ import {
   fundFamily,
   isStaleNav,
   navChangePct,
+  oneYearTargetDate,
+  performanceSince,
   sinceOriginPct,
+  ytdTargetDate,
 } from "@/lib/market/funds";
 import { getFundSource, getFunds } from "@/server/queries/funds";
 
@@ -41,6 +44,8 @@ export default async function FundsPage() {
     navDate: f.nav_date,
     changePct: navChangePct(f.nav, f.previous_nav),
     sinceOriginPct: sinceOriginPct(f.nav, f.origin_value),
+    ytdPct: f.nav_date ? performanceSince(f.nav, f.ytdRef, ytdTargetDate(f.nav_date), f.periodicity, f.lastBreakDate) : null,
+    yearPct: f.nav_date ? performanceSince(f.nav, f.yearRef, oneYearTargetDate(f.nav_date), f.periodicity, f.lastBreakDate) : null,
     stale: isStaleNav(f.nav_date, f.periodicity, today),
   }));
   const byFamily = FUND_FAMILY_ORDER.map((family) => ({ family, count: rows.filter((r) => r.family === family).length })).filter((x) => x.count > 0);
@@ -156,7 +161,7 @@ export default async function FundsPage() {
             . Le bulletin utilise aussi quelques codes absents de sa légende (O, M, OATC…) : ils sont affichés tels quels, sans interprétation.
           </Term>
           <Term term="Variation et performance">
-            La variation compare les deux dernières valeurs liquidatives publiées ; la performance depuis l&apos;origine compare la dernière à la valeur de départ du fonds. Les frais d&apos;entrée et de sortie n&apos;y sont pas déduits.
+            La variation compare les deux dernières valeurs liquidatives publiées. « Depuis janvier » compare la dernière à celle du 31 décembre précédent, « Sur 1 an » à celle publiée un an plus tôt, et « Depuis l&apos;origine » à la valeur de départ du fonds. Pour un fonds hebdomadaire ou mensuel, la valeur de référence est la dernière publiée avant la date visée ; si aucune n&apos;a été publiée assez près de cette date, ou si la valeur liquidative a été multipliée ou divisée par plus de 1,5 d&apos;une publication à l&apos;autre (division de parts, changement d&apos;unité ou correction du bulletin), la case reste vide plutôt que d&apos;afficher un chiffre trompeur. Les frais d&apos;entrée et de sortie ne sont pas déduits.
           </Term>
         </dl>
       </SectionCard>

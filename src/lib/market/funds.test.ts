@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  oneYearTargetDate,
+  performanceSince,
+  ytdTargetDate,
   annualisedPct,
   findFundMentions,
   fundCategoryLabel,
@@ -91,5 +94,33 @@ describe("sociétés de gestion et actualités", () => {
     expect(findFundMentions("Évolutis : nouvelle valeur", funds)).toEqual([]);
     expect(findFundMentions("Le FCP SOAGA Épargne Actions change de dépositaire", funds).map((f) => f.id)).toEqual(["d"]);
     expect(findFundMentions("FCP WALON", funds)).toEqual([]);
+  });
+});
+
+describe("performances depuis janvier et sur 1 an", () => {
+  it("vise le 31 décembre précédent et le même jour un an plus tôt", () => {
+    expect(ytdTargetDate("2026-12-23")).toBe("2025-12-31");
+    expect(oneYearTargetDate("2026-12-23")).toBe("2025-12-23");
+    expect(oneYearTargetDate("2028-02-29")).toBe("2027-02-28");
+  });
+
+  it("calcule la performance depuis la dernière VL publiée au plus tard à la date visée", () => {
+    expect(performanceSince(11000, { date: "2025-12-30", nav: 10000 }, "2025-12-31", "quotidienne")).toBeCloseTo(10);
+    // Fonds hebdomadaire : VL du 26 décembre acceptée pour le 31
+    expect(performanceSince(9500, { date: "2025-12-26", nav: 10000 }, "2025-12-31", "hebdomadaire")).toBeCloseTo(-5);
+  });
+
+  it("refuse une référence trop ancienne, postérieure à la date visée ou absente", () => {
+    expect(performanceSince(11000, { date: "2025-11-10", nav: 10000 }, "2025-12-31", "quotidienne")).toBeNull();
+    expect(performanceSince(11000, { date: "2026-01-02", nav: 10000 }, "2025-12-31", "quotidienne")).toBeNull();
+    expect(performanceSince(11000, null, "2025-12-31", "quotidienne")).toBeNull();
+    expect(performanceSince(null, { date: "2025-12-31", nav: 10000 }, "2025-12-31", "quotidienne")).toBeNull();
+  });
+
+  it("refuse de calculer à travers une rupture de l'historique (division de parts, correction du bulletin)", () => {
+    const ref = { date: "2025-12-31", nav: 17_000_000 };
+    expect(performanceSince(1_800_000, ref, "2025-12-31", "quotidienne", "2026-07-02")).toBeNull();
+    // Rupture antérieure à la référence : sans effet
+    expect(performanceSince(18_700_000, ref, "2025-12-31", "quotidienne", "2025-06-10")).toBeCloseTo(10);
   });
 });

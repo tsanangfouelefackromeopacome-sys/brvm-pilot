@@ -114,6 +114,37 @@ export function isStaleNav(navDate: string | null, periodicity: string | null, t
   return daysBetween(navDate, today) > (STALE_AFTER_DAYS[periodicity ?? ""] ?? 21);
 }
 
+/** Date visée pour « depuis janvier » : 31 décembre de l'année précédant la dernière valeur liquidative. */
+export function ytdTargetDate(navDate: string): string {
+  return `${Number(navDate.slice(0, 4)) - 1}-12-31`;
+}
+
+/** Date visée pour « sur 1 an » : même jour un an plus tôt (29 février → 28 février). */
+export function oneYearTargetDate(navDate: string): string {
+  const [y, m, d] = navDate.split("-").map(Number);
+  const day = m === 2 && d === 29 ? 28 : d;
+  return `${y - 1}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * Performance entre une valeur de référence (dernière VL publiée au plus tard à la date visée) et la dernière VL, en %.
+ * Refusée (null) si la référence est plus ancienne que la date visée d'un délai supérieur à la périodicité
+ * de publication (un fonds sans VL fin décembre n'a pas de « depuis janvier » fiable), ou si l'historique
+ * présente une rupture après la référence (division de parts, changement d'unité ou correction du bulletin).
+ */
+export function performanceSince(
+  nav: number | null,
+  ref: { date: string; nav: number } | null,
+  targetDate: string,
+  periodicity: string | null,
+  lastBreakDate: string | null = null,
+): number | null {
+  if (!nav || !ref || !(ref.nav > 0) || ref.date > targetDate) return null;
+  if (lastBreakDate && lastBreakDate > ref.date) return null;
+  if (daysBetween(ref.date, targetDate) > (STALE_AFTER_DAYS[periodicity ?? ""] ?? 21)) return null;
+  return (nav / ref.nav - 1) * 100;
+}
+
 // ---------------------------------------------------------------------------
 // Sociétés de gestion (SGO) agréées par l'AMF-UMOA
 // ---------------------------------------------------------------------------

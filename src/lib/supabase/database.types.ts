@@ -1618,6 +1618,15 @@ isOneToOne: false
                 }
           }
           Views: {
+            "fund_performance_refs": {
+                  Row: {
+                    "fund_id": string,"last_break_date": string | null,"year_ref_date": string | null,"year_ref_nav": number | null,"ytd_ref_date": string | null,"ytd_ref_nav": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },
             "latest_quotes": {
                   Row: {
                     "change_pct": number | null,"close": number | null,"company_id": string,"company_name": string,"company_slug": string,"country": string,"is_demo": boolean | null,"last_dividend_date": string | null,"last_dividend_net": number | null,"net_yield": number | null,"per": number | null,"previous_close": number | null,"price_date": string | null,"reference_verified": boolean,"sector": string,"security_id": string,"suspended": boolean | null,"symbol": string,"traded_value": number | null,"volume": number | null,"ytd_change_pct": number | null
