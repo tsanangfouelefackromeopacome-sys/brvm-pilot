@@ -90,6 +90,31 @@ export const getLatestMarketSession = cache(async (): Promise<MarketSession | nu
   };
 });
 
+/**
+ * Série d'un indice par son code (ex. BRVM_COMPOSITE) depuis une date, par ordre chronologique.
+ * `demo` choisit les valeurs de démonstration ou les valeurs officielles, jamais un mélange des deux.
+ * Lecture par pages de 1 000 lignes (limite de l'API).
+ */
+export async function getIndexSeries(code: string, from: string, demo = false): Promise<{ date: string; value: number }[]> {
+  const supabase = await createClient();
+  const { data: index } = await supabase.from("market_indices").select("id").eq("code", code).maybeSingle();
+  if (!index) return [];
+  const out: { date: string; value: number }[] = [];
+  for (let page = 0; page < 5; page++) {
+    const { data } = await supabase
+      .from("market_index_values")
+      .select("value_date, value")
+      .eq("index_id", index.id)
+      .eq("is_demo", demo)
+      .gte("value_date", from)
+      .order("value_date")
+      .range(page * 1000, page * 1000 + 999);
+    out.push(...(data ?? []).map((d) => ({ date: d.value_date, value: Number(d.value) })));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 export async function getIndexHistory(indexId: string, days = 120) {
   const supabase = await createClient();
   const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);

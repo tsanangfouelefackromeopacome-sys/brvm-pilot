@@ -11,6 +11,7 @@ import { AllocationBars } from "@/components/charts/allocation-bars";
 import { PortfolioTimelineChart } from "@/components/charts/portfolio-timeline-chart";
 import { KpiGrid } from "@/components/dashboard/kpi-grid";
 import { AddTransactionButton } from "@/components/portfolio/transaction-dialog";
+import { healthSentences, pct1, PortfolioHealth } from "@/components/portfolio/portfolio-health";
 import { PortfolioSwitcher } from "@/components/portfolio/portfolio-switcher";
 import { TransactionsTable, type TransactionListItem } from "@/components/portfolio/transactions-table";
 import { DeleteTrainingButton } from "@/components/training/delete-training-button";
@@ -18,12 +19,14 @@ import { TrainingOrderButton } from "@/components/training/order-dialog";
 import { TrainingView } from "@/components/training/training-view";
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
+import { getAiProvider } from "@/lib/ai/provider";
+import { compareWithIndex, healthFacts } from "@/lib/finance/health";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
 import { adjustPricesForSplits, adjustTradesForSplits } from "@/lib/finance/splits";
 import { formatDate, formatFCFA, formatNumber, formatPct, todayISO, trendClass } from "@/lib/format";
 import { shiftDays } from "@/lib/market/history";
 import { cn } from "@/lib/utils";
-import { getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
+import { getIndexSeries, getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
 import { getTrainingOverview, getTrainingPortfolios, getTrainingSgiOptions } from "@/server/queries/training";
 
@@ -102,10 +105,38 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const today = todayISO();
   const oldest = shiftDays(today, -1100);
   const from = firstTrade ? shiftDays(firstTrade, -7) : shiftDays(today, -31);
-  const rawHistories = await getPriceHistories(ids, from < oldest ? oldest : from);
+  const since = from < oldest ? oldest : from;
+  const [rawHistories, composite] = await Promise.all([getPriceHistories(ids, since), open.length ? getIndexSeries("BRVM_COMPOSITE", since, hasDemoPrices) : Promise.resolve([])]);
   const histories = Object.fromEntries(Object.entries(rawHistories).map(([id, h]) => [id, adjustPricesForSplits(h, splits.get(id) ?? [])]));
   const dates = [...new Set(Object.values(histories).flatMap((h) => h.map((x) => x.date)))].filter((d) => !firstTrade || d >= firstTrade).sort();
   const timeline = dates.length ? portfolioTimeline(trades, histories, dates) : [];
+
+  // Santé du portefeuille : constats chiffrés et comparaison à flux identiques avec le BRVM Composite
+  const quoteById = new Map(quotes.map((q) => [q.securityId, q]));
+  const facts = healthFacts(
+    open.map((x) => ({
+      securityId: x.securityId,
+      symbol: meta[x.securityId]?.symbol ?? "?",
+      name: meta[x.securityId]?.name ?? "",
+      sector: meta[x.securityId]?.sector ?? "Non classé",
+      country: quoteById.get(x.securityId)?.country ?? null,
+      value: x.marketValue ?? x.costBasis,
+    })),
+    { sectors: new Set(quotes.map((q) => q.sector)).size, countries: new Set(quotes.map((q) => q.country)).size },
+  );
+  const comparison = compareWithIndex(toTrades(transactions), composite, totalValue, lastPriceDate ?? today);
+  const healthQuestion = [
+    "Explique-moi simplement les constats que BRVM PILOT affiche sur mon portefeuille, sans me dire quoi acheter ou vendre : « ",
+    healthSentences(facts)
+      .map((s) => s.text)
+      .join(" "),
+    " »",
+    comparison.status === "ok"
+      ? ` Depuis mon premier achat (${formatDate(comparison.since)}) : mon portefeuille ${pct1(comparison.portfolioGainPct, true)}, les mêmes montants dans le BRVM Composite ${pct1(comparison.indexGainPct, true)}.`
+      : "",
+    " Que dois-je comprendre et vérifier ?",
+  ].join("");
+  const assistantHref = open.length && getAiProvider() ? `/assistant?q=${encodeURIComponent(healthQuestion.slice(0, 600))}` : null;
 
   const items: TransactionListItem[] = transactions.map((t) => ({
     id: t.id,
@@ -234,6 +265,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
               </div>
             )}
           </SectionCard>
+
+          {open.length > 0 && <PortfolioHealth facts={facts} comparison={comparison} unpriced={summary.unpricedPositions} isDemo={hasDemoPrices} assistantHref={assistantHref} />}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <SectionCard title="Répartition par société" description="Part de chaque titre dans la valeur du portefeuille">

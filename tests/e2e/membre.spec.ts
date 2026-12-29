@@ -133,6 +133,16 @@ test.describe("Membre", () => {
     await expect(page.getByRole("row").filter({ hasText: note })).toHaveCount(0);
   });
 
+  test("santé du portefeuille : constats chiffrés et comparaison avec le BRVM Composite, sans conseil", async ({ page }) => {
+    await page.goto("/portefeuille");
+    const sante = page.locator("section", { has: page.getByRole("heading", { name: "Santé du portefeuille" }) }).first();
+    await expect(sante.getByText(/représente [\d,]+\s%\sde la valeur du portefeuille/)).toBeVisible();
+    await expect(sante.getByText(/sociétés?, dans \d+ secteurs? sur les \d+ de la cote/)).toBeVisible();
+    await expect(sante.getByRole("heading", { name: /Face au BRVM Composite depuis votre premier achat/ })).toBeVisible();
+    await expect(sante.getByText("jamais un conseil d'achat ou de vente", { exact: false })).toBeVisible();
+    await expect(sante.getByRole("link", { name: "Comprendre la diversification" })).toHaveAttribute("href", "/academie/construire-un-portefeuille/diversifier-intelligemment");
+  });
+
   test("entraînement : la leçon mène à la fenêtre d'argent fictif, jamais sans grille de frais réelle", async ({ page }) => {
     await page.goto("/academie/debuter-en-bourse/passer-son-premier-ordre");
     const pratique = page.getByRole("complementary", { name: /Passer à la pratique/ });
