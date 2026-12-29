@@ -6,7 +6,7 @@ test.describe("Membre", () => {
     test.setTimeout(240_000);
     const pages = [
       "/tableau-de-bord", "/marche", "/marche/SNTS", "/marche/obligations", "/marche/opcvm", "/marche/bilans", "/ma-selection", "/portefeuille", "/portefeuille/importer", "/dividendes",
-      "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/fourchette-de-cours", "/outils/interets-composes",
+      "/outils", "/outils/carte-du-marche", "/outils/classement", "/outils/comparer-des-actions", "/outils/fourchette-de-cours", "/outils/interets-composes",
       "/outils/largeur-du-marche", "/outils/obligations", "/outils/plus-ou-moins-value", "/outils/profil-investisseur",
       "/outils/vivre-de-ses-dividendes", "/inspiration", "/inspiration/lexique", "/inspiration/quiz", "/inspiration/archives",
       "/inspiration/favoris", "/academie", "/academie/comprendre-la-brvm", "/academie/comprendre-la-brvm/quest-ce-que-la-brvm",

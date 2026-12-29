@@ -1,4 +1,4 @@
-import { ArrowDownUp, ChartColumn, HandCoins, Landmark, LayoutGrid, ListOrdered, Receipt, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ChartColumn, GitCompareArrows, HandCoins, Landmark, LayoutGrid, ListOrdered, Receipt, Scale, Sprout, UserRoundSearch, type LucideIcon } from "lucide-react";
 
 export interface ToolEntry {
   slug: string;
@@ -71,6 +71,13 @@ export const TOOLS: ToolEntry[] = [
     title: "Classement des actions",
     description: "Les actions triées par rendement net, PER, variation ou valeur échangée, selon le Bulletin Officiel de la Cote.",
     icon: ListOrdered,
+    group: "marche",
+  },
+  {
+    slug: "comparer-des-actions",
+    title: "Comparer des actions",
+    description: "Deux ou trois actions côte à côte : cours, variations, PER, rendement, liquidité et évolution en base 100.",
+    icon: GitCompareArrows,
     group: "marche",
   },
   {

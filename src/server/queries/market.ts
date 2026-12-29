@@ -258,3 +258,21 @@ export async function getWatchedSectors() {
   const { data } = await supabase.from("watched_sectors").select("sector").order("sector");
   return (data ?? []).map((r) => r.sector);
 }
+
+/** Volumes et valeurs échangées des `sessions` dernières séances officielles de quelques titres (du plus ancien au plus récent). */
+export async function getRecentTrading(securityIds: string[], sessions = 20) {
+  const supabase = await createClient();
+  const results = await Promise.all(
+    securityIds.map((id) =>
+      supabase.from("market_prices").select("price_date, volume, traded_value").eq("security_id", id).order("price_date", { ascending: false }).limit(sessions),
+    ),
+  );
+  const out = new Map<string, { date: string; volume: number; tradedValue: number }[]>();
+  securityIds.forEach((id, k) =>
+    out.set(
+      id,
+      (results[k].data ?? []).map((r) => ({ date: r.price_date, volume: Number(r.volume), tradedValue: Number(r.traded_value) })).reverse(),
+    ),
+  );
+  return out;
+}
