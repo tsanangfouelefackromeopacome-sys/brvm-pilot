@@ -249,6 +249,32 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"cash_movements": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"kind": string,"movement_date": string,"notes": string | null,"portfolio_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"kind": string,"movement_date": string,"notes"?: string | null,"portfolio_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"movement_date"?: string,"notes"?: string | null,"portfolio_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_movements_portfolio_id_fkey"
+      columns: ["portfolio_id"]
+isOneToOne: false
+      referencedRelation: "portfolios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_movements_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"companies": {
                   Row: {
                     "brvm_url": string | null,"country": string,"created_at": string,"description": string,"email": string | null,"head_office": string | null,"id": string,"name": string,"phone": string | null,"profile_synced_at": string | null,"reference_verified": boolean,"sector": string,"slug": string,"updated_at": string,"website": string | null

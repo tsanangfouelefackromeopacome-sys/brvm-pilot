@@ -10,6 +10,7 @@ import { SectionCard } from "@/components/common/section-card";
 import { AllocationBars } from "@/components/charts/allocation-bars";
 import { PortfolioTimelineChart } from "@/components/charts/portfolio-timeline-chart";
 import { KpiGrid } from "@/components/dashboard/kpi-grid";
+import { CashSection, type CashView } from "@/components/portfolio/cash-section";
 import { AddTransactionButton } from "@/components/portfolio/transaction-dialog";
 import { healthSentences, pct1, PortfolioHealth } from "@/components/portfolio/portfolio-health";
 import { PortfolioSwitcher } from "@/components/portfolio/portfolio-switcher";
@@ -20,6 +21,7 @@ import { TrainingView } from "@/components/training/training-view";
 import type { SecurityOption } from "@/components/portfolio/types";
 import { buttonVariants } from "@/components/ui/button";
 import { getAiProvider } from "@/lib/ai/provider";
+import { cashSummary, sumCash } from "@/lib/finance/cash";
 import { compareWithIndex, healthFacts } from "@/lib/finance/health";
 import { allocation, portfolioTimeline } from "@/lib/finance/portfolio";
 import { adjustPricesForSplits, adjustTradesForSplits } from "@/lib/finance/splits";
@@ -27,6 +29,7 @@ import { formatDate, formatFCFA, formatNumber, formatPct, todayISO, trendClass }
 import { shiftDays } from "@/lib/market/history";
 import { cn } from "@/lib/utils";
 import { getIndexSeries, getLatestQuotes, getMarketSourceStatus, getPriceHistories } from "@/server/queries/market";
+import { getCashMovements } from "@/server/queries/cash";
 import { getDividendPayments, getPortfolioOverview, getPortfolios, toTrades } from "@/server/queries/portfolio";
 import { getTrainingOverview, getTrainingPortfolios, getTrainingSgiOptions } from "@/server/queries/training";
 
@@ -75,7 +78,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const current = portfolios.find((x) => x.id === p)?.id ?? null;
   const defaultPortfolioId = current ?? portfolios.find((x) => x.is_default)?.id ?? portfolios[0]?.id ?? "";
 
-  const [overview, quotes, source, payments] = await Promise.all([getPortfolioOverview(current), getLatestQuotes(), getMarketSourceStatus(), getDividendPayments()]);
+  const [overview, quotes, source, payments, cashMovements] = await Promise.all([getPortfolioOverview(current), getLatestQuotes(), getMarketSourceStatus(), getDividendPayments(), getCashMovements()]);
   const { summary, transactions, meta, lastPriceDate, hasDemoPrices, splits, splitNotes } = overview;
 
   const securities: SecurityOption[] = quotes.map((q) => ({
@@ -95,6 +98,34 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const byCompany = allocation(open.map((x) => ({ key: `${meta[x.securityId]?.symbol} · ${meta[x.securityId]?.name}`, value: x.marketValue ?? x.costBasis })));
   const bySector = allocation(open.map((x) => ({ key: meta[x.securityId]?.sector ?? "Non classé", value: x.marketValue ?? x.costBasis })));
   const totalValue = open.reduce((s, x) => s + (x.marketValue ?? x.costBasis), 0);
+
+  // Espèces : un solde par portefeuille suivi (mouvements, opérations telles que saisies, dividendes nets)
+  const portfolioName = new Map(portfolios.map((x) => [x.id, x.name]));
+  const shownPortfolios = current ? portfolios.filter((x) => x.id === current) : portfolios;
+  const cashRows = shownPortfolios.flatMap((pf) => {
+    const summary = cashSummary(
+      cashMovements.filter((m) => m.portfolioId === pf.id),
+      transactions.filter((t) => t.portfolioId === pf.id),
+      payments.filter((d) => d.portfolio_id === pf.id).map((d) => ({ date: d.payment_date, net: Number(d.net_amount) })),
+    );
+    return summary ? [{ portfolioName: pf.name, summary }] : [];
+  });
+  const cashView: CashView = {
+    rows: cashRows,
+    total: sumCash(cashRows.map((r) => r.summary)),
+    movements: cashMovements.filter((m) => !current || m.portfolioId === current).map((m) => ({ ...m, portfolioName: portfolioName.get(m.portfolioId) ?? "" })),
+    securitiesValue: totalValue,
+    unlinkedDividends: payments.filter((d) => !d.portfolio_id).length,
+  };
+  const cashCard = (
+    <CashSection
+      view={cashView}
+      portfolios={portfolioOptions}
+      defaultPortfolioId={defaultPortfolioId}
+      withStart={[...new Set(cashMovements.filter((m) => m.kind === "solde_depart").map((m) => m.portfolioId))]}
+      showPortfolio={!current && portfolios.length > 1}
+    />
+  );
 
   // Évolution : valeur de marché vs coût de revient sur les dates de cotation disponibles
   // Opérations et cours exprimés en actions d'aujourd'hui (fractionnements compris)
@@ -183,7 +214,9 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           title="Aucune transaction pour l'instant"
           description="Ajoutez vos achats et ventes d'actions (date, quantité, prix, frais) depuis vos avis d'opéré, ou importez le relevé de votre SGI (photo, PDF, Excel) : l'IA prépare les lignes à vérifier. BRVM PILOT calcule ensuite automatiquement votre prix moyen, vos plus-values et la répartition de votre portefeuille."
         />
-      ) : (
+      ) : null}
+      {transactions.length === 0 && portfolios.length > 0 && cashCard}
+      {transactions.length > 0 && (
         <>
           <KpiGrid summary={summary} dividendsReceived={dividendsReceived} />
           {summary.unpricedPositions > 0 && (
@@ -265,6 +298,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
               </div>
             )}
           </SectionCard>
+
+          {cashCard}
 
           {open.length > 0 && <PortfolioHealth facts={facts} comparison={comparison} unpriced={summary.unpricedPositions} isDemo={hasDemoPrices} assistantHref={assistantHref} />}
 
