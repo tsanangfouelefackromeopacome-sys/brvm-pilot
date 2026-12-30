@@ -4,7 +4,7 @@
  * Formules standard (J. Welles Wilder pour le RSI, Gerald Appel pour le MACD, John Bollinger pour
  * les bandes), appliquées aux clôtures du Bulletin Officiel de la Cote, ramenées à l'action actuelle
  * en cas de fractionnement. Le BOC ne publie ni plus haut ni plus bas de séance : aucun indicateur
- * qui en a besoin (bougies, stochastique, ATR…) n'est proposé.
+ * qui en a besoin n'est proposé.
  *
  * Chaque fonction renvoie un tableau de la même longueur que les cours : null tant qu'il n'y a pas
  * assez de séances pour calculer la valeur.
