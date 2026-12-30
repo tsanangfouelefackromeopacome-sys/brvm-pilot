@@ -208,9 +208,12 @@ export function parseDailyAiText(
       error: `nombres absents des données : ${[...new Set(unknown)].slice(0, 5).join(", ")}`,
     };
 
-  const known = new Set(
-    [...d.gainers, ...d.losers, ...d.mostTraded].map((m) => m.symbol),
-  );
+  // Codes des valeurs du bilan, et mots en capitales recopiés des données (noms de sociétés
+  // écrits en capitales : SODECI, NSIA, SOGB…) ; tout autre code est refusé.
+  const known = new Set([
+    ...[...d.gainers, ...d.losers, ...d.mostTraded].map((m) => m.symbol),
+    ...(facts.match(SYMBOL_RE) ?? []),
+  ]);
   const strange = (summary.match(SYMBOL_RE) ?? []).filter(
     (s) => !known.has(s) && !NOT_SYMBOLS.has(s),
   );

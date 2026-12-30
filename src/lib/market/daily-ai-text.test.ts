@@ -190,4 +190,17 @@ describe("résumé de séance rédigé par l'IA", () => {
       error: "réponse sans JSON",
     });
   });
+
+  it("accepte le nom d'une société écrit en capitales dans les données (SODECI), refuse un code inconnu", () => {
+    const caps = buildDailyReport({
+      ...input,
+      prices: input.prices.map((p) => (p.symbol === "CCCC" ? { ...p, name: "SODECI" } : p)),
+    })!;
+    const capsFacts = dailyFacts(caps);
+    const text = good.replace("Société CCCC (CCCC) cède 5,60 %", "SODECI (CCCC) cède 5,60 %");
+    expect(parseDailyAiText(reply(text), caps, capsFacts)).toEqual({ summary: text });
+    expect(
+      parseDailyAiText(reply(text.replace("SODECI (CCCC)", "NSIA (CCCC)")), caps, capsFacts),
+    ).toEqual({ error: "valeur absente des données : NSIA" });
+  });
 });
