@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Disclaimer } from "@/components/common/disclaimer";
-import { ReportSummary, reportImageAlt } from "@/components/market/report-content";
+import { ReportDetails, reportImageAlt } from "@/components/market/report-content";
 import { SharePage } from "@/components/inspiration/share-page";
-import { REPORT_IMAGE_HEIGHT, REPORT_IMAGE_WIDTH, reportImagePath, reportNotificationBody, reportSharePath, type ReportData } from "@/lib/market/reports";
+import { REPORT_IMAGE_HEIGHT, REPORT_IMAGE_WIDTH, reportHeadline, reportImagePath, reportNotificationBody, reportSharePath, type ReportData } from "@/lib/market/reports";
 import { siteUrl } from "@/lib/site";
 import { getPublishedReport } from "@/server/queries/reports";
 
@@ -48,7 +48,9 @@ export default async function SharedReportPage({ params }: { params: Params }) {
         />
         <div>
           <h1 className="text-2xl leading-snug font-semibold tracking-tight">{report.title}</h1>
-          <ReportSummary text={report.summary} className="mt-4" />
+          <p className="mt-3 text-[15px] font-medium text-foreground/90">{reportHeadline(data)}</p>
+          {report.provisional && <p className="mt-1 text-sm text-muted-foreground">Chiffres de clôture provisoires, confirmés ensuite par le Bulletin Officiel de la Cote.</p>}
+          <ReportDetails text={report.summary} className="mt-5" />
           <p className="mt-5 text-sm text-muted-foreground">
             Retrouvez les cours de toutes les valeurs, votre portefeuille et l&apos;Académie dans{" "}
             <Link href="/inscription" className="font-medium text-gold-text hover:underline">

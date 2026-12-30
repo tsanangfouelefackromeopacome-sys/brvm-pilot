@@ -53,8 +53,13 @@ export function dailyFacts(d: DailyReportData): string {
     lines.push(
       `Indices sectoriels (variation de la séance) : ${d.sectors.map((s) => `${s.name} ${fmtPct(s.changePct)}`).join(" ; ")}`,
     );
+  // Chiffres provisoires de brvm.org : les actions sans échange comptent parmi les stables,
+  // le total est alors celui des actions cotées, pas celui des actions échangées.
+  const counted = d.up + d.down + d.flat;
   lines.push(
-    `Titres échangés : ${d.up + d.down + d.flat} ; en hausse : ${d.up} ; en baisse : ${d.down} ; stables : ${d.flat}`,
+    d.traded !== null && d.traded !== counted
+      ? `Actions cotées : ${counted} (dont ${d.traded} échangées) ; en hausse : ${d.up} ; en baisse : ${d.down} ; stables, échangées ou non : ${d.flat}`
+      : `Titres échangés : ${counted} ; en hausse : ${d.up} ; en baisse : ${d.down} ; stables : ${d.flat}`,
   );
   if (d.tradedValue)
     lines.push(

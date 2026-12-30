@@ -36,6 +36,7 @@ export function ContentActions({
   entityId,
   text,
   shareUrl,
+  message,
   isFavorite,
   showFavorite = true,
   className,
@@ -44,6 +45,8 @@ export function ContentActions({
   entityId: string;
   text: string;
   shareUrl?: string;
+  /** Message complet, lien déjà inclus (légende d'un bilan) : copié et partagé tel quel */
+  message?: string;
   isFavorite?: boolean;
   /** Bouton « favori » (absent pour les contenus qui ne se mettent pas en favori) */
   showFavorite?: boolean;
@@ -52,7 +55,7 @@ export function ContentActions({
   const [pending, startTransition] = useTransition();
   const [fav, setFav] = useOptimistic(Boolean(isFavorite));
   const [copied, setCopied] = useState(false);
-  const fullText = shareUrl ? `${text}\n\n${shareUrl}` : text;
+  const fullText = message ?? (shareUrl ? `${text}\n\n${shareUrl}` : text);
 
   const toggleFav = () =>
     startTransition(async () => {
@@ -79,7 +82,7 @@ export function ContentActions({
   const nativeShare = async () => {
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
-        await navigator.share({ text, url: shareUrl });
+        await navigator.share(message ? { text: message } : { text, url: shareUrl });
         track();
       } catch {
         /* partage annulé */

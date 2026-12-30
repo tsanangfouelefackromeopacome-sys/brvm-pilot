@@ -1,6 +1,6 @@
 import { REPORT_SLUG_RE, reportFileName, reportImagePath, type ReportData } from "@/lib/market/reports";
 import { createClient } from "@/lib/supabase/server";
-import { siteUrl } from "@/lib/site";
+import { publicSiteUrl } from "@/lib/site";
 import { renderReportCard } from "@/server/report-card";
 import { anonReportsClient } from "@/server/queries/reports";
 
@@ -40,5 +40,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     "Cache-Control": !isPublic ? "private, no-store" : requested !== null ? "public, max-age=86400, s-maxage=31536000, immutable" : "public, max-age=300, s-maxage=300",
   };
   if (download) headers["Content-Disposition"] = `attachment; filename="${reportFileName(report.slug)}"`;
-  return renderReportCard(report.data as unknown as ReportData, { host: new URL(siteUrl()).host, headers });
+  return renderReportCard(report.data as unknown as ReportData, { host: new URL(publicSiteUrl()).host, headers });
 }

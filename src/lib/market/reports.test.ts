@@ -16,6 +16,8 @@ import {
   parseMonthlyAiText,
   pickHighlights,
   previousMonth,
+  reportCaption,
+  reportHeadline,
   reportImagePath,
   reportNotificationBody,
   type DailyInput,
@@ -118,6 +120,25 @@ describe("bilan d'une séance", () => {
     const lonely = dailySummary({ ...d, up: 1, down: 0, flat: 0 });
     expect(lonely.replace(/\u00a0/g, " ")).toContain("Sur 1 titre, 1 a progressé, aucun n'a reculé et aucun n'est resté stable.");
     expect(reportNotificationBody(d)).toMatch(/^BRVM Composite \+0,59 %\. 19 hausses, 20 baisses\. En tête : AAA \+7,50 %\./);
+  });
+
+  it("légende courte à publier avec l'image : date, accroche, lien, sans le détail des chiffres", () => {
+    const d = buildDailyReport(dailyInput())!;
+    const url = "https://www.brvmpilot.com/partage/bilan/seance-2026-12-22";
+    expect(reportHeadline(d).replace(/\u00a0/g, " ")).toBe("BRVM Composite +0,59 % · 19 en hausse · 7 stables · 20 en baisse");
+    expect(reportCaption(d, url).replace(/\u00a0/g, " ")).toBe(
+      [
+        "📊 Bilan de la séance · Mardi 22 décembre 2026",
+        "BRVM Composite +0,59 % · 19 en hausse · 7 stables · 20 en baisse",
+        "",
+        `Toute la séance sur BRVM PILOT → ${url}`,
+        "",
+        "BRVM PILOT — Comprendre les marchés, maîtriser ses investissements.",
+      ].join("\n"),
+    );
+    const provisional = buildDailyReport(dailyInput({ session: null }))!;
+    expect(reportCaption(provisional, url).split("\n")[0]).toBe("📊 Bilan de la séance · Mardi 22 décembre 2026 (chiffres provisoires)");
+    expect(reportHeadline({ ...d, flat: 1 })).toContain("1 stable ·");
   });
 });
 

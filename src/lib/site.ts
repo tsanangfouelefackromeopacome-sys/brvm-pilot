@@ -15,3 +15,12 @@ export function emailSiteUrl() {
   const base = siteUrl();
   return /^https:\/\/(www\.)?brvmpilot\.com$/.test(base) ? base : OFFICIAL_SITE_URL;
 }
+
+/**
+ * Adresse publique à afficher sur ce qui est partagé (légendes, images des bilans et des citations) :
+ * jamais une adresse de test (« localhost », prévisualisation) — toujours le site officiel dans ce cas.
+ */
+export function publicSiteUrl(path = "") {
+  return `${emailSiteUrl()}${path}`;
+}
+

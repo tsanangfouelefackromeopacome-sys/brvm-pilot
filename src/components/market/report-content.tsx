@@ -16,6 +16,19 @@ export function ReportSummary({ text, className }: { text: string; className?: s
   );
 }
 
+/** Résumé détaillé replié sous la légende courte : le bilan en image dit déjà l'essentiel. */
+export function ReportDetails({ text, note, className }: { text: string; note?: React.ReactNode; className?: string }) {
+  return (
+    <details className={cn("group rounded-xl border bg-muted/20 px-4 py-3", className)}>
+      <summary className="cursor-pointer text-sm font-medium text-muted-foreground transition-colors select-none hover:text-foreground">
+        Lire le résumé détaillé
+      </summary>
+      <ReportSummary text={text} className="mt-3" />
+      {note && <p className="mt-3 text-xs text-muted-foreground">{note}</p>}
+    </details>
+  );
+}
+
 function tone(v: number | null) {
   return v === null || v === 0 ? "text-muted-foreground" : v > 0 ? "text-positive" : "text-negative";
 }

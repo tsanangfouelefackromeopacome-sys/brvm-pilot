@@ -30,6 +30,7 @@ export function QuoteCardActions({
   imagePath,
   downloadPath,
   fileName,
+  shareText,
   className,
 }: {
   /** Identifiant du contenu partagé (citation ou bilan du marché) */
@@ -38,6 +39,8 @@ export function QuoteCardActions({
   imagePath: string;
   downloadPath: string;
   fileName: string;
+  /** Légende jointe à l'image partagée (WhatsApp la reprend sous l'image) */
+  shareText?: string;
   className?: string;
 }) {
   const shareable = useSyncExternalStore(noop, canShareImages, () => false);
@@ -50,7 +53,13 @@ export function QuoteCardActions({
       const res = await fetch(imagePath);
       if (!res.ok) throw new Error("image");
       const file = new File([await res.blob()], fileName, { type: "image/png" });
-      await navigator.share({ files: [file] });
+      try {
+        await navigator.share(shareText ? { files: [file], text: shareText } : { files: [file] });
+      } catch (error) {
+        // Certaines applications refusent une image accompagnée d'un texte : l'image seule
+        if (!shareText || (error instanceof DOMException && error.name === "AbortError")) throw error;
+        await navigator.share({ files: [file] });
+      }
       track();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("Partage impossible : téléchargez l'image puis partagez-la depuis votre galerie.");

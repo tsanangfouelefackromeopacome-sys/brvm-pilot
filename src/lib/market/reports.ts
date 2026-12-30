@@ -704,6 +704,31 @@ export function reportTitle(d: ReportData): string {
   return d.kind === "seance" ? `Bilan de la séance du ${longDate(d.date)}` : `Bilan du mois de ${monthLabel(d.month)} à la BRVM`;
 }
 
+/** Ligne d'accroche : indice phare et répartition des actions (« BRVM Composite +1,19 % · 17 en hausse · 12 stables · 19 en baisse »). */
+export function reportHeadline(d: ReportData): string {
+  const lead = d.indices[0];
+  const parts: string[] = [];
+  if (lead?.changePct != null) parts.push(`${lead.name} ${fmtPct(lead.changePct)}${d.kind === "mois" ? " sur le mois" : ""}`);
+  parts.push(`${d.up} en hausse`, `${d.flat} ${d.flat > 1 ? "stables" : "stable"}`, `${d.down} en baisse`);
+  return parts.join(" · ");
+}
+
+/**
+ * Légende courte publiée avec l'image (WhatsApp, Facebook…) : la date, l'accroche et le lien,
+ * sans répéter le détail des chiffres que montre déjà l'image.
+ */
+export function reportCaption(d: ReportData, url: string): string {
+  const period = d.kind === "seance" ? `Bilan de la séance · ${capitalize(longDate(d.date))}` : `Bilan du mois · ${capitalize(monthLabel(d.month))}`;
+  return [
+    `📊 ${period}${d.provisional ? " (chiffres provisoires)" : ""}`,
+    reportHeadline(d),
+    "",
+    `${d.kind === "seance" ? "Toute la séance" : "Tout le mois"} sur BRVM PILOT → ${url}`,
+    "",
+    "BRVM PILOT — Comprendre les marchés, maîtriser ses investissements.",
+  ].join("\n");
+}
+
 /** Texte court de la notification (identique pour tous les membres). */
 export function reportNotificationBody(d: ReportData): string {
   const parts: string[] = [];

@@ -203,4 +203,11 @@ describe("résumé de séance rédigé par l'IA", () => {
       parseDailyAiText(reply(text.replace("SODECI (CCCC)", "NSIA (CCCC)")), caps, capsFacts),
     ).toEqual({ error: "valeur absente des données : NSIA" });
   });
+
+  it("chiffres provisoires : les actions sans échange comptent parmi les stables, le total n'est pas celui des titres échangés", () => {
+    const prov = { ...d, provisional: true, traded: 45, up: 17, down: 19, flat: 12 };
+    const f = dailyFacts(prov);
+    expect(f).toContain("Actions cotées : 48 (dont 45 échangées) ; en hausse : 17 ; en baisse : 19 ; stables, échangées ou non : 12");
+    expect(f).not.toContain("Titres échangés : 48");
+  });
 });

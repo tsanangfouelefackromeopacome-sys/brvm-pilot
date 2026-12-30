@@ -5,13 +5,13 @@ import { notFound } from "next/navigation";
 import { Disclaimer } from "@/components/common/disclaimer";
 import { ContentActions } from "@/components/inspiration/content-actions";
 import { QuoteCardActions } from "@/components/inspiration/quote-card-actions";
-import { ReportFigures, ReportSummary, reportImageAlt } from "@/components/market/report-content";
+import { ReportDetails, ReportFigures, reportImageAlt } from "@/components/market/report-content";
 import { UnusualMoves } from "@/components/market/unusual-moves";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/auth/session";
-import { REPORT_IMAGE_HEIGHT, REPORT_IMAGE_WIDTH, reportFileName, reportImagePath, reportSharePath, type ReportData } from "@/lib/market/reports";
+import { REPORT_IMAGE_HEIGHT, REPORT_IMAGE_WIDTH, reportCaption, reportFileName, reportImagePath, reportSharePath, type ReportData } from "@/lib/market/reports";
 import { unusualMoves } from "@/lib/market/unusual";
-import { siteUrl } from "@/lib/site";
+import { publicSiteUrl, siteUrl } from "@/lib/site";
 import { getStockSplits } from "@/server/queries/dividends";
 import { getLatestQuotes, getSessionWindow } from "@/server/queries/market";
 import { adjacentReports, getReport } from "@/server/queries/reports";
@@ -35,7 +35,8 @@ export default async function ReportPage({ params }: { params: Params }) {
   const { prev, next } = await adjacentReports(report);
   const imagePath = reportImagePath(report);
   const isDaily = report.kind === "seance";
-  const firstParagraph = report.summary.split(/\n{2,}/)[0] ?? "";
+  // Légende courte publiée avec l'image (le détail des chiffres est déjà sur l'image)
+  const caption = reportCaption(data, publicSiteUrl(reportSharePath(report.slug)));
   // Hors de l'ordinaire : séance comparée aux 20 précédentes de chaque action
   const unusual =
     data.kind === "seance"
@@ -81,23 +82,42 @@ export default async function ReportPage({ params }: { params: Params }) {
             {report.status !== "publie" && <Badge variant="outline">Masqué : aperçu administrateur</Badge>}
           </div>
           <h1 className="mt-4 text-2xl leading-snug font-semibold tracking-tight sm:text-[26px]">{report.title}</h1>
-          <ReportSummary text={report.summary} className="mt-4" />
-          {report.ai_generated && !report.edited_by && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Texte rédigé par l&apos;IA à partir des seuls chiffres de ce bilan. Avant publication, l&apos;application vérifie chaque chiffre, chaque valeur citée et le sens
-              de chaque variation ; un texte qui ne passe pas ce contrôle est remplacé par le résumé standard.
-            </p>
-          )}
 
-          <div className="mt-7 border-t pt-5">
+          <div className="mt-6 border-t pt-5">
             <h2 className="text-sm font-semibold">Partager l&apos;image</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Pour vos statuts WhatsApp, vos groupes et votre communauté.</p>
-            <QuoteCardActions className="mt-3" quoteId={report.id} entityType="market_report" imagePath={imagePath} downloadPath={reportImagePath(report, true)} fileName={reportFileName(report.slug)} />
+            <p className="mt-1 text-sm text-muted-foreground">Pour vos statuts WhatsApp, vos groupes et votre communauté. La légende ci-dessous accompagne l&apos;image.</p>
+            <QuoteCardActions
+              className="mt-3"
+              quoteId={report.id}
+              entityType="market_report"
+              imagePath={imagePath}
+              downloadPath={reportImagePath(report, true)}
+              fileName={reportFileName(report.slug)}
+              shareText={caption}
+            />
           </div>
           <div className="mt-6 border-t pt-5">
-            <h2 className="text-sm font-semibold">Partager le texte</h2>
-            <ContentActions className="mt-3" entityType="market_report" entityId={report.id} showFavorite={false} text={`${report.title}\n\n${firstParagraph}`} shareUrl={siteUrl(reportSharePath(report.slug))} />
+            <h2 className="text-sm font-semibold">Légende à publier avec l&apos;image</h2>
+            <p className="mt-3 rounded-xl border bg-muted/20 px-4 py-3 text-sm leading-relaxed whitespace-pre-line">{caption}</p>
+            <ContentActions
+              className="mt-3"
+              entityType="market_report"
+              entityId={report.id}
+              showFavorite={false}
+              text={report.title}
+              message={caption}
+              shareUrl={siteUrl(reportSharePath(report.slug))}
+            />
           </div>
+          <ReportDetails
+            className="mt-6"
+            text={report.summary}
+            note={
+              report.ai_generated && !report.edited_by
+                ? "Texte rédigé par l'IA à partir des seuls chiffres de ce bilan. Avant publication, l'application vérifie chaque chiffre, chaque valeur citée et le sens de chaque variation ; un texte qui ne passe pas ce contrôle est remplacé par le résumé standard."
+                : undefined
+            }
+          />
           {isDaily && (
             <p className="mt-6 border-t pt-5 text-sm text-muted-foreground">
               L&apos;effet de cette séance sur vos titres :{" "}
