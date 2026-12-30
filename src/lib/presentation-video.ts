@@ -1,6 +1,7 @@
 /**
  * Vidéo de présentation de BRVM PILOT (motion design, sans voix off).
  * Fichiers servis depuis public/media : 1080p pour les grands écrans, 720p (plus léger) pour les téléphones.
+ * Sources (animation, captures, scripts de rendu) : dépôt privé brvm-pilot-medias.
  */
 export const PRESENTATION_VIDEO = {
   hd: "/media/brvm-pilot-presentation-1080p.mp4",

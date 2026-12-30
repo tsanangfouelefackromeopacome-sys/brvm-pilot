@@ -62,6 +62,10 @@ Points d'attention :
 
 ## Fait récemment
 
+- **30 décembre 2026** : sources des vidéos de présentation (animation, captures, musique, scripts de
+  rendu, vidéo de l'application et vidéos verticales) rangées dans le dépôt GitHub **privé**
+  `brvm-pilot-medias`, avec la marche à suivre pour les refaire (README du dépôt).
+
 - **29 décembre 2026** : fiche action (graphique en courbe ou en chandeliers ouverture/clôture par jour,
   semaine, mois ou trimestre, volumes selon la variation de la séance ; moyennes mobiles, Bollinger, RSI,
   MACD ; fourchette de la séance suivante ; cours pour un rendement visé ; sentiment des investisseurs ;
